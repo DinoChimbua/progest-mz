@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ProGest MZ V20 — Painel Inteligente</title>
+<title>ProGest MZ V23 — Cadastro de Utilizadores</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--blue:#123d70;--blue2:#1d5b9e;--orange:#f39a27;--bg:#f3f6fa;--ink:#1d2939;--muted:#667085;--line:#e4e9f0;--white:#fff;--green:#16845b;--red:#c0392b}
@@ -187,7 +187,19 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
    </section>
    <section id="page-users" class="page hidden">
     <div class="pagehead"><div><h1>Utilizadores e permissões</h1><div class="muted">Defina o que cada funcionário pode consultar ou gerir nesta empresa.</div></div><button onclick="loadCompanyUsers()">Actualizar lista</button></div>
-    <div class="notice">Apenas o proprietário ou administrador da empresa pode gerir permissões. As alterações são aplicadas no Supabase através de uma função segura.</div>
+    <div class="notice">Convide funcionários por e-mail. O funcionário deverá abrir o convite e definir a sua própria palavra-passe. Administradores só podem convidar funcionários para a sua empresa; o Super Administrador pode escolher a empresa e o papel.</div>
+    <div class="panel" id="createUserPanel">
+     <h2>Cadastrar novo utilizador</h2>
+     <div class="grid2">
+      <div class="field"><label for="newUserFullName">Nome completo *</label><input id="newUserFullName" autocomplete="name" maxlength="120" placeholder="Nome do funcionário"></div>
+      <div class="field"><label for="newUsername">Nome de utilizador *</label><input id="newUsername" autocomplete="username" maxlength="40" placeholder="ex.: joao.silva"></div>
+      <div class="field"><label for="newUserEmail">E-mail *</label><input id="newUserEmail" type="email" autocomplete="email" placeholder="funcionario@empresa.com"></div>
+      <div class="field hidden" id="newUserCompanyWrap"><label for="newUserCompany">Empresa de destino *</label><select id="newUserCompany"><option value="">A carregar empresas...</option></select></div>
+      <div class="field hidden" id="newUserRoleWrap"><label for="newUserRole">Papel na empresa</label><select id="newUserRole"><option value="employee">Funcionário</option><option value="admin">Administrador</option></select></div>
+     </div>
+     <div class="actions"><button id="sendUserInviteBtn" onclick="createCompanyUserInvite()">Enviar convite por e-mail</button></div>
+     <div id="createUserMessage" class="small muted" role="status" aria-live="polite"></div>
+    </div>
     <div id="usersMessage" class="muted small">A carregar utilizadores...</div>
     <div id="usersList"></div>
    </section>
@@ -694,7 +706,7 @@ async function setCompany(c){
   companyType,enabledModules
  }));
  applyCompanyModules();
- $('navUsers').classList.toggle('hidden',!['owner','admin'].includes(currentCompanyRole));
+ $('navUsers').classList.toggle('hidden',!['owner','admin'].includes(currentCompanyRole)&&!isSuperAdmin);
  $('navAudit').classList.toggle('hidden',!['owner','admin'].includes(currentCompanyRole)&&!isSuperAdmin);
  $('navTreasury').classList.toggle('hidden',!['owner','admin'].includes(currentCompanyRole) && !await hasTreasuryPermission('treasury_view'));
  await loadAll();
@@ -739,7 +751,7 @@ async function saveModuleSettings(){
 }
 function resetModuleDefaults(){companyType=val('companyTypeSelect');enabledModules=defaultModules(companyType);applyCompanyModules()}
 
-document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',()=>{if(b.classList.contains('hidden'))return;document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.page').forEach(x=>hide(x));show($('page-'+b.dataset.page));if(b.dataset.page==='dashboard')loadDashboard();if(b.dataset.page==='reports'){loadReports();loadStockHistory()}if(b.dataset.page==='users')loadCompanyUsers();if(b.dataset.page==='audit')loadActivityHistory();if(b.dataset.page==='superadmin')loadGlobalCompanies();if(b.dataset.page==='treasury')loadTreasury();if(b.dataset.page==='quotes')loadQuotations()}));
+document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',()=>{if(b.classList.contains('hidden'))return;document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.page').forEach(x=>hide(x));show($('page-'+b.dataset.page));if(b.dataset.page==='dashboard')loadDashboard();if(b.dataset.page==='reports'){loadReports();loadStockHistory()}if(b.dataset.page==='users'){prepareUserInviteForm();loadCompanyUsers();}if(b.dataset.page==='audit')loadActivityHistory();if(b.dataset.page==='superadmin')loadGlobalCompanies();if(b.dataset.page==='treasury')loadTreasury();if(b.dataset.page==='quotes')loadQuotations()}));
 async function loadGlobalCompanies(){
  const body=$('globalCompaniesBody'); if(!isSuperAdmin){body.innerHTML='<tr><td colspan="7">Acesso reservado ao superadministrador.</td></tr>';return}
  body.innerHTML='<tr><td colspan="7">A carregar empresas...</td></tr>';
@@ -864,9 +876,43 @@ async function loadActivityHistory(){
 }
 function clearAuditFilters(){['auditFrom','auditTo','auditModule'].forEach(id=>$(id).value='');loadActivityHistory();}
 
+async function prepareUserInviteForm(){
+ const companyWrap=$('newUserCompanyWrap'),roleWrap=$('newUserRoleWrap'),companySelect=$('newUserCompany');
+ $('createUserMessage').textContent='';
+ if(isSuperAdmin){
+  show(companyWrap);show(roleWrap);
+  companySelect.innerHTML='<option value="">A carregar empresas...</option>';
+  const r=await sb.from('companies').select('id,name,status').eq('status','active').order('name');
+  if(r.error){companySelect.innerHTML='<option value="">Erro ao carregar empresas</option>';return}
+  companySelect.innerHTML='<option value="">Seleccione a empresa</option>'+(r.data||[]).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  if(companyId)companySelect.value=companyId;
+ }else{
+  hide(companyWrap);hide(roleWrap);
+ }
+}
+async function createCompanyUserInvite(){
+ const msg=$('createUserMessage'),btn=$('sendUserInviteBtn');
+ if(!sb||!session?.access_token||!navigator.onLine){msg.textContent='É necessária uma sessão autenticada e ligação à internet.';return}
+ if(!['owner','admin'].includes(currentCompanyRole)&&!isSuperAdmin){msg.textContent='Não tem autorização para cadastrar utilizadores.';return}
+ const full_name=$('newUserFullName').value.trim(),username=$('newUsername').value.trim(),email=$('newUserEmail').value.trim().toLowerCase();
+ const targetCompany=isSuperAdmin?$('newUserCompany').value:companyId;
+ const role=isSuperAdmin?$('newUserRole').value:'employee';
+ if(!full_name||!username||!email||!targetCompany){msg.textContent='Preencha todos os campos obrigatórios.';return}
+ btn.disabled=true;msg.textContent='A enviar convite...';
+ try{
+  const {data,error}=await sb.functions.invoke('progest-create-user',{body:{full_name,username,email,company_id:targetCompany,role}});
+  if(error)throw error;
+  if(data?.error)throw new Error(data.error);
+  msg.textContent=data?.message||'Convite enviado com sucesso.';
+  $('newUserFullName').value='';$('newUsername').value='';$('newUserEmail').value='';
+  await loadCompanyUsers();
+ }catch(e){msg.textContent='Não foi possível enviar o convite: '+errText(e);}
+ finally{btn.disabled=false;}
+}
+
 async function loadCompanyUsers(){
  const box=$('usersList'),msg=$('usersMessage');
- if(!['owner','admin'].includes(currentCompanyRole)){msg.textContent='Não tem autorização para gerir utilizadores nesta empresa.';box.innerHTML='';return}
+ if(!['owner','admin'].includes(currentCompanyRole)&&!isSuperAdmin){msg.textContent='Não tem autorização para gerir utilizadores nesta empresa.';box.innerHTML='';return}
  if(!navigator.onLine||!sb){msg.textContent='É necessária uma ligação à internet para consultar e alterar permissões.';box.innerHTML='';return}
  msg.textContent='A consultar funcionários e permissões...';box.innerHTML='';
  try{
