@@ -1,0 +1,1451 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProGest MZ V23 — Cadastro de Utilizadores</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--blue:#123d70;--blue2:#1d5b9e;--orange:#f39a27;--bg:#f3f6fa;--ink:#1d2939;--muted:#667085;--line:#e4e9f0;--white:#fff;--green:#16845b;--red:#c0392b}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink)}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:9px;padding:11px 15px;background:var(--blue2);color:white;font-weight:700}
+button.secondary{background:#e9eef5;color:var(--blue)}button.danger{background:var(--red)}button:disabled{opacity:.5;cursor:not-allowed}
+input,select,textarea{width:100%;padding:11px;border:1px solid #d5dce6;border-radius:8px;background:white;color:var(--ink)}
+label{font-size:13px;font-weight:700;color:#475467;display:block;margin:0 0 6px}
+.field{margin-bottom:13px}.muted{color:var(--muted)}.small{font-size:12px}
+#setup,#login{max-width:480px;margin:7vh auto;padding:26px;background:white;border-radius:16px;box-shadow:0 8px 35px #193b6414}
+.brand{font-size:25px;font-weight:900;color:var(--blue);margin-bottom:6px}.brand span{color:var(--orange)}
+h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
+.notice{padding:12px;border-radius:9px;background:#fff5e8;color:#80500e;font-size:13px;line-height:1.5;margin:12px 0}
+.error{color:var(--red);font-size:13px;margin-top:10px}.success{color:var(--green);font-size:13px;margin-top:10px}
+#app{display:block;min-height:100vh}.topbar{height:64px;background:var(--blue);color:white;display:flex;align-items:center;justify-content:space-between;padding:0 20px;position:sticky;top:0;z-index:5}
+.topbar .brand{color:white;font-size:20px;margin:0}.topbar .brand span{color:#ffb64f}.network-status{display:inline-block;padding:6px 9px;border-radius:18px;background:#16845b;color:#fff;font-size:11px;font-weight:800;letter-spacing:.3px}.network-status.offline{background:#f39a27;color:#382300}
+.layout{display:flex;min-height:calc(100vh - 64px)}aside{width:235px;background:#fff;border-right:1px solid var(--line);padding:17px 12px;flex-shrink:0}
+.navbtn{width:100%;display:block;text-align:left;margin:3px 0;background:transparent;color:#344054;padding:11px 12px;font-weight:600}
+.navbtn.active,.navbtn:hover{background:#edf3fa;color:var(--blue)}main{padding:25px;width:100%;max-width:1500px;margin:auto}
+.pagehead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:20px}
+.card{background:white;border:1px solid var(--line);border-radius:13px;padding:17px}.card .num{font-size:25px;font-weight:800;color:var(--blue);margin-top:8px}
+.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:18px;margin-bottom:18px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}\n.chartgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0}.chartpanel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:17px;min-width:0}.chartpanel h2{margin-bottom:5px}.chartcanvas{width:100%;height:245px;display:block}.chartnote{font-size:12px;color:var(--muted);min-height:18px;margin-top:4px}.dashboardfilters{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:14px 0}.dashboardfilters select{max-width:190px}\n@media(max-width:850px){.chartgrid{grid-template-columns:1fr}}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:11px;border-bottom:1px solid var(--line);font-size:13px}th{background:#f8fafc;color:#475467}
+.badge{padding:4px 8px;border-radius:20px;background:#eaf4ef;color:var(--green);font-size:11px;font-weight:700}
+.productimg{width:45px;height:45px;object-fit:cover;border-radius:8px;background:#eef1f5}
+.hidden{display:none!important}.modalback{position:fixed;inset:0;background:#10182888;display:flex;align-items:center;justify-content:center;padding:15px;z-index:20}
+.modal{background:white;border-radius:14px;padding:22px;width:min(620px,100%);max-height:92vh;overflow:auto}
+.toast{position:fixed;bottom:20px;right:20px;background:#163f70;color:white;padding:13px 18px;border-radius:10px;z-index:50;box-shadow:0 5px 20px #0002}
+.mobilemenu{display:none}.typepill{display:inline-block;padding:5px 9px;border-radius:20px;background:#eaf1f9;color:var(--blue);font-size:12px;font-weight:700;margin-top:7px}.checkrow{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid var(--line)}.checkrow input{width:auto}
+@media(max-width:850px){.layout{display:block}aside{width:100%;display:flex;overflow:auto;padding:8px;border-right:0;border-bottom:1px solid var(--line)}.navbtn{white-space:nowrap;width:auto;margin:0 3px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:16px}.grid3{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.cards{grid-template-columns:1fr 1fr}.grid2,.grid3{grid-template-columns:1fr}.topbar{padding:0 12px}.topbar .small{display:none}.pagehead{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<section id="setup">
+ <div class="brand">ProGest <span>MZ</span></div>
+ <h2>Configuração inicial</h2>
+ <p class="muted">Introduza os dados do seu projecto Supabase. Esta configuração fica guardada apenas neste navegador.</p>
+ <div class="field"><label>Supabase Project URL</label><input id="sburl" placeholder="https://xxxxxxxx.supabase.co"></div>
+ <div class="field"><label>Chave pública (anon / publishable)</label><input id="sbkey" placeholder="sb_publishable_... ou chave anon"></div>
+ <div class="notice"><b>Segurança:</b> use somente a chave pública (anon/publishable). Nunca coloque aqui a chave <b>service_role</b>. Esta configuração não apaga nem altera os dados da base de dados.</div>
+ <button style="width:100%" onclick="saveConfig()">Guardar e continuar</button><div id="setupmsg" class="error"></div>
+</section>
+
+<section id="login" class="hidden">
+ <div class="brand">ProGest <span>MZ</span></div><h2>Entrar na plataforma</h2>
+ <div class="field"><label>E-mail</label><input id="email" type="email" autocomplete="username"></div>
+ <div class="field"><label>Palavra-passe</label><input id="password" type="password" autocomplete="current-password"></div>
+ <button style="width:100%" onclick="signIn()">Iniciar sessão</button>
+ <div class="actions"><button class="secondary" onclick="openSignUp()">Criar conta</button><button class="secondary" onclick="recoverAccount()">Recuperar palavra-passe</button></div>
+ <div id="loginmsg" class="error"></div>
+ <p class="small muted">A conta deve estar previamente criada no Supabase Authentication.</p>
+</section>
+
+<div id="app" class="hidden">
+ <header class="topbar"><div class="brand">ProGest <span>MZ</span></div><div><span id="offlineStatus" class="network-status">ONLINE</span> &nbsp; <span id="companyLabel" class="small"></span> &nbsp; <button class="secondary" onclick="signOut()">Sair</button></div></header>
+ <div class="layout">
+  <aside id="nav">
+   <button class="navbtn active" data-page="dashboard">▦ Painel principal</button>
+   <button class="navbtn" data-page="services">✦ Serviços</button>
+   <button class="navbtn" data-page="products">▣ Produtos e stock</button>
+   <button class="navbtn" data-page="sales">▤ Vendas</button>
+   <button class="navbtn" data-page="purchases">▧ Compras</button>
+   <button class="navbtn" data-page="clients">♙ Clientes</button>
+   <button class="navbtn" data-page="suppliers">♧ Fornecedores</button>
+   <button class="navbtn" id="navOrders" data-page="orders">☷ Encomendas</button>
+   <button class="navbtn" data-page="expenses">↘ Despesas</button>
+   <button class="navbtn hidden" id="navTreasury" data-page="treasury">💰 Tesouraria</button>
+   <button class="navbtn" id="navQuotes" data-page="quotes">📄 Cotações</button>
+   <button class="navbtn" data-page="reports">▥ Relatórios</button>
+   <button class="navbtn" data-page="settings">⚙ Módulos da empresa</button>
+   <button class="navbtn hidden" id="navUsers" data-page="users">♙ Utilizadores e permissões</button>
+   <button class="navbtn hidden" id="navAudit" data-page="audit">▤ Histórico de actividades</button>
+   <button class="navbtn hidden" id="navSuperAdmin" data-page="superadmin">⚙ Administração global</button>
+  </aside>
+  <main>
+   <section id="page-dashboard" class="page">
+    <div class="pagehead"><div><h1>Painel principal</h1><div class="muted">Resumo da actividade da empresa</div></div><button onclick="loadDashboard()">Actualizar</button></div>
+    <div class="panel" style="border-left:5px solid var(--orange);background:#fffaf2">
+     <div id="dashboardLogoWrap" style="display:none;margin-bottom:12px"><img id="dashboardCompanyLogo" alt="Logótipo da empresa" style="max-width:180px;max-height:90px;object-fit:contain"></div>
+     <div class="small muted">EMPRESA ACTUALMENTE LOGADA</div>
+     <div id="dashboardCompany" style="font-size:21px;font-weight:800;color:var(--blue);margin-top:5px">A carregar empresa...</div>
+     <span id="dashboardType" class="typepill">Tipo de actividade</span>
+    </div>
+    <div class="cards">
+     <div class="card"><div class="muted" id="kMainLabel">Produtos activos</div><div class="num" id="kProducts">—</div></div>
+     <div class="card"><div class="muted">Clientes</div><div class="num" id="kClients">—</div></div>
+     <div class="card"><div class="muted" id="kThirdLabel">Vendas registadas</div><div class="num" id="kSales">—</div></div>
+     <div class="card"><div class="muted">Valor de vendas (MZN)</div><div class="num" id="kRevenue">—</div></div>
+    </div>
+    <div class="dashboardfilters">
+     <strong>Período dos gráficos:</strong>
+     <select id="dashboardPeriod" onchange="loadDashboard()"><option value="6">Últimos 6 meses</option><option value="12">Últimos 12 meses</option></select>
+    </div>
+    <div class="chartgrid">
+     <div class="chartpanel"><h2>Receitas e despesas</h2><div class="muted small">Evolução mensal em MZN</div><canvas id="chartFinance" class="chartcanvas" aria-label="Gráfico de receitas e despesas"></canvas><div id="chartFinanceNote" class="chartnote"></div></div>
+     <div class="chartpanel"><h2>Origem das vendas</h2><div class="muted small">Produtos, serviços e vendas não classificadas</div><canvas id="chartSalesMix" class="chartcanvas" aria-label="Gráfico de origem das vendas"></canvas><div id="chartSalesMixNote" class="chartnote"></div></div>
+     <div class="chartpanel"><h2>Situação do stock</h2><div class="muted small">Estado dos produtos activos</div><canvas id="chartStock" class="chartcanvas" aria-label="Gráfico de situação do stock"></canvas><div id="chartStockNote" class="chartnote"></div></div>
+     <div class="chartpanel"><h2>Resumo operacional</h2><div class="muted small">Actividade registada no período seleccionado</div><canvas id="chartActivity" class="chartcanvas" aria-label="Gráfico de actividade mensal"></canvas><div id="chartActivityNote" class="chartnote"></div></div>
+    </div>
+    <div class="panel"><h2 id="welcomeTitle">Bem-vindo ao ProGest MZ</h2><p id="welcomeText" class="muted">O painel e os módulos são ajustados à actividade da empresa.</p><div class="notice" id="welcomeNotice">Os serviços são registados sem movimentar stock. Os produtos físicos continuam a usar as regras de inventário.</div></div>
+   </section>
+
+   <section id="page-services" class="page hidden">
+    <div class="pagehead"><div><h1>Catálogo de serviços</h1><div class="muted">Cópias, impressões, estampagem, encadernação, plastificação e outros.</div></div><button onclick="openService()">+ Novo serviço</button></div>
+    <div class="panel"><input id="serviceSearch" placeholder="Pesquisar serviço..." oninput="renderServices()"></div>
+    <div class="panel tablewrap"><table><thead><tr><th>Serviço</th><th>Categoria</th><th>Unidade</th><th>Preço (MZN)</th><th>Estado</th><th>Acção</th></tr></thead><tbody id="servicesBody"></tbody></table></div>
+   </section>
+   <section id="page-products" class="page hidden">
+    <div class="pagehead"><div><h1>Produtos e stock</h1><div class="muted">Fotografias, preços, entradas, saídas e ajustes por contagem física</div></div><button onclick="openProduct()">+ Novo produto</button></div>
+    <div class="panel"><input id="productSearch" placeholder="Pesquisar produto por nome, código ou categoria..." oninput="renderProducts()"></div>
+    <div class="panel tablewrap"><table><thead><tr><th>Foto</th><th>Produto</th><th>Código</th><th>Compra</th><th>Venda</th><th>Stock</th><th>Validade</th><th>Estado</th><th>Acção</th></tr></thead><tbody id="productsBody"></tbody></table></div>
+   </section>
+
+   <section id="page-sales" class="page hidden">
+    <div class="pagehead"><div><h1>Vendas</h1><div class="muted">Registar venda de produtos físicos ou serviços</div></div><button onclick="openSale()">+ Registar venda</button></div>
+    <div class="panel tablewrap"><table><thead><tr><th>Data</th><th>Descrição</th><th>Cliente</th><th>Quantidade</th><th>Valor (MZN)</th><th>Estado</th></tr></thead><tbody id="salesBody"></tbody></table></div>
+   </section>
+
+   <section id="page-purchases" class="page hidden">
+    <div class="pagehead"><div><h1>Compras</h1><div class="muted">Registar compra e actualizar stock ao receber</div></div><button onclick="openPurchase()">+ Nova compra</button></div>
+    <div class="panel tablewrap"><table><thead><tr><th>Data</th><th>Factura</th><th>Fornecedor</th><th>Total</th><th>Estado</th><th>Acção</th></tr></thead><tbody id="purchasesBody"></tbody></table></div>
+   </section>
+
+   <section id="page-clients" class="page hidden">
+    <div class="pagehead"><div><h1>Clientes</h1><div class="muted">Cadastro e contactos</div></div><button onclick="openClient()">+ Novo cliente</button></div>
+    <div class="panel tablewrap"><table><thead><tr><th>Nome</th><th>Telefone</th><th>E-mail</th><th>NUIT</th></tr></thead><tbody id="clientsBody"></tbody></table></div>
+   </section>
+
+   <section id="page-suppliers" class="page hidden">
+    <div class="pagehead"><div><h1>Fornecedores</h1><div class="muted">Cadastro de fornecedores</div></div><button onclick="openSupplier()">+ Novo fornecedor</button></div>
+    <div class="panel tablewrap"><table><thead><tr><th>Nome</th><th>Telefone</th><th>E-mail</th><th>NUIT</th></tr></thead><tbody id="suppliersBody"></tbody></table></div>
+   </section>
+
+   <section id="page-orders" class="page hidden">
+    <div class="pagehead"><div><h1 id="ordersTitle">Encomendas</h1><div id="ordersSub" class="muted">Acompanhar pedidos de clientes</div></div><button onclick="openOrder()">+ Nova encomenda</button></div>
+    <div class="panel tablewrap"><table><thead><tr><th>Número</th><th>Cliente</th><th>Descrição</th><th>Prazo</th><th>Total</th><th>Estado</th></tr></thead><tbody id="ordersBody"></tbody></table></div>
+   </section>
+
+   <section id="page-expenses" class="page hidden">
+    <div class="pagehead"><div><h1>Despesas</h1><div class="muted">Registo de saídas financeiras</div></div><button onclick="openExpense()">+ Nova despesa</button></div>
+    <div class="panel tablewrap"><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Pagamento</th><th>Valor (MZN)</th></tr></thead><tbody id="expensesBody"></tbody></table></div>
+   </section>
+
+   <section id="page-treasury" class="page hidden">
+    <div class="pagehead"><div><h1>Tesouraria</h1><div class="muted">Contas, movimentos, transferências e saldos da empresa autenticada.</div></div><button class="secondary" onclick="loadTreasury()">Actualizar</button></div>
+    <div class="cards">
+     <div class="card"><div class="muted">Contas activas</div><div class="num" id="trAccountCount">—</div></div>
+     <div class="card"><div class="muted">Saldo total em MZN</div><div class="num" id="trTotalMzn">—</div></div>
+    </div>
+    <div class="panel">
+     <div class="pagehead"><h2>Contas financeiras</h2><button id="trAddAccount" onclick="openTreasuryAccount()">+ Nova conta</button></div>
+     <div class="tablewrap"><table><thead><tr><th>Conta</th><th>Tipo</th><th>Moeda</th><th>Saldo</th><th>Estado</th></tr></thead><tbody id="trAccountsBody"></tbody></table></div>
+    </div>
+    <div class="panel">
+     <div class="pagehead"><h2>Movimentos</h2><div class="actions"><button id="trAddMovement" onclick="openTreasuryMovement()">+ Entrada / saída</button><button id="trTransfer" class="secondary" onclick="openTreasuryTransfer()">Transferir</button></div></div>
+     <div class="tablewrap"><table><thead><tr><th>Data</th><th>Conta</th><th>Descrição</th><th>Tipo</th><th>Valor</th><th>Equivalente MZN</th><th>Acção</th></tr></thead><tbody id="trMovementsBody"></tbody></table></div>
+     <p class="small muted">Os saldos são calculados pelos movimentos registados. Contas sem saldo inicial confirmado não recebem saldos inventados.</p>
+    </div>
+    <div id="trMessage" class="small muted"></div>
+   </section>
+   <section id="page-reports" class="page hidden">
+    <div class="pagehead"><div><h1>Relatórios</h1><div class="muted">Resumo financeiro operacional e controlo de inventário</div></div><button onclick="loadReports()">Actualizar</button></div>
+    <div class="panel"><h2>Relatório financeiro</h2><div class="grid2"><div class="field"><label>Data inicial</label><input type="date" id="revenueFrom" onchange="loadReports()"></div><div class="field"><label>Data final</label><input type="date" id="revenueTo" onchange="loadReports()"></div></div><div class="actions"><button onclick="exportFinancialPDF()">Exportar PDF</button><button class="secondary" onclick="exportFinancialCSV()">Exportar Excel (CSV)</button><button class="secondary" onclick="clearRevenueDates()">Limpar datas</button></div></div>
+    <div class="cards"><div class="card"><div class="muted">Vendas concluídas</div><div class="num" id="rSales">—</div></div><div class="card"><div class="muted">Despesas registadas</div><div class="num" id="rExpenses">—</div></div><div class="card"><div class="muted">Saldo simples</div><div class="num" id="rBalance">—</div></div><div class="card" id="rLowCard"><div class="muted">Produtos com stock baixo</div><div class="num" id="rLow">—</div></div></div>
+    <div class="notice">Este resumo é operacional e não substitui demonstrações financeiras ou apuramento fiscal oficial.</div>
+    <div class="pagehead" style="margin-top:24px"><div><h2>Histórico de movimentos de stock</h2><div class="muted">Entradas, saídas e ajustes registados nesta empresa.</div></div><div class="actions"><button class="secondary" onclick="loadStockHistory()">Actualizar histórico</button><button onclick="exportStockHistoryPDF()">Exportar PDF</button><button class="secondary" onclick="exportStockHistoryCSV()">Exportar Excel (CSV)</button></div></div>
+    <div class="panel"><div class="grid3"><div class="field"><label>Data inicial</label><input type="date" id="stockFrom" onchange="renderStockHistory()"></div><div class="field"><label>Data final</label><input type="date" id="stockTo" onchange="renderStockHistory()"></div><div class="field"><label>Tipo de movimento</label><select id="stockTypeFilter" onchange="renderStockHistory()"><option value="">Todos</option><option value="entry">Entradas</option><option value="exit">Saídas</option><option value="adjustment">Ajustes</option></select></div></div><div class="field"><label>Produto</label><select id="stockProductFilter" onchange="renderStockHistory()"><option value="">Todos os produtos</option></select></div></div>
+    <div class="panel tablewrap"><table><thead><tr><th>Data e hora</th><th>Produto</th><th>Movimento</th><th>Quantidade / diferença</th><th>Responsável (ID)</th><th>Observações</th></tr></thead><tbody id="stockHistoryBody"><tr><td colspan="6">Carregue o histórico para consultar.</td></tr></tbody></table></div>
+    <div class="pagehead" style="margin-top:24px"><div><h2>Produtos com stock baixo ou esgotado</h2><div class="muted">Produtos cuja quantidade actual é igual ou inferior ao stock mínimo.</div></div></div>
+    <div class="panel tablewrap"><table><thead><tr><th>Produto</th><th>Código</th><th>Stock actual</th><th>Stock mínimo</th><th>Estado</th></tr></thead><tbody id="lowStockBody"></tbody></table></div>
+   </section>
+   <section id="page-quotes" class="page hidden">
+    <div class="pagehead"><div><h1>Cotações e propostas comerciais</h1><div class="muted">Prepare propostas para os seus clientes e imprima em PDF.</div></div><button onclick="openQuotation()">+ Nova cotação</button></div>
+    <div class="notice">As cotações são independentes das vendas. A aprovação ou conversão não cria automaticamente movimentos financeiros.</div>
+    <div class="panel tablewrap"><table><thead><tr><th>Número</th><th>Data</th><th>Cliente</th><th>Validade</th><th>Total</th><th>Estado</th><th>Acção</th></tr></thead><tbody id="quotationsBody"><tr><td colspan="7">Carregue as cotações.</td></tr></tbody></table></div>
+   </section>
+   <section id="page-users" class="page hidden">
+    <div class="pagehead"><div><h1>Utilizadores e permissões</h1><div class="muted">Defina o que cada funcionário pode consultar ou gerir nesta empresa.</div></div><button onclick="loadCompanyUsers()">Actualizar lista</button></div>
+    <div class="notice">Convide funcionários por e-mail. O funcionário deverá abrir o convite e definir a sua própria palavra-passe. Administradores só podem convidar funcionários para a sua empresa; o Super Administrador pode escolher a empresa e o papel.</div>
+    <div class="panel" id="createUserPanel">
+     <h2>Cadastrar novo utilizador</h2>
+     <div class="grid2">
+      <div class="field"><label for="newUserFullName">Nome completo *</label><input id="newUserFullName" autocomplete="name" maxlength="120" placeholder="Nome do funcionário"></div>
+      <div class="field"><label for="newUsername">Nome de utilizador *</label><input id="newUsername" autocomplete="username" maxlength="40" placeholder="ex.: joao.silva"></div>
+      <div class="field"><label for="newUserEmail">E-mail *</label><input id="newUserEmail" type="email" autocomplete="email" placeholder="funcionario@empresa.com"></div>
+      <div class="field hidden" id="newUserCompanyWrap"><label for="newUserCompany">Empresa de destino *</label><select id="newUserCompany"><option value="">A carregar empresas...</option></select></div>
+      <div class="field hidden" id="newUserRoleWrap"><label for="newUserRole">Papel na empresa</label><select id="newUserRole"><option value="employee">Funcionário</option><option value="admin">Administrador</option></select></div>
+     </div>
+     <div class="actions"><button id="sendUserInviteBtn" onclick="createCompanyUserInvite()">Enviar convite por e-mail</button></div>
+     <div id="createUserMessage" class="small muted" role="status" aria-live="polite"></div>
+    </div>
+    <div id="usersMessage" class="muted small">A carregar utilizadores...</div>
+    <div id="usersList"></div>
+   </section>
+   <section id="page-audit" class="page hidden">
+    <div class="pagehead"><div><h1>Histórico de actividades</h1><div class="muted">Consulte quem realizou operações nesta empresa, quando e em qual módulo.</div></div><button onclick="loadActivityHistory()">Actualizar</button></div>
+    <div class="panel"><div class="grid3"><div class="field"><label>Data inicial</label><input type="date" id="auditFrom"></div><div class="field"><label>Data final</label><input type="date" id="auditTo"></div><div class="field"><label>Módulo</label><select id="auditModule"><option value="">Todos os módulos</option><option value="clients">Clientes</option><option value="suppliers">Fornecedores</option><option value="services">Serviços</option><option value="expenses">Despesas</option><option value="orders">Encomendas</option><option value="purchases">Compras</option><option value="stock">Stock</option><option value="quotations">Cotações</option><option value="sales">Vendas</option><option value="treasury">Tesouraria</option></select></div></div><div class="actions"><button onclick="loadActivityHistory()">Aplicar filtros</button><button class="secondary" onclick="clearAuditFilters()">Limpar filtros</button></div></div>
+    <div id="auditMessage" class="small muted">Seleccione actualizar para consultar o histórico.</div>
+    <div class="panel tablewrap"><table><thead><tr><th>Data e hora</th><th>Utilizador</th><th>Operação</th><th>Módulo</th><th>Descrição</th></tr></thead><tbody id="activityHistoryBody"><tr><td colspan="5">Sem dados carregados.</td></tr></tbody></table></div>
+   </section>
+   <section id="page-superadmin" class="page hidden">
+    <div class="pagehead"><div><h1>Administração global</h1><div class="muted">Gestão de empresas, estado e validade das licenças.</div></div><button onclick="loadGlobalCompanies()">Actualizar lista</button></div>
+    <div class="notice">Área exclusiva do superadministrador. Criar uma empresa não associa automaticamente utilizadores nem concede acesso aos dados.</div>
+    <div class="panel"><h2>Registar empresa</h2><div class="grid2"><div class="field"><label>Nome da empresa *</label><input id="gaName"></div><div class="field"><label>NUIT</label><input id="gaNuit"></div><div class="field"><label>Tipo de actividade</label><input id="gaType" placeholder="Comércio, serviços, gráfica..."></div><div class="field"><label>Validade da licença</label><input id="gaExpiry" type="date"></div><div class="field"><label>Logótipo da empresa</label><input id="gaLogo" type="file" accept="image/png,image/jpeg,image/webp"></div></div><button onclick="createGlobalCompany()">Registar empresa</button><div id="gaMessage" class="small muted"></div></div>
+    <div class="panel tablewrap"><h2>Empresas registadas</h2><table><thead><tr><th>Empresa</th><th>NUIT</th><th>Actividade</th><th>Estado</th><th>Validade</th><th>Utilizadores</th><th>Acção</th></tr></thead><tbody id="globalCompaniesBody"><tr><td colspan="7">Carregue a lista.</td></tr></tbody></table></div>
+   </section>
+   <section id="page-settings" class="page hidden">
+    <div class="pagehead"><div><h1>Configuração dos módulos</h1><div class="muted">Ajuste o tipo de actividade e os módulos visíveis nesta empresa.</div></div></div>
+    <div class="panel"><div class="field"><label>Tipo de actividade</label><select id="companyTypeSelect"><option value="services">Prestação de serviços</option><option value="trade">Comércio / produtos</option><option value="mixed">Actividade mista</option></select></div><div class="notice">Esta alteração muda apenas a apresentação e os módulos; não apaga registos existentes.</div><h2>Módulos disponíveis</h2><div id="moduleChecks"></div><div class="actions"><button onclick="saveModuleSettings()">Guardar configuração</button><button class="secondary" onclick="resetModuleDefaults()">Repor recomendados</button></div></div>
+   </section>
+  </main>
+ </div>
+</div>
+<div id="modalHost"></div><div id="toast" class="toast hidden"></div>
+
+<script>
+let sb=null, session=null, companyId=null, companyName='', companyLogoPath='', companyLogoUrl='', companyType='mixed', enabledModules={}, services=[], products=[], clients=[], suppliers=[], sales=[], purchases=[], orders=[], expenses=[];
+let offlinePendingSales=[], syncingPendingSales=false, syncingPendingRecords=false;
+let stockMovements=[];
+let currentCompanyRole='';
+let currentUserName='', currentUsername='';
+let isSuperAdmin=false;
+const USER_PERMISSIONS=[['stock_view','Consultar stock'],['stock_manage','Gerir stock/produtos'],['product_photo_manage','Carregar/alterar fotografias'],['product_price_manage','Alterar preços'],['sales_view','Consultar vendas'],['sales_manage','Gerir vendas'],['orders_view','Consultar encomendas'],['orders_manage','Gerir encomendas'],['clients_view','Consultar clientes'],['clients_manage','Gerir clientes'],['services_view','Consultar serviços'],['services_manage','Gerir serviços'],['expenses_view','Consultar despesas'],['expenses_manage','Gerir despesas'],['reports_view','Consultar relatórios'],['treasury_view','Consultar tesouraria'],['treasury_manage','Gerir tesouraria']];
+const MODULES=[['services','Serviços'],['products','Produtos e stock'],['sales','Vendas'],['purchases','Compras'],['clients','Clientes'],['suppliers','Fornecedores'],['orders','Encomendas / produção'],['expenses','Despesas'],['reports','Relatórios']];
+const $=id=>document.getElementById(id);
+const money=n=>Number(n||0).toLocaleString('pt-MZ',{minimumFractionDigits:2,maximumFractionDigits:2});
+function toast(msg){$('toast').textContent=msg;$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),3500)}
+function errText(e){return e?.message||String(e)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function show(el){el.classList.remove('hidden')} function hide(el){el.classList.add('hidden')}
+
+// ==================== AUDITORIA DE ACTIVIDADES ====================
+// Regista apenas depois de a operação principal ser confirmada no Supabase.
+// A falha do registo de auditoria nunca desfaz nem bloqueia a operação principal.
+async function logActivity(actionType,moduleName,recordId,description,metadata={}){
+ if(!sb||!navigator.onLine||!session?.user?.id||!companyId)return false;
+ try{
+  const result=await sb.from('activity_logs').insert({
+   company_id:companyId,user_id:session.user.id,actor_name:currentUserName||session.user.email||'Utilizador',
+   action_type:String(actionType||'activity'),module_name:String(moduleName||'general'),
+   record_id:recordId==null?null:String(recordId),description:description||null,metadata:metadata||{}
+  });
+  if(result.error){console.warn('Auditoria não registada:',result.error);return false;}
+  return true;
+ }catch(error){console.warn('Falha ao registar auditoria:',error);return false;}
+}
+
+
+// ==================== CAMADA OFFLINE-FIRST ====================
+// As vendas são guardadas localmente ANTES de qualquer pedido ao Supabase.
+const PROGEST_OFFLINE_DB = 'progest_mz_offline_v1';
+const PROGEST_OFFLINE_SALES_STORE = 'pending_sales';
+const PROGEST_OFFLINE_CACHE_STORE = 'app_cache';
+const PROGEST_OFFLINE_RECORDS_STORE = 'pending_records';
+const PROGEST_OFFLINE_ASSETS_STORE = 'offline_assets';
+let productPhotoUrls = {};
+
+function updateNetworkStatus(){
+ const el=$('offlineStatus');
+ if(!el)return;
+ if(navigator.onLine){
+  el.textContent='ONLINE';
+  el.classList.remove('offline');
+ }else{
+  el.textContent='OFFLINE - Registos guardados neste dispositivo';
+  el.classList.add('offline');
+ }
+}
+function openOfflineDB(){
+ return new Promise((resolve,reject)=>{
+  if(!window.indexedDB){reject(new Error('IndexedDB indisponível'));return;}
+  const req=indexedDB.open(PROGEST_OFFLINE_DB,3);
+  req.onupgradeneeded=()=>{
+   const db=req.result;
+   if(!db.objectStoreNames.contains(PROGEST_OFFLINE_SALES_STORE))
+    db.createObjectStore(PROGEST_OFFLINE_SALES_STORE,{keyPath:'local_id'});
+   if(!db.objectStoreNames.contains(PROGEST_OFFLINE_CACHE_STORE))
+    db.createObjectStore(PROGEST_OFFLINE_CACHE_STORE,{keyPath:'key'});
+   if(!db.objectStoreNames.contains(PROGEST_OFFLINE_RECORDS_STORE))
+    db.createObjectStore(PROGEST_OFFLINE_RECORDS_STORE,{keyPath:'local_id'});
+   if(!db.objectStoreNames.contains(PROGEST_OFFLINE_ASSETS_STORE))
+    db.createObjectStore(PROGEST_OFFLINE_ASSETS_STORE,{keyPath:'id'});
+  };
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error||new Error('Falha ao abrir IndexedDB'));
+ });
+}
+async function offlineStorePut(storeName,record){
+ try{
+  const db=await openOfflineDB();
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction(storeName,'readwrite');
+   tx.objectStore(storeName).put(record);
+   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+  });
+  db.close();return true;
+ }catch(e){
+  if(storeName===PROGEST_OFFLINE_SALES_STORE){
+   const all=JSON.parse(localStorage.getItem('progest_pending_sales')||'[]');
+   const i=all.findIndex(x=>x.local_id===record.local_id);
+   if(i>=0)all[i]=record;else all.push(record);
+   localStorage.setItem('progest_pending_sales',JSON.stringify(all));
+   return true;
+  }
+  localStorage.setItem('progest_cache_'+record.key,JSON.stringify(record.value));
+  return true;
+ }
+}
+async function offlineStoreGetAll(storeName){
+ try{
+  const db=await openOfflineDB();
+  const rows=await new Promise((resolve,reject)=>{
+   const tx=db.transaction(storeName,'readonly'),req=tx.objectStore(storeName).getAll();
+   req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error);
+  });
+  db.close();return rows;
+ }catch(e){
+  if(storeName===PROGEST_OFFLINE_SALES_STORE)return JSON.parse(localStorage.getItem('progest_pending_sales')||'[]');
+  return [];
+ }
+}
+async function offlineAssetPut(id,blob){
+ const db=await openOfflineDB();
+ await new Promise((resolve,reject)=>{const tx=db.transaction(PROGEST_OFFLINE_ASSETS_STORE,'readwrite');tx.objectStore(PROGEST_OFFLINE_ASSETS_STORE).put({id,blob,updated_at:new Date().toISOString()});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)});db.close();return true;
+}
+async function offlineAssetGet(id){
+ if(!id)return null;const db=await openOfflineDB();
+ const item=await new Promise((resolve,reject)=>{const tx=db.transaction(PROGEST_OFFLINE_ASSETS_STORE,'readonly');const req=tx.objectStore(PROGEST_OFFLINE_ASSETS_STORE).get(id);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error)});db.close();return item?.blob||null;
+}
+async function offlineAssetDelete(id){
+ if(!id)return;try{const db=await openOfflineDB();await new Promise((resolve,reject)=>{const tx=db.transaction(PROGEST_OFFLINE_ASSETS_STORE,'readwrite');tx.objectStore(PROGEST_OFFLINE_ASSETS_STORE).delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close()}catch(e){}
+}
+async function checkRemoteRow(table,id){
+ const q=await sb.from(table).select('id').eq('id',id).eq('company_id',companyId).maybeSingle();
+ return !q.error&&!!q.data;
+}
+async function syncOfflineProduct(item){
+ const payload={...item.payload};delete payload._offline_action;delete payload.photo_asset_id;delete payload.sync_status;
+ const salePrice=Number(payload.sale_price||0);delete payload.sale_price;
+ let result;
+ if(item.action==='update'){
+  result=await sb.from('products').update(payload).eq('id',item.local_id).eq('company_id',companyId).select('id').maybeSingle();
+  if(result.error)throw result.error;
+  if(!result.data&&!await checkRemoteRow('products',item.local_id))throw new Error('Produto não encontrado para actualizar.');
+  const priceUpdate=await sb.rpc('update_product_sale_price',{p_company_id:companyId,p_product_id:item.local_id,p_sale_price:salePrice});
+  if(priceUpdate.error)throw priceUpdate.error;
+ }else{
+  payload.sale_price=salePrice;
+  result=await sb.from('products').insert(payload).select('id').maybeSingle();
+  if(result.error&&!await checkRemoteRow('products',item.local_id))throw result.error;
+ }
+ if(item.photo_asset_id){
+  const blob=await offlineAssetGet(item.photo_asset_id);if(!blob)throw new Error('Fotografia pendente não encontrada neste dispositivo.');
+  const ext=(item.photo_name||'produto.jpg').split('.').pop().toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+  const path=`${companyId}/${item.local_id}/offline-${item.photo_asset_id}.${ext}`;
+  const up=await sb.storage.from('product-photos').upload(path,blob,{upsert:true,contentType:item.photo_type||blob.type||'image/jpeg'});
+  if(up.error)throw up.error;
+  const upd=await sb.rpc('update_product_photo',{p_company_id:companyId,p_product_id:item.local_id,p_photo_url:null,p_photo_path:path});
+  if(upd.error)throw upd.error;
+  item.synced_photo_path=path;
+ }
+}
+async function syncOfflinePurchase(item){
+ const payload={...item.payload};delete payload.sync_status;
+ const ins=await sb.from('purchases').insert(payload).select('id').maybeSingle();
+ if(ins.error&&!await checkRemoteRow('purchases',item.local_id))throw ins.error;
+ for(const line of (item.items||[])){
+  const row={...line};
+  const r=await sb.from('purchase_items').insert(row).select('id').maybeSingle();
+  if(r.error){const exists=await sb.from('purchase_items').select('id').eq('id',row.id).eq('company_id',companyId).maybeSingle();if(exists.error||!exists.data)throw r.error;}
+ }
+}
+async function offlineGetPendingRecords(){
+ let rows=[];try{rows=await offlineStoreGetAll(PROGEST_OFFLINE_RECORDS_STORE)}catch(e){}
+ const backup=JSON.parse(localStorage.getItem('progest_pending_records')||'[]');
+ const merged=new Map();backup.forEach(x=>merged.set(x.local_id,x));rows.forEach(x=>merged.set(x.local_id,x));
+ return Array.from(merged.values());
+}
+async function offlineQueueRecord(table,payload){
+ const local_id=payload.id||makeLocalId();
+ const record={local_id,company_id:companyId,table,payload:{...payload,id:local_id},status:'pendente',created_at:new Date().toISOString()};
+ try{
+  const db=await openOfflineDB();
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction(PROGEST_OFFLINE_RECORDS_STORE,'readwrite');
+   tx.objectStore(PROGEST_OFFLINE_RECORDS_STORE).put(record);
+   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+  });
+  db.close();
+ }catch(e){}
+ const all=JSON.parse(localStorage.getItem('progest_pending_records')||'[]');
+ const idx=all.findIndex(x=>x.local_id===local_id);
+ if(idx>=0)all[idx]=record;else all.push(record);
+ localStorage.setItem('progest_pending_records',JSON.stringify(all));
+ return record;
+}
+async function offlineUpdateQueuedRecord(record){
+ try{
+  const db=await openOfflineDB();
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction(PROGEST_OFFLINE_RECORDS_STORE,'readwrite');
+   tx.objectStore(PROGEST_OFFLINE_RECORDS_STORE).put(record);
+   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+  });db.close();
+ }catch(e){}
+ const all=JSON.parse(localStorage.getItem('progest_pending_records')||'[]');
+ const idx=all.findIndex(x=>x.local_id===record.local_id);
+ if(idx>=0)all[idx]=record;else all.push(record);
+ localStorage.setItem('progest_pending_records',JSON.stringify(all));
+}
+function addPendingLocalRow(table,payload,created_at){
+ const row={...payload,created_at:created_at||new Date().toISOString(),sync_status:'pendente'};
+ if(table==='clients')clients=[row,...clients.filter(x=>x.id!==row.id)];
+ if(table==='suppliers')suppliers=[row,...suppliers.filter(x=>x.id!==row.id)];
+ if(table==='services')services=[row,...services.filter(x=>x.id!==row.id)];
+ if(table==='products')products=[row,...products.filter(x=>x.id!==row.id)];
+ if(table==='purchases')purchases=[row,...purchases.filter(x=>x.id!==row.id)];
+ if(table==='expenses')expenses=[row,...expenses.filter(x=>x.id!==row.id)];
+ if(table==='orders')orders=[row,...orders.filter(x=>x.id!==row.id)];
+ renderServices();renderProducts();renderClients();renderSuppliers();renderPurchases();renderOrders();renderExpenses();loadDashboard();loadReports();
+}
+async function sincronizarRegistosPendentes(){
+ if(syncingPendingRecords||!navigator.onLine||!sb||!companyId)return;
+ syncingPendingRecords=true;
+ try{
+  const auth=await sb.auth.getSession();if(auth.error||!auth.data?.session)return;session=auth.data.session;
+  const all=await offlineGetPendingRecords();
+  // Dependências: fornecedores e produtos antes das compras; clientes/serviços antes de encomendas.
+  const order=['clients','suppliers','services','products','expenses','orders','purchases'];let sent=0;
+  for(const table of order){
+   for(const item of all.filter(x=>x.status==='pendente'&&x.company_id===companyId&&x.table===table)){
+    try{
+     if(table==='products')await syncOfflineProduct(item);
+     else if(table==='purchases')await syncOfflinePurchase(item);
+     else {
+      const result=await sb.from(table).insert(item.payload);
+      if(result.error&&!await checkRemoteRow(table,item.local_id))throw result.error;
+     }
+     item.status='enviado';item.sent_at=new Date().toISOString();await offlineUpdateQueuedRecord(item);
+     if(item.photo_asset_id)await offlineAssetDelete(item.photo_asset_id);sent++;
+    }catch(e){console.warn('Registo offline permanece pendente ('+table+'):',e);}
+   }
+  }
+  if(sent){toast(sent+' registo(s) offline sincronizado(s).');await loadAll();}
+ }catch(e){console.warn('Sincronização offline:',e)}finally{syncingPendingRecords=false}
+}
+async function offlineSaveSale(record){return offlineStorePut(PROGEST_OFFLINE_SALES_STORE,record)}
+async function offlineUpdateSale(record){return offlineStorePut(PROGEST_OFFLINE_SALES_STORE,record)}
+async function offlineGetSales(){return offlineStoreGetAll(PROGEST_OFFLINE_SALES_STORE)}
+async function offlineSaveAppCache(){
+ if(!companyId)return;
+ const value={services,products,clients,suppliers,sales,purchases,orders,expenses,company:{id:companyId,name:companyName,business_type:companyType},enabledModules};
+ await offlineStorePut(PROGEST_OFFLINE_CACHE_STORE,{key:companyId,value,updated_at:new Date().toISOString()});
+ localStorage.setItem('progest_cache_'+companyId,JSON.stringify(value));
+}
+async function offlineLoadAppCache(id){
+ let value=null;
+ try{
+  const db=await openOfflineDB();
+  value=await new Promise((resolve,reject)=>{
+   const tx=db.transaction(PROGEST_OFFLINE_CACHE_STORE,'readonly');
+   const req=tx.objectStore(PROGEST_OFFLINE_CACHE_STORE).get(id);
+   req.onsuccess=()=>resolve(req.result?.value||null);req.onerror=()=>reject(req.error);
+  });
+  db.close();
+ }catch(e){}
+ if(!value)value=JSON.parse(localStorage.getItem('progest_cache_'+id)||'null');
+ if(!value)return false;
+ services=value.services||[];products=value.products||[];clients=value.clients||[];
+ suppliers=value.suppliers||[];sales=value.sales||[];purchases=value.purchases||[];
+ orders=value.orders||[];expenses=value.expenses||[];
+ if(value.enabledModules)enabledModules=value.enabledModules;
+ renderServices();renderProducts();renderClients();renderSuppliers();renderPurchases();
+ renderOrders();renderExpenses();loadDashboard();loadReports();
+ const pending=await offlineGetPendingRecords();pending.filter(x=>x.company_id===id&&x.status==='pendente').forEach(x=>addPendingLocalRow(x.table,{...x.payload,...(x.photo_asset_id?{photo_asset_id:x.photo_asset_id}:{})},x.created_at));
+ return true;
+}
+function makeLocalId(){
+ if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();
+ // Fallback UUID v4, para também servir como ID da venda no PostgreSQL.
+ return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{
+  const r=Math.random()*16|0;return (c==='x'?r:(r&0x3|0x8)).toString(16);
+ });
+}
+async function refreshOfflinePendingSales(){
+ const all=await offlineGetSales();
+ offlinePendingSales=all.filter(x=>x.status==='pendente'&&(!companyId||x.company_id===companyId));
+ const pendingRows=offlinePendingSales.map(x=>({...x.payload,id:x.local_id,created_at:x.created_at,sync_status:'pendente'}));
+ sales=(sales||[]).filter(x=>!x.sync_status).concat(pendingRows);
+ renderSales();loadDashboard();loadReports();
+}
+async function sincronizarVendasPendentes(){
+ if(syncingPendingSales||!navigator.onLine||!sb||!companyId)return;
+ syncingPendingSales=true;
+ try{
+  const auth=await sb.auth.getSession();
+  if(auth.error||!auth.data?.session){return}
+  session=auth.data.session;
+  const all=await offlineGetSales();
+  const pending=all.filter(x=>x.status==='pendente'&&x.company_id===companyId);
+  let sent=0;
+  for(const item of pending){
+   try{
+    const result=await sb.from('sales').insert(item.payload);
+    if(result.error){
+     // Se o servidor recebeu a venda mas a resposta se perdeu, o mesmo ID evita duplicação.
+     const check=await sb.from('sales').select('id').eq('id',item.local_id).eq('company_id',companyId).maybeSingle();
+     if(check.error||!check.data)continue;
+    }
+    item.status='enviado';item.sent_at=new Date().toISOString();
+    await offlineUpdateSale(item);sent++;
+   }catch(e){/* permanece pendente para nova tentativa */}
+  }
+  if(sent){
+   toast(sent+' venda(s) pendente(s) sincronizada(s).');
+   await loadAll();
+  }else{
+   await refreshOfflinePendingSales();
+  }
+ }catch(e){
+  // Não apagar a fila: as vendas permanecem pendentes.
+ }finally{syncingPendingSales=false}
+}
+window.addEventListener('online',async()=>{updateNetworkStatus();await sincronizarRegistosPendentes();await sincronizarVendasPendentes()});
+window.addEventListener('offline',updateNetworkStatus);
+window.addEventListener('load',updateNetworkStatus);
+// ================== FIM DA CAMADA OFFLINE-FIRST ==================
+
+function saveConfig(){
+ const url=$('sburl').value.trim().replace(/\/$/,''),key=$('sbkey').value.trim();
+ const msg=$('setupmsg');
+ msg.textContent='';
+ if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){msg.textContent='URL inválida ou chave pública vazia. Copie a Project URL e a chave anon/publishable do Supabase.';return}
+ try{
+  localStorage.setItem('progest_url',url);
+  localStorage.setItem('progest_key',key);
+  if(!window.supabase?.createClient){msg.textContent='Configuração guardada, mas a biblioteca Supabase não carregou. Verifique a internet e actualize a página.';return}
+  initSupabase();
+  hide($('setup'));show($('login'));
+  $('loginmsg').textContent='Configuração guardada. Agora introduza o seu e-mail e palavra-passe.';
+ }catch(e){msg.textContent='Não foi possível guardar neste navegador: '+errText(e);}
+}
+function initSupabase(){
+ const url=localStorage.getItem('progest_url'),key=localStorage.getItem('progest_key');
+ if(!url||!key){show($('setup'));return}
+ hide($('setup'));
+ if(!window.supabase?.createClient){
+  show($('login'));
+  $('loginmsg').textContent='Biblioteca Supabase não está disponível neste momento. Se já utilizou este navegador, pode tentar continuar offline.';
+  const cached=JSON.parse(localStorage.getItem('progest_offline_context')||'null');
+  if(!navigator.onLine&&cached){session={user:cached.user};startApp()}
+  return;
+ }
+ sb=window.supabase.createClient(url,key);
+ show($('login'));
+ sb.auth.getSession().then(async ({data,error})=>{
+  if(error)throw error;
+  if(data.session){session=data.session;await startApp()}
+  else if(!navigator.onLine){
+   const cached=JSON.parse(localStorage.getItem('progest_offline_context')||'null');
+   if(cached){session={user:cached.user};await startApp()}
+  }
+ }).catch(e=>{
+  console.error('ProGest getSession:',e);
+  $('loginmsg').textContent='Não foi possível recuperar a sessão: '+errText(e);
+ });
+}
+function withTimeout(promise,ms,label){
+ let timer;
+ return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+' demorou demasiado. Verifique a internet e tente novamente.')),ms)})]).finally(()=>clearTimeout(timer));
+}
+function openSignUp(){
+ modal('Criar conta',`<div class="notice">A criação da conta não concede acesso automático a nenhuma empresa. O proprietário ou administrador deverá associar a conta à empresa e definir as permissões.</div><div class="field"><label>Nome completo</label><input id="newFullName"></div><div class="field"><label>E-mail</label><input id="newEmail" type="email"></div><div class="field"><label>Palavra-passe (mínimo 8 caracteres)</label><input id="newPassword" type="password" minlength="8"></div><button onclick="signUpAccount()">Criar conta</button><div id="signupmsg" class="error"></div>`);
+}
+async function signUpAccount(){
+ const email=val('newEmail'),password=$('newPassword').value,fullName=val('newFullName');
+ if(!email||password.length<8)return toast('Informe um e-mail e uma palavra-passe com pelo menos 8 caracteres.');
+ const r=await sb.auth.signUp({email,password,options:{data:{full_name:fullName}}});
+ if(r.error)return $('signupmsg').textContent=errText(r.error);
+ $('signupmsg').textContent='Conta submetida. Verifique o seu e-mail para confirmar o registo, se essa opção estiver activa no Supabase. Depois, o administrador deverá associar a conta à empresa.';
+}
+async function recoverAccount(){
+ const email=val('email');
+ if(!email)return $('loginmsg').textContent='Introduza primeiro o seu e-mail para receber a recuperação.';
+ const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.href.split('#')[0]});
+ $('loginmsg').textContent=r.error?'Não foi possível enviar a recuperação: '+errText(r.error):'Se o e-mail estiver registado, receberá instruções para recuperar a palavra-passe.';
+}
+async function signIn(){
+ const btn=document.querySelector('#login button');
+ if(btn)btn.disabled=true;
+ try{
+  if(!navigator.onLine){
+   const cached=JSON.parse(localStorage.getItem('progest_offline_context')||'null');
+   if(!cached?.user?.id){$('loginmsg').textContent='Para entrar offline, é necessário ter iniciado sessão anteriormente neste navegador e ter aberto a empresa pelo menos uma vez online.';return}
+   session={user:cached.user};$('loginmsg').textContent='A recuperar sessão local...';
+   await startApp();return;
+  }
+  if(!sb){$('loginmsg').textContent='Supabase não está disponível. Verifique a ligação à internet e actualize a página.';return}
+  const email=$('email').value.trim(),password=$('password').value;
+  if(!email||!password){$('loginmsg').textContent='Introduza o seu e-mail e palavra-passe.';return}
+  $('loginmsg').textContent='A verificar as credenciais no Supabase...';
+  const result=await withTimeout(sb.auth.signInWithPassword({email,password}),20000,'A autenticação');
+  if(result.error){$('loginmsg').textContent='Não foi possível entrar: '+errText(result.error);return}
+  if(!result.data?.session){$('loginmsg').textContent='O Supabase não devolveu uma sessão. Confirme o e-mail e a palavra-passe.';return}
+  session=result.data.session;
+  $('loginmsg').textContent='Credenciais confirmadas. A carregar a sua empresa...';
+  await startApp();
+ }catch(e){
+  $('loginmsg').textContent='Falha no início de sessão: '+errText(e);
+  console.error('ProGest signIn:',e);
+ }finally{if(btn)btn.disabled=false;}
+}
+async function startApp(){
+ if(!session?.user?.id)throw new Error('Sessão inválida. Entre novamente.');
+ if(!sb){
+  const cached=JSON.parse(localStorage.getItem('progest_offline_context')||'null');
+  if(!cached?.company?.id)throw new Error('Não existe empresa guardada para acesso offline.');
+  await setCompany(cached.company);hide($('login'));show($('app'));return;
+ }
+ $('loginmsg').textContent='A carregar o perfil da conta...';
+ const profileResult=await withTimeout(sb.from('profiles').select('full_name,username,system_role').eq('id',session.user.id).maybeSingle(),20000,'A leitura do perfil');
+ if(profileResult.error)throw new Error('Erro ao consultar profiles: '+errText(profileResult.error));
+ const profile=profileResult.data;
+ currentUserName=profile?.full_name||session.user.user_metadata?.full_name||session.user.email||'Utilizador';
+ currentUsername=profile?.username||'';
+ isSuperAdmin=profile?.system_role==='super_admin';
+ $('navSuperAdmin').classList.toggle('hidden',!isSuperAdmin);
+ $('loginmsg').textContent='A localizar as empresas associadas...';
+ let memberships=[];
+ if(profile?.system_role==='super_admin'){
+  const r=await withTimeout(sb.from('companies').select('id,name,status,business_type').eq('status','active').order('name'),20000,'A consulta das empresas');
+  if(r.error)throw new Error('Erro ao consultar companies: '+errText(r.error));
+  memberships=r.data||[];
+ }else{
+  const r=await withTimeout(sb.from('company_users').select('company_id,companies(id,name,status,business_type)').eq('user_id',session.user.id).eq('active',true),20000,'A consulta das empresas do utilizador');
+  if(r.error)throw new Error('Erro ao consultar company_users: '+errText(r.error));
+  memberships=(r.data||[]).map(x=>x.companies).filter(Boolean);
+ }
+ if(!memberships.length)throw new Error('A autenticação foi concluída, mas esta conta não está associada a nenhuma empresa activa. Verifique profiles, companies e company_users.');
+ let chosen=memberships[0];
+ if(memberships.length>1){
+  const choice=prompt('Escolha a empresa:\n'+memberships.map((c,i)=>(i+1)+'. '+c.name).join('\n'),'1');
+  if(choice===null)throw new Error('Selecção da empresa cancelada.');
+  const idx=Number(choice)-1;
+  if(!Number.isInteger(idx)||idx<0||idx>=memberships.length)throw new Error('Número de empresa inválido.');
+  chosen=memberships[idx];
+ }
+ $('loginmsg').textContent='A abrir '+chosen.name+' e a carregar os dados...';
+ await setCompany(chosen);
+ hide($('login'));show($('app'));
+}
+async function signOut(){
+ try{if(sb?.auth)await sb.auth.signOut({scope:'local'})}catch(e){}
+ session=null;companyId=null;
+ localStorage.removeItem('progest_offline_context');
+ hide($('app'));show($('login'));
+ $('loginmsg').textContent='Sessão terminada neste dispositivo.';
+}
+async function loadActiveCompanyLogo(){
+ companyLogoPath='';companyLogoUrl='';
+ const wrap=$('dashboardLogoWrap'),img=$('dashboardCompanyLogo');
+ if(wrap)wrap.style.display='none';
+ if(!companyId||!sb||!navigator.onLine)return;
+ const r=await sb.from('companies').select('logo_path,logo_url').eq('id',companyId).maybeSingle();
+ if(r.error){console.warn('Não foi possível consultar o logótipo:',r.error);return}
+ companyLogoPath=r.data?.logo_path||'';
+ companyLogoUrl=r.data?.logo_url||'';
+ if(companyLogoPath){
+  const signed=await sb.storage.from('company-logos').createSignedUrl(companyLogoPath,3600);
+  if(!signed.error)companyLogoUrl=signed.data?.signedUrl||'';
+  else console.warn('Não foi possível gerar o endereço do logótipo:',signed.error);
+ }
+ if(companyLogoUrl&&img&&wrap){img.src=companyLogoUrl;wrap.style.display='block';}
+}
+async function setCompany(c){
+ companyId=c.id;companyName=c.name;
+ await loadActiveCompanyLogo();
+ currentCompanyRole='';
+ if(navigator.onLine&&sb){try{const rr=await sb.from('company_users').select('role').eq('company_id',companyId).eq('user_id',session.user.id).eq('active',true).maybeSingle();if(!rr.error)currentCompanyRole=rr.data?.role||'';}catch(e){console.warn('Não foi possível determinar o papel:',e)}}$('companyLabel').textContent=c.name;$('dashboardCompany').textContent=c.name;
+ companyType=classifyCompany(c);
+ let cfg=null;
+ if(navigator.onLine&&sb){
+  try{
+   const remote=await sb.from('company_module_settings').select('*').eq('company_id',companyId).maybeSingle();
+   if(!remote.error)cfg=remote.data;
+  }catch(e){}
+ }
+ const local=JSON.parse(localStorage.getItem('progest_modules_'+companyId)||'null');
+ cfg=cfg||local;
+ if(cfg?.business_type_override)companyType=cfg.business_type_override;
+ enabledModules={...defaultModules(companyType),...(cfg?.enabled_modules||{})};
+ localStorage.setItem('progest_offline_context',JSON.stringify({
+  user:{id:session.user.id,email:session.user.email||''},
+  company:{id:companyId,name:companyName,business_type:c.business_type||''},
+  companyType,enabledModules
+ }));
+ applyCompanyModules();
+ $('navUsers').classList.toggle('hidden',!['owner','admin'].includes(currentCompanyRole)&&!isSuperAdmin);
+ $('navAudit').classList.toggle('hidden',!['owner','admin'].includes(currentCompanyRole)&&!isSuperAdmin);
+ $('navTreasury').classList.toggle('hidden',!['owner','admin'].includes(currentCompanyRole) && !await hasTreasuryPermission('treasury_view'));
+ await loadAll();
+ if(navigator.onLine){await sincronizarRegistosPendentes();await sincronizarVendasPendentes()}
+}
+function classifyCompany(c){
+ const n=(c.name||'').toLowerCase(),t=(c.business_type||'').toLowerCase();
+ if(n==='blue star alliance')return 'services';
+ if(/prestação de serviços|prestacao de servicos|serviços|servicos/.test(t))return 'services';
+ if(/gráfica|grafica|reprografia|impressão|impressao/.test(t))return 'mixed';
+ return 'trade';
+}
+function defaultModules(t){
+ const common={sales:true,clients:true,orders:true,expenses:true,reports:true};
+ if(t==='services')return {...common,services:true,products:false,purchases:false,suppliers:false};
+ if(t==='trade')return {...common,services:false,products:true,purchases:true,suppliers:true};
+ return {...common,services:true,products:true,purchases:true,suppliers:true};
+}
+function typeLabel(t){return t==='services'?'Prestação de serviços':t==='trade'?'Comércio / produtos':'Actividade mista'}
+function applyCompanyModules(){
+ document.querySelectorAll('.navbtn[data-page]').forEach(b=>{const k=b.dataset.page;const hide=k==='superadmin'?!isSuperAdmin:(k!=='dashboard'&&k!=='settings'&&k!=='quotes'&&!enabledModules[k]);b.classList.toggle('hidden',hide)});
+ $('dashboardType').textContent=typeLabel(companyType);$('companyTypeSelect').value=companyType;renderModuleChecks();$('rLowCard').classList.toggle('hidden',!enabledModules.products);
+ $('kMainLabel').textContent=companyType==='services'?'Serviços activos':'Produtos activos';
+ $('kThirdLabel').textContent=companyType==='services'?'Encomendas / trabalhos':'Vendas registadas';
+ $('welcomeTitle').textContent=companyType==='services'?'Gestão de prestação de serviços':'Bem-vindo ao ProGest MZ';
+ $('welcomeText').textContent=companyType==='services'?'Gira serviços, encomendas, trabalhos, clientes, receitas e despesas sem controlar stock para cada serviço.':companyType==='trade'?'Gira produtos, inventário, compras, fornecedores, vendas, clientes e despesas.':'Gira produtos físicos e serviços no mesmo sistema.';
+ $('welcomeNotice').textContent=companyType==='services'?'Os serviços não movimentam stock. Materiais físicos consumidos podem ser controlados separadamente se activar Produtos e stock.':'Os produtos físicos movimentam stock; os serviços são registados sem movimentação de inventário.';
+ $('navOrders').textContent=companyType==='services'?'☷ Trabalhos / Produção':'☷ Encomendas';$('ordersTitle').textContent=companyType==='services'?'Trabalhos e produção':'Encomendas';$('ordersSub').textContent=companyType==='services'?'Acompanhar serviços solicitados, prazos e estado dos trabalhos':'Acompanhar pedidos de clientes';
+}
+function renderModuleChecks(){
+ if(!$('moduleChecks'))return;
+ $('moduleChecks').innerHTML=MODULES.map(([k,label])=>`<label class="checkrow"><input type="checkbox" data-module="${k}" ${enabledModules[k]?'checked':''}> ${label}</label>`).join('');
+}
+async function saveModuleSettings(){
+ companyType=val('companyTypeSelect');document.querySelectorAll('[data-module]').forEach(x=>enabledModules[x.dataset.module]=x.checked);
+ enabledModules.dashboard=true;enabledModules.settings=true;
+ const payload={company_id:companyId,business_type_override:companyType,enabled_modules:enabledModules,updated_by:session.user.id,updated_at:new Date().toISOString()};
+ const r=await sb.from('company_module_settings').upsert(payload,{onConflict:'company_id'});
+ if(r.error){localStorage.setItem('progest_modules_'+companyId,JSON.stringify(payload));toast('Configuração guardada neste navegador. Para sincronizar entre dispositivos, execute a migração SQL. '+errText(r.error));}
+ else{localStorage.setItem('progest_modules_'+companyId,JSON.stringify(payload));toast('Módulos actualizados.');}
+ applyCompanyModules();
+}
+function resetModuleDefaults(){companyType=val('companyTypeSelect');enabledModules=defaultModules(companyType);applyCompanyModules()}
+
+document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',()=>{if(b.classList.contains('hidden'))return;document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.page').forEach(x=>hide(x));show($('page-'+b.dataset.page));if(b.dataset.page==='dashboard')loadDashboard();if(b.dataset.page==='reports'){loadReports();loadStockHistory()}if(b.dataset.page==='users'){prepareUserInviteForm();loadCompanyUsers();}if(b.dataset.page==='audit')loadActivityHistory();if(b.dataset.page==='superadmin')loadGlobalCompanies();if(b.dataset.page==='treasury')loadTreasury();if(b.dataset.page==='quotes')loadQuotations()}));
+async function loadGlobalCompanies(){
+ const body=$('globalCompaniesBody'); if(!isSuperAdmin){body.innerHTML='<tr><td colspan="7">Acesso reservado ao superadministrador.</td></tr>';return}
+ body.innerHTML='<tr><td colspan="7">A carregar empresas...</td></tr>';
+ const r=await sb.rpc('superadmin_list_companies');
+ if(r.error){body.innerHTML='<tr><td colspan="7">Erro: '+escapeHtml(errText(r.error))+'</td></tr>';return}
+ body.innerHTML=(r.data||[]).map(c=>`<tr><td>${escapeHtml(c.name||'')}</td><td>${escapeHtml(c.nuit||'—')}</td><td>${escapeHtml(c.business_type||'—')}</td><td>${escapeHtml(c.status||'')}</td><td>${escapeHtml(c.license_expires_at||'Sem data')}</td><td>${Number(c.user_count||0)}</td><td><button class="secondary" onclick="editGlobalCompany('${c.id}','${String(c.name||'').replace(/'/g,"\\'")}','${String(c.nuit||'').replace(/'/g,"\\'")}','${String(c.business_type||'').replace(/'/g,"\\'")}','${c.status}','${c.license_expires_at||''}')">Editar</button></td></tr>`).join('')||'<tr><td colspan="7">Ainda não existem empresas.</td></tr>';
+}
+async function uploadCompanyLogo(companyIdValue,file){
+ if(!file)return true;
+ if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>3*1024*1024)throw new Error('O logótipo deve ser PNG, JPG ou WEBP e ter no máximo 3 MB.');
+ const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+ const path=companyIdValue+'/logo.'+ext;
+ const up=await sb.storage.from('company-logos').upload(path,file,{upsert:true,contentType:file.type});
+ if(up.error)throw up.error;
+ const upd=await sb.from('companies').update({logo_path:path,logo_url:null}).eq('id',companyIdValue);
+ if(upd.error)throw upd.error;
+ return true;
+}
+async function createGlobalCompany(){
+ if(!isSuperAdmin)return toast('Acesso reservado ao superadministrador.');
+ const name=val('gaName');if(!name)return toast('Informe o nome da empresa.');
+ const r=await sb.rpc('superadmin_create_company',{p_name:name,p_nuit:val('gaNuit')||null,p_business_type:val('gaType')||null,p_license_expires_at:val('gaExpiry')||null});
+ if(r.error){$('gaMessage').textContent='Erro: '+errText(r.error);return}
+ const raw=r.data, newId=typeof raw==='string'?raw:(raw?.id||raw?.company_id||raw?.[0]?.id);
+ const file=$('gaLogo')?.files?.[0];
+ if(file){
+  if(!newId){$('gaMessage').textContent='Empresa criada, mas a função de registo não devolveu o ID. Edite a empresa para associar o logótipo.';}
+  else{try{await uploadCompanyLogo(newId,file);$('gaMessage').textContent='Empresa e logótipo registados.';}catch(e){$('gaMessage').textContent='Empresa registada, mas falhou o logótipo: '+errText(e);}}
+ }else $('gaMessage').textContent='Empresa registada. Associe os utilizadores através do processo de gestão de utilizadores.';
+ ['gaName','gaNuit','gaType','gaExpiry','gaLogo'].forEach(id=>{if($(id))$(id).value='';});await loadGlobalCompanies();
+}
+function editGlobalCompany(id,name,nuit,type,status,expiry){
+ modal('Editar empresa',`<div class="field"><label>Nome</label><input id="geName" value="${escapeHtml(name)}"></div><div class="field"><label>NUIT</label><input id="geNuit" value="${escapeHtml(nuit)}"></div><div class="field"><label>Tipo de actividade</label><input id="geType" value="${escapeHtml(type)}"></div><div class="field"><label>Estado</label><select id="geStatus"><option value="active" ${status==='active'?'selected':''}>Activa</option><option value="suspended" ${status==='suspended'?'selected':''}>Suspensa</option></select></div><div class="field"><label>Validade da licença</label><input id="geExpiry" type="date" value="${expiry||''}"></div><div class="field"><label>Carregar / substituir logótipo</label><input id="geLogo" type="file" accept="image/png,image/jpeg,image/webp"><small>PNG, JPG ou WEBP — máximo 3 MB.</small></div><button onclick="saveGlobalCompany('${id}')">Guardar alterações</button><div id="geMessage" class="error"></div>`);
+}
+async function saveGlobalCompany(id){
+ const r=await sb.rpc('superadmin_update_company',{p_company_id:id,p_name:val('geName'),p_nuit:val('geNuit')||null,p_business_type:val('geType')||null,p_status:val('geStatus'),p_license_expires_at:val('geExpiry')||null});
+ if(r.error){$('geMessage').textContent=errText(r.error);return}
+ const logoFile=$('geLogo')?.files?.[0];
+ if(logoFile){try{await uploadCompanyLogo(id,logoFile);}catch(e){$('geMessage').textContent='Dados da empresa actualizados, mas o logótipo não foi guardado: '+errText(e);return}}
+ closeModal();toast(logoFile?'Empresa e logótipo actualizados.':'Empresa actualizada.');await loadGlobalCompanies();
+}
+
+let quoteDraftItems=[];
+function quoteClientOptions(){return '<option value="">Seleccionar cliente</option>'+clients.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('')}
+function quoteServiceOptions(){return '<option value="">Serviço personalizado</option>'+services.map(s=>`<option value="${s.id}" data-name="${escapeHtml(s.name)}" data-price="${Number(s.price||s.sale_price||0)}">${escapeHtml(s.name)}</option>`).join('')}
+async function loadQuotations(){
+ const body=$('quotationsBody');if(!body)return;
+ body.innerHTML='<tr><td colspan="7">A carregar...</td></tr>';
+ const r=await sb.from('quotations').select('id,quote_number,issue_date,valid_until,status,total_amount,client_id,clients(name)').eq('company_id',companyId).order('created_at',{ascending:false});
+ if(r.error){body.innerHTML='<tr><td colspan="7">Erro: '+escapeHtml(errText(r.error))+'</td></tr>';return}
+ body.innerHTML=(r.data||[]).map(q=>`<tr><td>${escapeHtml(q.quote_number)}</td><td>${escapeHtml(q.issue_date)}</td><td>${escapeHtml(q.clients?.name||'—')}</td><td>${escapeHtml(q.valid_until)}</td><td>${money(q.total_amount)}</td><td>${escapeHtml(q.status)}</td><td><button class="secondary" onclick="printQuotation('${q.id}')">Imprimir / PDF</button></td></tr>`).join('')||'<tr><td colspan="7">Ainda não existem cotações.</td></tr>';
+}
+function openQuotation(){
+ if(!navigator.onLine)return toast('Ligue-se à internet para criar uma cotação.');
+ quoteDraftItems=[];
+ const today=new Date(),valid=new Date();valid.setDate(valid.getDate()+15);
+ const iso=d=>d.toISOString().slice(0,10);
+ modal('Nova proposta comercial',`<div class="grid2"><div class="field"><label>Cliente</label><select id="qClient">${quoteClientOptions()}</select></div><div class="field"><label>Validade</label><input id="qValid" type="date" value="${iso(valid)}"></div><div class="field"><label>Moeda</label><select id="qCurrency"><option value="MZN">MZN</option><option value="USD">USD</option><option value="ZAR">ZAR</option><option value="EUR">EUR</option></select></div><div class="field"><label>IVA (%)</label><input id="qTax" type="number" min="0" max="100" step="0.01" value="0"></div></div>
+ <div class="panel"><h3>Adicionar serviço</h3><div class="field"><label>Serviço do catálogo</label><select id="qService" onchange="selectQuoteService()">${quoteServiceOptions()}</select></div><div class="field"><label>Descrição</label><input id="qDesc" placeholder="Descrição do serviço"></div><div class="grid2"><div class="field"><label>Quantidade</label><input id="qQty" type="number" min="0.001" step="0.001" value="1"></div><div class="field"><label>Preço unitário</label><input id="qPrice" type="number" min="0" step="0.01" value="0"></div></div><button type="button" onclick="addQuoteItem()">Adicionar à proposta</button><div id="qItems"></div></div>
+ <div class="grid2"><div class="field"><label>Desconto (valor)</label><input id="qDiscount" type="number" min="0" step="0.01" value="0" oninput="renderQuoteDraft()"></div><div class="field"><label>Condições de pagamento</label><input id="qTerms" placeholder="Ex.: 50% de entrada"></div></div><div class="field"><label>Observações</label><textarea id="qNotes"></textarea></div><div id="qTotals" class="panel"></div><button onclick="saveQuotation()">Guardar proposta</button><div id="qMessage" class="error"></div>`);
+ renderQuoteDraft();
+}
+function selectQuoteService(){const s=$('qService')?.selectedOptions[0];if(s?.value){$('qDesc').value=s.dataset.name||s.textContent;$('qPrice').value=s.dataset.price||0}}
+function addQuoteItem(){
+ const description=val('qDesc'),quantity=Number(val('qQty')),unit_price=Number(val('qPrice'));
+ if(!description||!Number.isFinite(quantity)||quantity<=0||!Number.isFinite(unit_price)||unit_price<0)return toast('Verifique a descrição, quantidade e preço.');
+ const sid=val('qService')||null;quoteDraftItems.push({service_id:sid,description,quantity,unit_price,line_total:Math.round(quantity*unit_price*100)/100});
+ $('qDesc').value='';$('qQty').value='1';$('qPrice').value='0';$('qService').value='';renderQuoteDraft();
+}
+function renderQuoteDraft(){
+ const box=$('qItems');if(!box)return;
+ box.innerHTML=quoteDraftItems.map((x,i)=>`<div class="checkrow"><span style="flex:1">${escapeHtml(x.description)} — ${x.quantity} × ${money(x.unit_price)} = <b>${money(x.line_total)}</b></span><button class="danger" type="button" onclick="quoteDraftItems.splice(${i},1);renderQuoteDraft()">Remover</button></div>`).join('')||'<p class="muted small">Nenhum serviço adicionado.</p>';
+ const subtotal=quoteDraftItems.reduce((a,x)=>a+x.line_total,0),discount=Math.max(0,Number(val('qDiscount')||0)),taxRate=Math.max(0,Math.min(100,Number(val('qTax')||0))),tax=Math.max(0,(subtotal-discount)*taxRate/100),total=Math.max(0,subtotal-discount+tax);
+ $('qTotals').innerHTML=`Subtotal: <b>${money(subtotal)}</b><br>IVA: <b>${money(tax)}</b><br>Total: <b>${money(total)}</b>`;
+}
+async function saveQuotation(){
+ if(!quoteDraftItems.length)return toast('Adicione pelo menos um serviço.');
+ const subtotal=quoteDraftItems.reduce((a,x)=>a+x.line_total,0),discount=Math.max(0,Number(val('qDiscount')||0)),tax_rate=Math.max(0,Math.min(100,Number(val('qTax')||0)));
+ if(discount>subtotal)return toast('O desconto não pode ser superior ao subtotal.');
+ const tax_amount=Math.round((subtotal-discount)*tax_rate)/100,total_amount=Math.round((subtotal-discount+tax_amount)*100)/100;
+ const now=new Date(),quote_number='COT-'+now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+'-'+now.getTime().toString().slice(-6);
+ const head={company_id:companyId,client_id:val('qClient')||null,quote_number,valid_until:val('qValid'),currency_code:val('qCurrency'),subtotal,discount_amount:discount,tax_rate,tax_amount,total_amount,payment_terms:val('qTerms')||null,notes:val('qNotes')||null,created_by:session.user.id};
+ const ins=await sb.from('quotations').insert(head).select('id').single();
+ if(ins.error){$('qMessage').textContent=errText(ins.error);return}
+ const rows=quoteDraftItems.map(x=>({...x,quotation_id:ins.data.id,company_id:companyId}));
+ const ir=await sb.from('quotation_items').insert(rows);
+ if(ir.error){$('qMessage').textContent='A proposta foi criada, mas houve erro ao gravar as linhas: '+errText(ir.error)+'. Contacte o administrador antes de repetir.';return}
+ await logActivity('create','quotations',ins.data.id,'Criou a proposta '+quote_number,{total_amount,client_id:head.client_id});closeModal();toast('Proposta guardada.');await loadQuotations();
+}
+async function printQuotation(id){
+ const h=await sb.from('quotations').select('*').eq('id',id).eq('company_id',companyId).single();
+ if(h.error)return toast(errText(h.error));
+ const it=await sb.from('quotation_items').select('*').eq('quotation_id',id).eq('company_id',companyId);
+ if(it.error)return toast(errText(it.error));
+ const client=clients.find(c=>c.id===h.data.client_id),rows=(it.data||[]).map(x=>`<tr><td>${escapeHtml(x.description)}</td><td>${x.quantity}</td><td>${money(x.unit_price)}</td><td>${money(x.line_total)}</td></tr>`).join('');
+ let printLogo=companyLogoUrl;
+ if(companyLogoPath){const fresh=await sb.storage.from('company-logos').createSignedUrl(companyLogoPath,3600);if(!fresh.error)printLogo=fresh.data?.signedUrl||printLogo;}
+ const logoHtml=printLogo?`<img src="${escapeHtml(printLogo)}" alt="Logótipo" style="max-width:190px;max-height:95px;object-fit:contain;display:block;margin-bottom:12px">`:'';
+ const w=window.open('','_blank');if(!w)return toast('Permita janelas de impressão no navegador.');
+ w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(h.data.quote_number)}</title><style>body{font:14px Arial;padding:35px;color:#222}h1{color:#123d70}table{width:100%;border-collapse:collapse;margin-top:25px}td,th{padding:10px;border:1px solid #ddd;text-align:left}.total{text-align:right;margin-top:25px;line-height:2}.muted{color:#666}@media print{button{display:none}}</style></head><body>${logoHtml}<h1>${escapeHtml(companyName)}</h1><h2>PROPOSTA COMERCIAL</h2><p><b>Número:</b> ${escapeHtml(h.data.quote_number)}<br><b>Data:</b> ${escapeHtml(h.data.issue_date)}<br><b>Válida até:</b> ${escapeHtml(h.data.valid_until)}<br><b>Cliente:</b> ${escapeHtml(client?.name||'')}</p><table><thead><tr><th>Descrição</th><th>Qtd.</th><th>Preço unitário</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><div class="total">Subtotal: ${money(h.data.subtotal)}<br>Desconto: ${money(h.data.discount_amount)}<br>IVA (${h.data.tax_rate}%): ${money(h.data.tax_amount)}<br><h2>Total: ${money(h.data.total_amount)} ${escapeHtml(h.data.currency_code)}</h2></div><p><b>Condições:</b> ${escapeHtml(h.data.payment_terms||'—')}</p><p>${escapeHtml(h.data.notes||'')}</p><button onclick="window.print()">Imprimir / Guardar PDF</button></body></html>`);
+ w.document.close();
+}
+
+function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+async function loadActivityHistory(){
+ const body=$('activityHistoryBody'),msg=$('auditMessage');
+ if(!['owner','admin'].includes(currentCompanyRole)&&!isSuperAdmin){msg.textContent='Acesso reservado ao proprietário ou administrador da empresa.';body.innerHTML='<tr><td colspan="5">Acesso não autorizado.</td></tr>';return;}
+ if(!sb||!companyId||!navigator.onLine){msg.textContent='É necessária ligação à internet para consultar a auditoria.';return;}
+ msg.textContent='A carregar actividades...';body.innerHTML='<tr><td colspan="5">A consultar...</td></tr>';
+ try{
+  let q=sb.from('activity_logs').select('created_at,actor_name,user_id,action_type,module_name,description').eq('company_id',companyId).order('created_at',{ascending:false}).limit(200);
+  const from=val('auditFrom'),to=val('auditTo'),module=val('auditModule');
+  if(from)q=q.gte('created_at',from+'T00:00:00');
+  if(to)q=q.lt('created_at',new Date(new Date(to+'T00:00:00').getTime()+86400000).toISOString());
+  if(module)q=q.eq('module_name',module);
+  const r=await q;if(r.error)throw r.error;
+  const rows=r.data||[];
+  body.innerHTML=rows.map(x=>`<tr><td>${esc(new Date(x.created_at).toLocaleString('pt-MZ'))}</td><td>${esc(x.actor_name||x.user_id||'Utilizador')}</td><td>${esc(x.action_type||'—')}</td><td>${esc(x.module_name||'—')}</td><td>${esc(x.description||'—')}</td></tr>`).join('')||'<tr><td colspan="5">Não existem actividades para os filtros seleccionados.</td></tr>';
+  msg.textContent=`${rows.length} actividade(s) apresentada(s). São mostrados até 200 registos por consulta.`;
+ }catch(e){msg.textContent='Não foi possível consultar o histórico: '+errText(e);body.innerHTML='<tr><td colspan="5">Verifique as permissões de leitura da tabela activity_logs no Supabase.</td></tr>';}
+}
+function clearAuditFilters(){['auditFrom','auditTo','auditModule'].forEach(id=>$(id).value='');loadActivityHistory();}
+
+async function prepareUserInviteForm(){
+ const companyWrap=$('newUserCompanyWrap'),roleWrap=$('newUserRoleWrap'),companySelect=$('newUserCompany');
+ $('createUserMessage').textContent='';
+ if(isSuperAdmin){
+  show(companyWrap);show(roleWrap);
+  companySelect.innerHTML='<option value="">A carregar empresas...</option>';
+  const r=await sb.from('companies').select('id,name,status').eq('status','active').order('name');
+  if(r.error){companySelect.innerHTML='<option value="">Erro ao carregar empresas</option>';return}
+  companySelect.innerHTML='<option value="">Seleccione a empresa</option>'+(r.data||[]).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  if(companyId)companySelect.value=companyId;
+ }else{
+  hide(companyWrap);hide(roleWrap);
+ }
+}
+async function createCompanyUserInvite(){
+ const msg=$('createUserMessage'),btn=$('sendUserInviteBtn');
+ if(!sb||!session?.access_token||!navigator.onLine){msg.textContent='É necessária uma sessão autenticada e ligação à internet.';return}
+ if(!['owner','admin'].includes(currentCompanyRole)&&!isSuperAdmin){msg.textContent='Não tem autorização para cadastrar utilizadores.';return}
+ const full_name=$('newUserFullName').value.trim(),username=$('newUsername').value.trim(),email=$('newUserEmail').value.trim().toLowerCase();
+ const targetCompany=isSuperAdmin?$('newUserCompany').value:companyId;
+ const role=isSuperAdmin?$('newUserRole').value:'employee';
+ if(!full_name||!username||!email||!targetCompany){msg.textContent='Preencha todos os campos obrigatórios.';return}
+ btn.disabled=true;msg.textContent='A enviar convite...';
+ try{
+  const {data,error}=await sb.functions.invoke('progest-create-user',{body:{full_name,username,email,company_id:targetCompany,role}});
+  if(error)throw error;
+  if(data?.error)throw new Error(data.error);
+  msg.textContent=data?.message||'Convite enviado com sucesso.';
+  $('newUserFullName').value='';$('newUsername').value='';$('newUserEmail').value='';
+  await loadCompanyUsers();
+ }catch(e){msg.textContent='Não foi possível enviar o convite: '+errText(e);}
+ finally{btn.disabled=false;}
+}
+
+async function loadCompanyUsers(){
+ const box=$('usersList'),msg=$('usersMessage');
+ if(!['owner','admin'].includes(currentCompanyRole)&&!isSuperAdmin){msg.textContent='Não tem autorização para gerir utilizadores nesta empresa.';box.innerHTML='';return}
+ if(!navigator.onLine||!sb){msg.textContent='É necessária uma ligação à internet para consultar e alterar permissões.';box.innerHTML='';return}
+ msg.textContent='A consultar funcionários e permissões...';box.innerHTML='';
+ try{
+  const r=await sb.from('company_users').select('user_id,role,active,created_at').eq('company_id',companyId).order('created_at',{ascending:true});
+  if(r.error)throw r.error;
+  const members=r.data||[];
+  if(!members.length){msg.textContent='Ainda não existem funcionários associados a esta empresa.';return}
+  const ids=members.map(x=>x.user_id);
+  let profiles=[];const pr=await sb.from('profiles').select('id,full_name').in('id',ids);if(!pr.error)profiles=pr.data||[];
+  const pp=await sb.from('company_user_permissions').select('user_id,permission_code,is_allowed').eq('company_id',companyId);
+  if(pp.error)throw pp.error;
+  const names=new Map(profiles.map(x=>[x.id,x.full_name]));
+  const perms=new Map();(pp.data||[]).forEach(x=>{if(!perms.has(x.user_id))perms.set(x.user_id,{});perms.get(x.user_id)[x.permission_code]=x.is_allowed});
+  box.innerHTML=members.map((m,i)=>{
+   const role=m.role||'employee',locked=(currentCompanyRole==='admin'&&['owner','admin'].includes(role));
+   const label=names.get(m.user_id)||('Utilizador '+m.user_id.slice(0,8)+'…');
+   const checks=USER_PERMISSIONS.map(([code,title])=>`<label class="checkrow"><input type="checkbox" data-user-perm="${esc(code)}" ${perms.get(m.user_id)?.[code]===true?'checked':''} ${locked?'disabled':''}> ${esc(title)}</label>`).join('');
+   return `<div class="panel"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>${esc(label)}</b><div class="small muted">${esc(m.user_id)} · Papel: ${esc(role)} · ${m.active?'Activo':'Inactivo'}</div></div><span class="badge">${locked?'Protegido':role==='owner'?'Proprietário':role==='admin'?'Administrador':'Funcionário'}</span></div><input type="hidden" data-user-id value="${esc(m.user_id)}"><div class="grid2" style="margin-top:12px">${checks}</div><div class="actions"><button ${locked||!m.active?'disabled':''} onclick="saveUserPermissions(this)">Guardar permissões</button></div>${locked?'<div class="small muted">Administradores não podem alterar permissões de proprietários ou outros administradores.</div>':''}</div>`;
+  }).join('');
+  msg.textContent=`${members.length} utilizador(es) associado(s) a esta empresa.`;
+ }catch(e){msg.textContent='Não foi possível carregar utilizadores: '+errText(e);}
+}
+async function saveUserPermissions(button){
+ const panel=button.closest('.panel'),userId=panel.querySelector('[data-user-id]').value;
+ button.disabled=true;button.textContent='A guardar...';
+ try{
+  for(const [code] of USER_PERMISSIONS){const input=[...panel.querySelectorAll('[data-user-perm]')].find(x=>x.dataset.userPerm===code);if(!input||input.disabled)continue;
+   const r=await sb.rpc('set_company_user_permission',{p_company_id:companyId,p_user_id:userId,p_permission_code:code,p_is_allowed:input.checked});
+   if(r.error)throw r.error;
+  }
+  toast('Permissões guardadas com sucesso.');
+ }catch(e){toast('Erro ao guardar permissões: '+errText(e));}
+ finally{button.disabled=false;button.textContent='Guardar permissões';}
+}
+
+
+let treasuryAccounts=[], treasuryMovements=[];
+async function hasTreasuryPermission(code){
+ if(['owner','admin'].includes(currentCompanyRole)||isSuperAdmin)return true;
+ if(!sb||!companyId)return false;
+ try{const r=await sb.rpc('has_company_permission',{p_company_id:companyId,p_permission_code:code});return !r.error&&r.data===true;}catch(e){return false;}
+}
+async function loadTreasury(){
+ if(!companyId||!sb)return;
+ const msg=$('trMessage');msg.textContent='A carregar tesouraria...';
+ try{
+  const [a,t]=await Promise.all([
+   sb.from('financial_accounts').select('*').eq('company_id',companyId).order('name'),
+   sb.from('financial_transactions').select('*').eq('company_id',companyId).order('occurred_at',{ascending:false}).limit(300)
+  ]);
+  if(a.error)throw a.error;if(t.error)throw t.error;
+  treasuryAccounts=a.data||[];treasuryMovements=t.data||[];
+  renderTreasury();
+  const canManage=await hasTreasuryPermission('treasury_manage');
+  $('trAddAccount').classList.toggle('hidden',!canManage);
+  $('trAddMovement').classList.toggle('hidden',!canManage);
+  $('trTransfer').classList.toggle('hidden',!canManage);
+  msg.textContent=`${treasuryAccounts.length} conta(s) e ${treasuryMovements.length} movimento(s) carregados.`;
+ }catch(e){msg.textContent='Não foi possível carregar a tesouraria: '+errText(e);}
+}
+function renderTreasury(){
+ const balances={};treasuryAccounts.forEach(a=>balances[a.id]=0);
+ treasuryMovements.forEach(m=>{const sign=m.direction==='in'?1:-1;if(balances[m.account_id]!==undefined)balances[m.account_id]+=sign*Number(m.amount_mzn||0);});
+ $('trAccountCount').textContent=treasuryAccounts.filter(a=>a.is_active).length;
+ $('trTotalMzn').textContent=money(Object.values(balances).reduce((x,y)=>x+y,0));
+ $('trAccountsBody').innerHTML=treasuryAccounts.map(a=>`<tr><td>${esc(a.name)}</td><td>${esc(a.account_type)}</td><td>${esc(a.currency_code)}</td><td>${money(treasuryMovements.filter(m=>m.account_id===a.id).reduce((s,m)=>s+(m.direction==='in'?1:-1)*Number(m.amount||0),0))} ${esc(a.currency_code)}</td><td>${a.is_active?'Activa':'Inactiva'}</td></tr>`).join('')||'<tr><td colspan="5">Ainda não existem contas.</td></tr>';
+ $('trMovementsBody').innerHTML=treasuryMovements.map(m=>`<tr><td>${new Date(m.occurred_at).toLocaleString('pt-MZ')}</td><td>${esc(treasuryAccounts.find(a=>a.id===m.account_id)?.name||'—')}</td><td>${esc(m.description||'')}</td><td>${esc(m.transaction_type)} · ${m.direction==='in'?'Entrada':'Saída'}</td><td>${money(m.amount)} ${esc(m.currency_code)}</td><td>${money(m.amount_mzn)} MZN</td><td>${m.reverses_transaction_id?'Estorno':m.transfer_id?'Transferência':m.transaction_type==='reversal'?'Reversão': '—'}</td></tr>`).join('')||'<tr><td colspan="7">Ainda não existem movimentos.</td></tr>';
+}
+function openTreasuryAccount(){
+ modal('Nova conta financeira',`<div class="field"><label>Nome da conta</label><input id="taName" placeholder="Ex.: Caixa Principal"></div><div class="field"><label>Tipo</label><select id="taType"><option value="cash">Caixa</option><option value="bank">Banco</option><option value="mpesa">M-Pesa</option><option value="emola">e-Mola</option><option value="mkesh">M-Kesh</option><option value="pos">POS</option><option value="other">Outra</option></select></div><div class="field"><label>Moeda</label><select id="taCurrency"><option>MZN</option><option>USD</option><option>ZAR</option><option>EUR</option></select></div><div class="field"><label>Referência (opcional)</label><input id="taRef"></div><div class="field"><label>Notas</label><textarea id="taNotes"></textarea></div><button onclick="saveTreasuryAccount()">Guardar conta</button><div id="taMsg" class="error"></div>`);
+}
+async function saveTreasuryAccount(){
+ const r=await sb.rpc('treasury_create_account',{p_company_id:companyId,p_name:val('taName'),p_account_type:val('taType'),p_currency_code:val('taCurrency'),p_account_reference:val('taRef')||null,p_notes:val('taNotes')||null});
+ if(r.error){$('taMsg').textContent=errText(r.error);return;}closeModal();toast('Conta criada.');await loadTreasury();
+}
+function openTreasuryMovement(){
+ const opts=treasuryAccounts.filter(a=>a.is_active).map(a=>`<option value="${a.id}">${esc(a.name)} (${esc(a.currency_code)})</option>`).join('');
+ modal('Registar entrada ou saída',`<div class="field"><label>Conta</label><select id="tmAccount">${opts}</select></div><div class="field"><label>Operação</label><select id="tmDirection"><option value="in">Entrada</option><option value="out">Saída</option></select></div><div class="field"><label>Tipo de movimento</label><select id="tmType"><option value="receipt">Recebimento</option><option value="payment">Pagamento</option><option value="expense">Despesa</option><option value="adjustment">Ajuste</option><option value="opening_balance">Saldo inicial confirmado</option></select></div><div class="field"><label>Valor</label><input id="tmAmount" type="number" min="0.01" step="0.01"></div><div class="field"><label>Taxa para MZN (MZN por unidade)</label><input id="tmRate" type="number" min="0.000001" step="0.000001" value="1"></div><div class="field"><label>Descrição</label><input id="tmDesc"></div><div class="field"><label>Meio de pagamento (opcional)</label><input id="tmMethod"></div><button onclick="saveTreasuryMovement()">Registar movimento</button><div id="tmMsg" class="error"></div>`);
+}
+async function saveTreasuryMovement(){
+ const account=treasuryAccounts.find(a=>a.id===val('tmAccount'));if(!account){$('tmMsg').textContent='Seleccione uma conta.';return;}
+ const rate=Number(val('tmRate'));if(account.currency_code==='MZN'&&rate!==1){$('tmMsg').textContent='Para MZN, a taxa deve ser 1.';return;}
+ const r=await sb.rpc('treasury_create_transaction',{p_company_id:companyId,p_account_id:account.id,p_transaction_type:val('tmType'),p_direction:val('tmDirection'),p_amount:Number(val('tmAmount')),p_currency_code:account.currency_code,p_exchange_rate_to_mzn:rate,p_description:val('tmDesc'),p_payment_method:val('tmMethod')||null});
+ if(r.error){$('tmMsg').textContent=errText(r.error);return;}closeModal();toast('Movimento registado.');await loadTreasury();
+}
+function openTreasuryTransfer(){
+ const opts=treasuryAccounts.filter(a=>a.is_active).map(a=>`<option value="${a.id}">${esc(a.name)} (${esc(a.currency_code)})</option>`).join('');
+ modal('Transferência entre contas',`<div class="field"><label>Conta de origem</label><select id="ttSource">${opts}</select></div><div class="field"><label>Conta de destino</label><select id="ttDest">${opts}</select></div><div class="field"><label>Valor retirado da origem</label><input id="ttAmountFrom" type="number" min="0.01" step="0.01"></div><div class="field"><label>Valor recebido no destino</label><input id="ttAmountTo" type="number" min="0.01" step="0.01"></div><div class="field"><label>Taxa MZN da conta de origem</label><input id="ttRateSource" type="number" min="0.000001" step="0.000001" value="1"></div><div class="field"><label>Taxa MZN da conta de destino</label><input id="ttRateDest" type="number" min="0.000001" step="0.000001" value="1"></div><div class="field"><label>Descrição (opcional)</label><input id="ttDesc"></div><button onclick="saveTreasuryTransfer()">Confirmar transferência</button><div id="ttMsg" class="error"></div>`);
+}
+async function saveTreasuryTransfer(){
+ const source=treasuryAccounts.find(a=>a.id===val('ttSource')),dest=treasuryAccounts.find(a=>a.id===val('ttDest'));
+ if(!source||!dest){$('ttMsg').textContent='Seleccione as duas contas.';return;}
+ const rs=Number(val('ttRateSource')),rd=Number(val('ttRateDest'));
+ if(source.currency_code==='MZN'&&rs!==1||dest.currency_code==='MZN'&&rd!==1){$('ttMsg').textContent='A taxa de uma conta em MZN deve ser 1.';return;}
+ const r=await sb.rpc('treasury_complete_transfer',{p_company_id:companyId,p_source_account_id:source.id,p_destination_account_id:dest.id,p_amount_from:Number(val('ttAmountFrom')),p_amount_to:Number(val('ttAmountTo')),p_exchange_rate_to_mzn_source:rs,p_exchange_rate_to_mzn_destination:rd,p_description:val('ttDesc')||null});
+ if(r.error){$('ttMsg').textContent=errText(r.error);return;}closeModal();toast('Transferência concluída.');await loadTreasury();
+}
+
+async function fetchTable(table,order='created_at'){
+ const {data,error}=await sb.from(table).select('*').eq('company_id',companyId).order(order,{ascending:false});
+ if(error)throw error;return data||[];
+}
+async function loadAll(){
+ if(!companyId)return;
+ if(!navigator.onLine){
+  await offlineLoadAppCache(companyId);await refreshOfflinePendingSales();return;
+ }
+ try{
+  [services,products,clients,suppliers,sales,purchases,orders,expenses]=await Promise.all([
+   fetchTable('services'),fetchTable('products'),fetchTable('clients'),fetchTable('suppliers'),fetchTable('sales'),fetchTable('purchases','purchase_date'),fetchTable('orders'),fetchTable('expenses')
+  ]);
+  await offlineSaveAppCache();
+  renderServices();renderProducts();renderClients();renderSuppliers();renderSales();renderPurchases();renderOrders();renderExpenses();loadDashboard();loadReports();
+  await refreshOfflinePendingSales();
+ }catch(e){
+  const restored=await offlineLoadAppCache(companyId);
+  await refreshOfflinePendingSales();
+  toast(restored?'Sem ligação ao servidor. A mostrar os últimos dados guardados neste dispositivo.':'Falha ao carregar dados: '+errText(e));
+ }
+}
+function loadDashboard(){
+ $('kProducts').textContent=(companyType==='services'?services:products).filter(p=>p.active!==false).length;
+ $('kClients').textContent=clients.length;$('kSales').textContent=(companyType==='services'?orders:sales).filter(s=>s.status!=='cancelled').length;
+ $('kRevenue').textContent=money(sales.filter(s=>s.status!=='cancelled').reduce((a,s)=>a+Number(s.amount||0),0));
+ renderDashboardCharts();
+}
+function dashboardMonthKey(d){const x=new Date(d);return Number.isNaN(x.getTime())?'':x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')}
+function dashboardMonthLabel(key){const [y,m]=key.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('pt-MZ',{month:'short'})}
+function dashboardCanvas(id){
+ const c=$(id);if(!c)return null;
+ const rect=c.getBoundingClientRect(),w=Math.max(280,Math.floor(rect.width||300)),h=245,dpr=window.devicePixelRatio||1;
+ c.width=w*dpr;c.height=h*dpr;c.style.height=h+'px';
+ const ctx=c.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);
+ return {c,ctx,w,h};
+}
+function dashboardEmpty(id,noteId,msg){
+ const o=dashboardCanvas(id);if(!o)return;
+ o.ctx.fillStyle='#667085';o.ctx.font='13px Arial';o.ctx.textAlign='center';o.ctx.fillText(msg,o.w/2,o.h/2);
+ if($(noteId))$(noteId).textContent='';
+}
+function drawDashboardBars(id,series,labels,noteId){
+ const o=dashboardCanvas(id);if(!o)return;const {ctx,w,h}=o;
+ const all=series.flatMap(s=>s.values),max=Math.max(1,...all),left=42,right=12,top=14,bottom=38,plotH=h-top-bottom,plotW=w-left-right;
+ ctx.font='10px Arial';ctx.textAlign='right';ctx.fillStyle='#667085';ctx.strokeStyle='#e8edf3';
+ for(let i=0;i<=4;i++){const y=top+plotH*i/4;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();ctx.fillText(Math.round(max*(4-i)/4).toLocaleString('pt-MZ'),left-6,y+3)}
+ const group=plotW/Math.max(1,labels.length),bw=Math.min(22,group/(series.length+1));
+ labels.forEach((label,i)=>{series.forEach((s,j)=>{const v=Number(s.values[i]||0),barH=v/max*(plotH-3),x=left+i*group+group/2+(j-(series.length-1)/2)*(bw+3)-bw/2,y=top+plotH-barH;ctx.fillStyle=s.color;ctx.fillRect(x,y,bw,barH)});ctx.fillStyle='#475467';ctx.textAlign='center';ctx.fillText(label,left+i*group+group/2,h-15)});
+ if($(noteId))$(noteId).textContent=series.map(s=>s.label+': '+money(s.values.reduce((a,v)=>a+v,0))).join('  •  ');
+}
+function drawDashboardDonut(id,items,noteId){
+ const o=dashboardCanvas(id);if(!o)return;const {ctx,w,h}=o,total=items.reduce((a,x)=>a+x.value,0);
+ if(!total){dashboardEmpty(id,noteId,'Sem dados suficientes');return}
+ const cx=w*.34,cy=h*.48,r=Math.min(83,h*.36),inner=r*.58;let angle=-Math.PI/2;
+ items.forEach(it=>{if(it.value<=0)return;const next=angle+it.value/total*Math.PI*2;ctx.beginPath();ctx.arc(cx,cy,r,angle,next);ctx.arc(cx,cy,inner,next,angle,true);ctx.closePath();ctx.fillStyle=it.color;ctx.fill();angle=next});
+ ctx.textAlign='left';ctx.font='12px Arial';
+ items.forEach((it,i)=>{const y=cy-24+i*26;ctx.fillStyle=it.color;ctx.fillRect(w*.64,y-9,11,11);ctx.fillStyle='#344054';ctx.fillText(it.label,w*.64+17,y);ctx.fillStyle='#667085';ctx.fillText(it.value.toLocaleString('pt-MZ'),w*.64+17,y+13)});
+ ctx.textAlign='center';ctx.fillStyle='#123d70';ctx.font='bold 17px Arial';ctx.fillText(total.toLocaleString('pt-MZ'),cx,cy+5);
+ if($(noteId))$(noteId).textContent='Total: '+total.toLocaleString('pt-MZ');
+}
+function renderDashboardCharts(){
+ const months=Number(val('dashboardPeriod')||6),now=new Date(),keys=[];
+ for(let i=months-1;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);keys.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}
+ const sumByMonth=(rows)=>keys.map(k=>rows.reduce((a,x)=>a+(dashboardMonthKey(x.created_at||x.purchase_date)===k?Number(x.amount||0):0),0));
+ const validSales=sales.filter(x=>x.status!=='cancelled'),validExpenses=expenses.filter(x=>x.status!=='cancelled');
+ const revenue=sumByMonth(validSales),costs=sumByMonth(validExpenses);
+ if(!validSales.length&&!validExpenses.length)dashboardEmpty('chartFinance','chartFinanceNote','Ainda não existem movimentos financeiros.');
+ else drawDashboardBars('chartFinance',[{label:'Receitas',values:revenue,color:'#16845b'},{label:'Despesas',values:costs,color:'#d97706'}],keys.map(dashboardMonthLabel),'chartFinanceNote');
+ const productSales=validSales.filter(x=>!!x.product_id&&!x.service_id).reduce((a,x)=>a+Number(x.amount||0),0);
+ const serviceSales=validSales.filter(x=>!!x.service_id&&!x.product_id).reduce((a,x)=>a+Number(x.amount||0),0);
+ const otherSales=validSales.filter(x=>(!x.product_id&&!x.service_id)||(x.product_id&&x.service_id)).reduce((a,x)=>a+Number(x.amount||0),0);
+ if(!validSales.length)dashboardEmpty('chartSalesMix','chartSalesMixNote','Ainda não existem vendas.');
+ else drawDashboardDonut('chartSalesMix',[{label:'Produtos',value:productSales,color:'#1d5b9e'},{label:'Serviços',value:serviceSales,color:'#16845b'},{label:'Outras',value:otherSales,color:'#f39a27'}],'chartSalesMixNote');
+ const activeProducts=products.filter(p=>p.active!==false),low=activeProducts.filter(p=>Number(p.stock_quantity||0)>0&&Number(p.stock_quantity||0)<=Number(p.minimum_stock||0)).length,empty=activeProducts.filter(p=>Number(p.stock_quantity||0)<=0).length,healthy=Math.max(0,activeProducts.length-low-empty);
+ if(!activeProducts.length)dashboardEmpty('chartStock','chartStockNote','Sem produtos activos.');
+ else drawDashboardDonut('chartStock',[{label:'Stock normal',value:healthy,color:'#16845b'},{label:'Stock baixo',value:low,color:'#f39a27'},{label:'Esgotados',value:empty,color:'#c0392b'}],'chartStockNote');
+ const activityOrders=orders.filter(x=>x.status!=='cancelled'),activitySales=validSales;
+ const orderCounts=keys.map(k=>activityOrders.filter(x=>dashboardMonthKey(x.created_at||x.order_date)===k).length);
+ const saleCounts=keys.map(k=>activitySales.filter(x=>dashboardMonthKey(x.created_at)===k).length);
+ if(!activityOrders.length&&!activitySales.length)dashboardEmpty('chartActivity','chartActivityNote','Ainda não existem encomendas ou vendas.');
+ else drawDashboardBars('chartActivity',[{label:'Vendas',values:saleCounts,color:'#1d5b9e'},{label:'Encomendas',values:orderCounts,color:'#f39a27'}],keys.map(dashboardMonthLabel),'chartActivityNote');
+}
+async function getReportLogoHtml(){
+ let url=companyLogoUrl||'';
+ if(companyLogoPath&&sb&&navigator.onLine){
+  try{const r=await sb.storage.from('company-logos').createSignedUrl(companyLogoPath,3600);if(!r.error)url=r.data?.signedUrl||url;}catch(e){console.warn('Logótipo do relatório indisponível:',e)}
+ }
+ if(!url)return '';
+ return `<div class="report-brand"><img src="${String(url).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" alt="Logótipo da empresa"></div>`;
+}
+function getReportSales(){
+ const from=val('revenueFrom'),to=val('revenueTo');
+ return sales.filter(x=>{if(x.status==='cancelled')return false;const d=String(x.created_at||'').slice(0,10);return(!from||d>=from)&&(!to||d<=to)});
+}
+function getReportExpenses(){
+ const from=val('revenueFrom'),to=val('revenueTo');
+ return expenses.filter(x=>{const d=String(x.created_at||'').slice(0,10);return(!from||d>=from)&&(!to||d<=to)});
+}
+function loadReports(){
+ const rows=getReportSales(), expenseRows=getReportExpenses();
+ const total=rows.reduce((a,x)=>a+Number(x.amount||0),0);
+ const expenseTotal=expenseRows.reduce((a,x)=>a+Number(x.amount||0),0);
+ $('rSales').textContent=money(total);$('rExpenses').textContent=money(expenseTotal);$('rBalance').textContent=money(total-expenseTotal);
+ $('rLow').textContent=products.filter(p=>Number(p.stock_quantity||0)<=Number(p.minimum_stock||0)).length;
+ renderLowStockReport();
+}
+
+async function exportFinancialPDF(){
+ const rows=getReportSales(), expenseRows=getReportExpenses();
+ const total=rows.reduce((a,s)=>a+Number(s.amount||0),0);
+ const productsTotal=rows.filter(s=>!!s.product_id&&!s.service_id).reduce((a,s)=>a+Number(s.amount||0),0);
+ const servicesTotal=rows.filter(s=>!!s.service_id&&!s.product_id).reduce((a,s)=>a+Number(s.amount||0),0);
+ const unclassifiedTotal=rows.filter(s=>(!s.product_id&&!s.service_id)||(s.product_id&&s.service_id)).reduce((a,s)=>a+Number(s.amount||0),0);
+ const expenseTotal=expenseRows.reduce((a,e)=>a+Number(e.amount||0),0);
+ const from=val('revenueFrom')||'Início não definido',to=val('revenueTo')||'Até hoje';
+ const fmt=n=>Number(n||0).toLocaleString('pt-MZ',{minimumFractionDigits:2,maximumFractionDigits:2})+' MZN';
+ const escHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const detail=[...rows.map(s=>({date:s.created_at||'',kind:s.product_id&&!s.service_id?'Produto':s.service_id&&!s.product_id?'Serviço':'Sem classificação',description:s.description||'Venda',amount:Number(s.amount||0),group:'Receita'})),...expenseRows.map(e=>({date:e.created_at||'',kind:'Despesa',description:e.description||'Despesa',amount:Number(e.amount||0),group:'Despesa'}))].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+ const detailHtml=detail.map(x=>`<tr><td>${escHtml(x.date?new Date(x.date).toLocaleDateString('pt-MZ'):'—')}</td><td>${escHtml(x.kind)}</td><td>${escHtml(x.description)}</td><td class="num">${fmt(x.amount)}</td></tr>`).join('');
+ const reportLogo=await getReportLogoHtml();
+ const html=`<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Relatório financeiro - ${escHtml(companyName)}</title><style>body{font:14px Arial,sans-serif;color:#182230;margin:32px}.report-brand{margin-bottom:12px}.report-brand img{max-width:180px;max-height:85px;object-fit:contain}h1{margin-bottom:4px}h2{margin-top:28px;font-size:17px}.muted{color:#667085}.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0}.box{border:1px solid #d0d5dd;padding:12px;border-radius:8px}.value{font-size:19px;font-weight:bold;margin-top:5px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{padding:9px;border-bottom:1px solid #eaecf0;text-align:left}th{background:#f2f4f7}.num{text-align:right;white-space:nowrap}.note{margin-top:24px;padding:12px;background:#f8f9fb;font-size:12px;color:#475467}@media print{body{margin:15mm}.no-print{display:none}}</style></head><body>${reportLogo}<h1>ProGest MZ</h1><div><b>${escHtml(companyName||'Empresa')}</b></div><p class="muted">Relatório financeiro operacional<br>Período: ${escHtml(from)} a ${escHtml(to)}<br>Emitido em: ${new Date().toLocaleString('pt-MZ')}</p><h2>Resumo financeiro</h2><div class="summary"><div class="box">Total de vendas<div class="value">${fmt(total)}</div></div><div class="box">Venda de produtos<div class="value">${fmt(productsTotal)}</div></div><div class="box">Prestação de serviços<div class="value">${fmt(servicesTotal)}</div></div><div class="box">Vendas sem classificação<div class="value">${fmt(unclassifiedTotal)}</div></div><div class="box">Despesas no período<div class="value">${fmt(expenseTotal)}</div></div><div class="box">Saldo simples (vendas - despesas)<div class="value">${fmt(total-expenseTotal)}</div></div></div><h2>Detalhe de movimentos</h2><table><thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th class="num">Valor</th></tr></thead><tbody>${detailHtml||'<tr><td colspan="4">Sem movimentos no período seleccionado.</td></tr>'}</tbody></table><div class="note">Documento de gestão interna. Este resumo operacional não substitui demonstrações financeiras, reconciliação de caixa/bancos nem apuramento fiscal oficial. Vendas sem classificação não foram atribuídas automaticamente a produtos ou serviços.</div><p class="no-print"><button onclick="window.print()">Imprimir / Guardar como PDF</button></p><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
+ const w=window.open('','_blank');if(!w){toast('Permita janelas pop-up para gerar o relatório PDF.');return;}w.document.open();w.document.write(html);w.document.close();
+}
+function downloadCSV(filename, rows){
+ const csv='\\uFEFF'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\\r\\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+function exportFinancialCSV(){
+ const rows=getReportSales(), expenseRows=getReportExpenses();
+ const total=rows.reduce((a,x)=>a+Number(x.amount||0),0), expenseTotal=expenseRows.reduce((a,x)=>a+Number(x.amount||0),0);
+ const productTotal=rows.filter(x=>!!x.product_id&&!x.service_id).reduce((a,x)=>a+Number(x.amount||0),0), serviceTotal=rows.filter(x=>!!x.service_id&&!x.product_id).reduce((a,x)=>a+Number(x.amount||0),0);
+ const data=[['RELATORIO FINANCEIRO - PROGEST MZ'],['Empresa',companyName||'Empresa'],['Data inicial',val('revenueFrom')||'Não definida'],['Data final',val('revenueTo')||'Até hoje'],[],['RESUMO'],['Indicador','Valor (MZN)'],['Total de vendas',total],['Venda de produtos',productTotal],['Prestação de serviços',serviceTotal],['Despesas',expenseTotal],['Saldo simples',total-expenseTotal],[],['DETALHE DE MOVIMENTOS'],['Data','Tipo','Descrição','Valor (MZN)'],...rows.map(x=>[x.created_at||'',x.product_id&&!x.service_id?'Produto':x.service_id&&!x.product_id?'Serviço':'Venda',x.description||'Venda',Number(x.amount||0)]),...expenseRows.map(x=>[x.created_at||'','Despesa',x.description||'Despesa',Number(x.amount||0)])];
+ downloadCSV('ProGest_MZ_Relatorio_Financeiro.csv',data);
+}
+function clearRevenueDates(){if($('revenueFrom'))$('revenueFrom').value='';if($('revenueTo'))$('revenueTo').value='';loadReports();}
+function renderLowStockReport(){
+ const body=$('lowStockBody');if(!body)return;
+ const rows=products.filter(p=>Number(p.stock_quantity||0)<=Number(p.minimum_stock||0)).sort((a,b)=>Number(a.stock_quantity||0)-Number(b.stock_quantity||0));
+ body.innerHTML=rows.length?rows.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.sku||p.barcode||'—')}</td><td>${esc(p.stock_quantity)} ${esc(p.unit||'')}</td><td>${esc(p.minimum_stock||0)} ${esc(p.unit||'')}</td><td>${Number(p.stock_quantity||0)<=0?'<b style="color:#b42318">Esgotado</b>':'<b style="color:#a65b00">Stock baixo</b>'}</td></tr>`).join(''):'<tr><td colspan="5">Não existem produtos com stock baixo.</td></tr>';
+}
+async function loadStockHistory(){
+ if(!sb||!companyId)return toast('Entre na empresa para consultar o histórico.');
+ if(!navigator.onLine)return toast('O histórico de movimentos requer ligação à internet.');
+ const body=$('stockHistoryBody');if(body)body.innerHTML='<tr><td colspan="6">A carregar...</td></tr>';
+ const {data,error}=await sb.from('stock_movements').select('*').eq('company_id',companyId).order('created_at',{ascending:false}).limit(2000);
+ if(error){stockMovements=[];if(body)body.innerHTML=`<tr><td colspan="6">Não foi possível carregar o histórico: ${esc(errText(error))}</td></tr>`;return;}
+ stockMovements=data||[];
+ const sel=$('stockProductFilter');if(sel){const chosen=sel.value;sel.innerHTML='<option value="">Todos os produtos</option>'+products.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');sel.value=chosen;}
+ renderStockHistory();
+}
+function renderStockHistory(){
+ const body=$('stockHistoryBody');if(!body)return;
+ const from=val('stockFrom'),to=val('stockTo'),type=val('stockTypeFilter'),product=val('stockProductFilter');
+ const rows=stockMovements.filter(m=>{const d=String(m.created_at||'').slice(0,10);return(!from||d>=from)&&(!to||d<=to)&&(!type||m.movement_type===type)&&(!product||m.product_id===product)});
+ const labels={entry:'Entrada',exit:'Saída',adjustment:'Ajuste'};
+ body.innerHTML=rows.length?rows.map(m=>{const p=products.find(x=>x.id===m.product_id);const q=Number(m.quantity||0);return `<tr><td>${m.created_at?new Date(m.created_at).toLocaleString('pt-MZ'):'—'}</td><td>${esc(p?.name||'Produto não encontrado')}</td><td>${esc(labels[m.movement_type]||m.movement_type||'—')}</td><td>${q>0?'+':''}${esc(q)} ${esc(p?.unit||'')}</td><td>${esc(m.created_by||'—')}</td><td>${esc(m.notes||'—')}</td></tr>`}).join(''):'<tr><td colspan="6">Nenhum movimento encontrado para os filtros seleccionados.</td></tr>';
+}
+async function exportStockHistoryPDF(){
+ if(!stockMovements.length)return toast('Carregue primeiro o histórico de movimentos.');
+ const from=val('stockFrom')||'Não definida',to=val('stockTo')||'Até hoje',type=val('stockTypeFilter'),product=val('stockProductFilter');
+ const rows=stockMovements.filter(m=>{const d=String(m.created_at||'').slice(0,10);return(!val('stockFrom')||d>=val('stockFrom'))&&(!val('stockTo')||d<=val('stockTo'))&&(!type||m.movement_type===type)&&(!product||m.product_id===product)});
+ const labels={entry:'Entrada',exit:'Saída',adjustment:'Ajuste'},escH=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const movementHtml=rows.map(m=>{const pr=products.find(p=>p.id===m.product_id);return `<tr><td>${escH(m.created_at?new Date(m.created_at).toLocaleString('pt-MZ'):'—')}</td><td>${escH(pr?.name||'Produto não encontrado')}</td><td>${escH(labels[m.movement_type]||m.movement_type)}</td><td>${escH(m.quantity)} ${escH(pr?.unit||'')}</td><td>${escH(m.created_by||'—')}</td><td>${escH(m.notes||'—')}</td></tr>`}).join('');
+ const low=products.filter(p=>Number(p.stock_quantity||0)<=Number(p.minimum_stock||0));
+ const lowHtml=low.map(p=>`<tr><td>${escH(p.name)}</td><td>${escH(p.sku||p.barcode||'—')}</td><td>${escH(p.stock_quantity)} ${escH(p.unit||'')}</td><td>${escH(p.minimum_stock||0)} ${escH(p.unit||'')}</td><td>${Number(p.stock_quantity||0)<=0?'Esgotado':'Stock baixo'}</td></tr>`).join('');
+ const reportLogo=await getReportLogoHtml();
+ const html=`<!doctype html><html lang="pt"><meta charset="utf-8"><title>Relatório de stock</title><style>body{font:13px Arial;margin:28px;color:#182230}.report-brand{margin-bottom:12px}.report-brand img{max-width:180px;max-height:85px;object-fit:contain}h1,h2{color:#123d70}p{color:#667085}table{width:100%;border-collapse:collapse;margin:12px 0 28px}th,td{text-align:left;padding:7px;border-bottom:1px solid #ddd}th{background:#f2f4f7}@media print{body{margin:15mm}}</style>${reportLogo}<h1>ProGest MZ — Relatório de Stock</h1><b>${escH(companyName||'Empresa')}</b><p>Período: ${escH(from)} a ${escH(to)}<br>Emitido em: ${new Date().toLocaleString('pt-MZ')}</p><h2>Histórico de movimentos</h2><table><thead><tr><th>Data/hora</th><th>Produto</th><th>Movimento</th><th>Quantidade</th><th>Responsável</th><th>Observações</th></tr></thead><tbody>${movementHtml||'<tr><td colspan="6">Sem movimentos.</td></tr>'}</tbody></table><h2>Produtos com stock baixo ou esgotado</h2><table><thead><tr><th>Produto</th><th>Código</th><th>Stock actual</th><th>Stock mínimo</th><th>Estado</th></tr></thead><tbody>${lowHtml||'<tr><td colspan="5">Nenhum produto com stock baixo.</td></tr>'}</tbody></table><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></html>`;
+ const w=window.open('','_blank');if(!w)return toast('Permita janelas pop-up para gerar o PDF.');w.document.open();w.document.write(html);w.document.close();
+}
+function exportStockHistoryCSV(){
+ if(!stockMovements.length)return toast('Carregue primeiro o histórico de movimentos.');
+ const from=val('stockFrom'),to=val('stockTo'),type=val('stockTypeFilter'),product=val('stockProductFilter');
+ const rows=stockMovements.filter(m=>{const d=String(m.created_at||'').slice(0,10);return(!from||d>=from)&&(!to||d<=to)&&(!type||m.movement_type===type)&&(!product||m.product_id===product)});
+ const labels={entry:'Entrada',exit:'Saída',adjustment:'Ajuste'};
+ const data=[['RELATORIO DE STOCK - PROGEST MZ'],['Empresa',companyName||'Empresa'],['Data inicial',from||'Não definida'],['Data final',to||'Até hoje'],[],['HISTORICO DE MOVIMENTOS'],['Data e hora','Produto','Tipo','Quantidade/diferença','Responsável (ID)','Observações'],...rows.map(m=>[m.created_at||'',products.find(p=>p.id===m.product_id)?.name||'Produto não encontrado',labels[m.movement_type]||m.movement_type,m.quantity,m.created_by||'',m.notes||'']),[],['PRODUTOS COM STOCK BAIXO OU ESGOTADO'],['Produto','Código','Stock actual','Stock mínimo','Estado'],...products.filter(p=>Number(p.stock_quantity||0)<=Number(p.minimum_stock||0)).map(p=>[p.name,p.sku||p.barcode||'',p.stock_quantity,p.minimum_stock,Number(p.stock_quantity||0)<=0?'Esgotado':'Stock baixo'])];
+ downloadCSV('ProGest_MZ_Relatorio_Stock.csv',data);
+}
+
+async function photoUrl(path){if(!path)return '';const {data}=await sb.storage.from('product-photos').createSignedUrl(path,3600);return data?.signedUrl||''}
+function renderServices(){
+ const q=($('serviceSearch')?.value||'').toLowerCase();
+ const rows=services.filter(x=>[x.name,x.category,x.description].join(' ').toLowerCase().includes(q));
+ $('servicesBody').innerHTML=rows.map(x=>`<tr><td><b>${esc(x.name)}</b>${x.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}<br><span class="small muted">${esc(x.description||'')}</span></td><td>${esc(x.category||'—')}</td><td>${esc(x.unit||'serviço')}</td><td>${money(x.price)}</td><td>${x.active?'Activo':'Inactivo'}</td><td><button class="secondary" onclick="openService('${x.id}')">Editar</button></td></tr>`).join('');
+}
+function openService(id=''){
+ const x=services.find(a=>a.id===id)||{};
+ modal(id?'Editar serviço':'Novo serviço',`<div class="field"><label>Nome do serviço *</label><input id="svname" value="${esc(x.name||'')}"></div><div class="grid2"><div class="field"><label>Categoria</label><input id="svcat" value="${esc(x.category||'')}"></div><div class="field"><label>Unidade de cobrança</label><input id="svunit" value="${esc(x.unit||'serviço')}" placeholder="página, unidade, trabalho"></div><div class="field"><label>Preço base (MZN)</label><input id="svprice" type="number" min="0" step=".01" value="${x.price??0}"></div><div class="field"><label>Estado</label><select id="svactive"><option value="true" ${x.active===false?'':'selected'}>Activo</option><option value="false" ${x.active===false?'selected':''}>Inactivo</option></select></div></div><div class="field"><label>Descrição</label><textarea id="svdesc">${esc(x.description||'')}</textarea></div><button onclick="saveService('${id}')">Guardar serviço</button>`);
+}
+async function saveService(id){
+ if(!val('svname'))return toast('Informe o nome do serviço.');
+ const payload={company_id:companyId,name:val('svname'),category:val('svcat')||null,unit:val('svunit')||'serviço',price:Number(val('svprice')||0),active:val('svactive')==='true',description:val('svdesc')||null};
+ if(!navigator.onLine&&!id){
+  if(!session?.user?.id)return toast('Sessão local indisponível. Entre online primeiro.');
+  payload.created_by=session.user.id;const rec=await offlineQueueRecord('services',payload);addPendingLocalRow('services',rec.payload,rec.created_at);await offlineSaveAppCache();closeModal();return toast('Serviço guardado offline. Será sincronizado quando a internet voltar.');
+ }
+ if(!navigator.onLine&&id)return toast('A edição offline de serviços existentes ainda não está disponível.');
+ const r=id?await sb.from('services').update(payload).eq('id',id).eq('company_id',companyId):await sb.from('services').insert({...payload,created_by:session.user.id});
+ if(r.error)return toast(errText(r.error));await logActivity(id?'update':'create','services',id||null,(id?'Actualizou':'Criou')+' o serviço '+payload.name,{price:payload.price});closeModal();toast('Serviço guardado.');await loadAll();
+}
+async function renderProducts(){
+ const q=($('productSearch')?.value||'').toLowerCase();
+ const rows=products.filter(p=>[p.name,p.sku,p.barcode,p.category].join(' ').toLowerCase().includes(q));
+ $('productsBody').innerHTML=rows.map(p=>`<tr><td><img class="productimg" id="img-${p.id}" src="" alt=""></td><td><b>${esc(p.name)}</b>${p.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}<br><span class="small muted">${esc(p.category||'')}</span></td><td>${esc(p.sku||p.barcode||'—')}</td><td>${money(p.purchase_price)}</td><td>${money(p.sale_price)}</td><td>${esc(p.stock_quantity)} ${esc(p.unit||'')}</td><td>${p.expiry_date?`${esc(p.expiry_date)} ${p.expiry_date<new Date().toISOString().slice(0,10)?'<b style="color:#b42318">Vencido</b>':p.expiry_date<=new Date(Date.now()+30*86400000).toISOString().slice(0,10)?'<b style="color:#a65b00">A vencer</b>':''}`:'—'}</td><td>${Number(p.stock_quantity||0)<=0?'<span style="color:#b42318;font-weight:700">Esgotado</span>':Number(p.stock_quantity||0)<=Number(p.minimum_stock||0)?'<span style="color:#a65b00;font-weight:700">Stock baixo</span>':'<span style="color:#167647;font-weight:700">Disponível</span>'}</td><td><button class="secondary" onclick="openProduct('${p.id}')">Editar</button> <button onclick="openStockMovement('${p.id}')">Movimentar</button></td></tr>`).join('');
+ rows.forEach(async p=>{
+  let u='';
+  if(p.photo_asset_id){try{const blob=await offlineAssetGet(p.photo_asset_id);if(blob){if(productPhotoUrls[p.id])URL.revokeObjectURL(productPhotoUrls[p.id]);productPhotoUrls[p.id]=URL.createObjectURL(blob);u=productPhotoUrls[p.id]}}catch(e){}}
+  if(!u&&p.photo_path&&navigator.onLine)u=await photoUrl(p.photo_path);
+  const im=$('img-'+p.id);if(im&&u)im.src=u;
+ });
+}
+
+function openStockMovement(id){
+ const p=products.find(x=>x.id===id);if(!p)return;
+ modal('Movimentar stock — '+esc(p.name),`<div class="notice">Stock actual: <b>${esc(p.stock_quantity)} ${esc(p.unit||'unidade')}</b>. Para inventário físico, escolha “Ajuste” e informe a quantidade realmente contada.</div><div class="field"><label>Tipo de movimento</label><select id="smType"><option value="entry">Entrada de stock</option><option value="exit">Saída de stock</option><option value="adjustment">Ajuste por contagem física</option></select></div><div class="field"><label id="smQtyLabel">Quantidade *</label><input id="smQty" type="number" min="0.001" step="0.001" value="1"></div><div class="field"><label>Motivo / observações</label><textarea id="smNotes" placeholder="Ex.: compra, devolução, quebra, contagem física..."></textarea></div><div class="notice" id="smPreview">Stock previsto: —</div><button onclick="saveStockMovement('${p.id}')">Confirmar movimento</button>`);
+ const update=()=>{const t=val('smType'),q=Number(val('smQty')||0),cur=Number(p.stock_quantity||0);$('smQtyLabel').textContent=t==='adjustment'?'Quantidade física encontrada *':'Quantidade *';$('smQty').min=t==='adjustment'?'0':'0.001';const next=t==='entry'?cur+q:t==='exit'?cur-q:q;$('smPreview').textContent='Stock previsto: '+(Number.isFinite(next)?next: '—')+' '+(p.unit||'unidade');};
+ $('smType').addEventListener('change',update);$('smQty').addEventListener('input',update);update();
+}
+async function saveStockMovement(id){
+ if(!navigator.onLine||!sb)return toast('Para movimentar stock, ligue-se à internet.');
+ const p=products.find(x=>x.id===id);if(!p)return toast('Produto não encontrado.');
+ const type=val('smType'),qty=Number(val('smQty')),current=Number(p.stock_quantity||0);
+ if(!Number.isFinite(qty)||qty<0||(type!=='adjustment'&&qty<=0))return toast('Informe uma quantidade válida.');
+ const next=type==='entry'?current+qty:type==='exit'?current-qty:qty;
+ if(type==='exit'&&qty>current)return toast('Stock insuficiente para esta saída.');
+ const delta=next-current;if(type==='adjustment'&&delta===0)return toast('A contagem física é igual ao stock actual. Não há ajuste a registar.');
+ const ref=makeLocalId();
+ const upd=await sb.from('products').update({stock_quantity:next}).eq('id',id).eq('company_id',companyId).select('id').maybeSingle();
+ if(upd.error||!upd.data)return toast(upd.error?errText(upd.error):'Não foi possível actualizar o stock.');
+ const movement={company_id:companyId,product_id:id,movement_type:type,quantity:type==='adjustment'?delta:qty,reference_type:'manual',reference_id:ref,notes:val('smNotes')|| (type==='adjustment'?'Ajuste por contagem física':type==='entry'?'Entrada manual de stock':'Saída manual de stock'),created_by:session.user.id};
+ const ins=await sb.from('stock_movements').insert(movement);
+ if(ins.error){
+  const rollback=await sb.from('products').update({stock_quantity:current}).eq('id',id).eq('company_id',companyId);
+  return toast('Falhou o registo do movimento: '+errText(ins.error)+(rollback.error?' Atenção: também falhou a reposição automática do stock.':' O stock anterior foi reposto.'));
+ }
+ await logActivity('stock_movement','stock',id,'Registou movimento de stock: '+type,{quantity:movement.quantity,previous_stock:current,new_stock:next});
+ closeModal();toast('Movimento de stock registado.');await loadAll();
+}
+function renderClients(){$('clientsBody').innerHTML=clients.map(c=>`<tr><td>${esc(c.name)}${c.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}</td><td>${esc(c.phone||'—')}</td><td>${esc(c.email||'—')}</td><td>${esc(c.nuit||'—')}</td></tr>`).join('')}
+function renderSuppliers(){$('suppliersBody').innerHTML=suppliers.map(c=>`<tr><td>${esc(c.name)}${c.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}</td><td>${esc(c.phone||'—')}</td><td>${esc(c.email||'—')}</td><td>${esc(c.nuit||'—')}</td></tr>`).join('')}
+function renderSales(){$('salesBody').innerHTML=sales.map(s=>`<tr><td>${new Date(s.created_at).toLocaleDateString('pt-MZ')}</td><td>${esc(s.description||'Venda')}</td><td>${esc(s.customer_name||'Consumidor final')}</td><td>${esc(s.quantity)}</td><td>${money(s.amount)}</td><td>${s.sync_status==='pendente'?'<span style="color:#a65b00;font-weight:700">Pendente (offline)</span>':esc(s.status||'completed')}</td></tr>`).join('')}
+function renderPurchases(){$('purchasesBody').innerHTML=purchases.map(p=>`<tr><td>${esc(p.purchase_date||'')}</td><td>${esc(p.invoice_number||'—')}</td><td>${esc(suppliers.find(s=>s.id===p.supplier_id)?.name||'—')}</td><td>${money(p.total)}</td><td>${p.sync_status==='pendente'?'<span style="color:#a65b00;font-weight:700">Pendente offline</span>':esc(p.status)}</td><td>${p.status==='pending'&&p.sync_status!=='pendente'?`<button onclick="receivePurchase('${p.id}')">Confirmar recepção</button>`:'—'}</td></tr>`).join('')}
+function renderOrders(){$('ordersBody').innerHTML=orders.map(o=>`<tr><td>${esc(o.order_number||'—')}</td><td>${esc(o.customer_name||'—')}</td><td>${esc(o.description||'')}</td><td>${esc(o.due_date||'—')}</td><td>${money(o.total_amount)}</td><td>${o.sync_status==='pendente'?'<span style="color:#a65b00;font-weight:700">Pendente offline</span>':esc(o.status||'')}</td></tr>`).join('')}
+function renderExpenses(){$('expensesBody').innerHTML=expenses.map(e=>`<tr><td>${new Date(e.created_at).toLocaleDateString('pt-MZ')}</td><td>${esc(e.description)}${e.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}</td><td>${esc(e.category||'—')}</td><td>${esc(e.payment_method||'—')}</td><td>${money(e.amount)}</td></tr>`).join('')}
+function modal(title,body){$('modalHost').innerHTML=`<div class="modalback" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="pagehead"><h2>${title}</h2><button class="secondary" onclick="closeModal()">Fechar</button></div>${body}</div></div>`}
+function closeModal(){$('modalHost').innerHTML=''}
+function val(id){return $(id)?.value?.trim()||''}
+function productOptions(){return products.map(p=>`<option value="${p.id}">${esc(p.name)} — stock ${p.stock_quantity}</option>`).join('')}
+function clientOptions(){return '<option value="">Consumidor final</option>'+clients.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}
+function supplierOptions(){return '<option value="">Sem fornecedor</option>'+suppliers.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}
+function openProduct(id=''){
+ const p=products.find(x=>x.id===id)||{};
+ modal(id?'Editar produto':'Novo produto',`<form id="productForm" class="grid2">
+ <div class="field"><label>Nome do produto *</label><input id="pname" required value="${esc(p.name||'')}"></div>
+ <div class="field"><label>Código / SKU</label><input id="psku" value="${esc(p.sku||'')}"></div>
+ <div class="field"><label>Código de barras</label><input id="pbarcode" value="${esc(p.barcode||'')}"></div>
+ <div class="field"><label>Categoria</label><input id="pcat" value="${esc(p.category||'')}"></div>
+ <div class="field"><label>Unidade</label><input id="punit" value="${esc(p.unit||'unidade')}"></div>
+ <div class="field"><label>Preço de compra (MZN)</label><input id="pcost" type="number" min="0" step=".01" value="${p.purchase_price??0}"></div>
+ <div class="field"><label>Preço de venda (MZN)</label><input id="psale" type="number" min="0" step=".01" value="${p.sale_price??0}"></div>
+ <div class="field"><label>Stock inicial / actual</label><input id="pstock" type="number" min="0" step=".001" value="${p.stock_quantity??0}" ${id?'disabled title="Use compras ou movimentos autorizados para alterar stock"':''}></div>
+ <div class="field"><label>Stock mínimo</label><input id="pmin" type="number" min="0" step=".001" value="${p.minimum_stock??0}"></div>
+ <div class="field"><label>Data de validade</label><input id="pexpiry" type="date" value="${p.expiry_date||''}"><span class="small muted">Deixe vazio se o produto não tiver validade controlada.</span></div>
+ <div class="field"><label>Fotografia do produto</label><input id="pphoto" type="file" accept="image/jpeg,image/png,image/webp"><span class="small muted">JPG, PNG ou WEBP. Máximo 5 MB. A fotografia será guardada offline ou enviada ao Supabase. Formatos JPG, PNG e WEBP até 5 MB.</span></div>
+ </form><div class="actions"><button onclick="saveProduct('${id}')">Guardar produto</button></div>`);
+}
+function productPhotoMime(file){
+ const type=String(file?.type||'').toLowerCase();
+ if(type==='image/jpeg'||type==='image/png'||type==='image/webp')return type;
+ if(type==='image/jpg')return 'image/jpeg';
+ const ext=String(file?.name||'').split('.').pop().toLowerCase();
+ return ({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'})[ext]||'';
+}
+async function saveProduct(id){
+ const name=val('pname');if(!name){toast('Informe o nome do produto.');return}
+ const old=products.find(x=>x.id===id)||{};
+ const payload={id:id||makeLocalId(),company_id:companyId,name,sku:val('psku')||null,barcode:val('pbarcode')||null,category:val('pcat')||null,unit:val('punit')||'unidade',purchase_price:Number(val('pcost')||0),sale_price:Number(val('psale')||0),minimum_stock:Number(val('pmin')||0),expiry_date:val('pexpiry')||null,active:true};
+ if(!id){payload.stock_quantity=Number(val('pstock')||0);payload.created_by=session.user.id;payload.created_at=new Date().toISOString();}
+ const file=$('pphoto').files[0];
+ const photoMime=file?productPhotoMime(file):'';
+ if(file&&(file.size>5242880||!photoMime)){toast('A fotografia deve ser JPG, PNG ou WEBP e não pode exceder 5 MB. Verifique também a extensão do ficheiro.');return}
+ if(!navigator.onLine){
+  let action=id?'update':'insert';
+  const pending=await offlineGetPendingRecords();const existing=pending.find(x=>x.local_id===payload.id&&x.table==='products'&&x.status==='pendente');
+  if(existing?.action==='insert')action='insert';
+  if(id){payload.stock_quantity=old.stock_quantity;payload.created_by=old.created_by||session.user.id;}
+  let newAssetId=null;
+  if(file){
+   newAssetId=makeLocalId();
+   try{await offlineAssetPut(newAssetId,file)}
+   catch(e){toast('Não foi possível guardar a fotografia neste dispositivo. O produto não foi enviado.');return}
+  }
+  const rec=await offlineQueueRecord('products',payload);rec.action=action;
+  if(newAssetId){rec.photo_asset_id=newAssetId;rec.photo_type=photoMime;rec.photo_name=file.name;}
+  else if(existing?.photo_asset_id){rec.photo_asset_id=existing.photo_asset_id;rec.photo_type=existing.photo_type;rec.photo_name=existing.photo_name;}
+  await offlineUpdateQueuedRecord(rec);
+  const localRow={...payload,sync_status:'pendente',photo_asset_id:rec.photo_asset_id||old.photo_asset_id||null,photo_path:old.photo_path||null};
+  products=[localRow,...products.filter(x=>x.id!==payload.id)];await offlineSaveAppCache();closeModal();await renderProducts();
+  return toast(id?'Alterações do produto guardadas offline. Serão sincronizadas quando a internet voltar.':'Produto guardado offline. Será sincronizado quando a internet voltar.');
+ }
+ const dbPayload={...payload};
+ if(id)delete dbPayload.sale_price;
+ let result=id?await sb.from('products').update(dbPayload).eq('id',id).eq('company_id',companyId).select().single():await sb.from('products').insert({...dbPayload,created_by:session.user.id}).select().single();
+ if(result.error){toast(errText(result.error));return}
+ const product=result.data;
+ if(id&&Number(old.sale_price??0)!==Number(payload.sale_price??0)){
+  const priceResult=await sb.rpc('update_product_sale_price',{p_company_id:companyId,p_product_id:product.id,p_sale_price:Number(payload.sale_price||0)});
+  if(priceResult.error){toast('Produto guardado, mas não foi possível actualizar o preço: '+errText(priceResult.error));return}
+ }
+ if(file){
+  const ext=file.name.split('.').pop().toLowerCase(),path=`${companyId}/${product.id}/${Date.now()}.${ext}`;
+  const up=await sb.storage.from('product-photos').upload(path,file,{upsert:true,contentType:photoMime});
+  if(up.error){toast('Produto guardado, mas falhou o envio da foto: '+errText(up.error));return}
+  const oldPath=old.photo_path;
+  const upd=await sb.rpc('update_product_photo',{p_company_id:companyId,p_product_id:product.id,p_photo_url:null,p_photo_path:path});
+  if(upd.error){toast('Foto enviada, mas não foi possível guardar o caminho: '+errText(upd.error));return}
+  if(oldPath&&oldPath!==path)await sb.storage.from('product-photos').remove([oldPath]);
+ }
+ closeModal();toast('Produto guardado com sucesso.');await loadAll();
+}
+function openClient(){modal('Novo cliente',`<div class="field"><label>Nome *</label><input id="cname"></div><div class="grid2"><div class="field"><label>Telefone</label><input id="cphone"></div><div class="field"><label>NUIT</label><input id="cnuit"></div><div class="field"><label>E-mail</label><input id="cemail"></div><div class="field"><label>Endereço</label><input id="caddress"></div></div><button onclick="saveClient()">Guardar cliente</button>`)}
+async function saveClient(){
+ if(!val('cname'))return toast('Informe o nome.');
+ const payload={company_id:companyId,name:val('cname'),phone:val('cphone'),nuit:val('cnuit'),email:val('cemail'),address:val('caddress'),created_by:session.user.id};
+ if(!navigator.onLine){const rec=await offlineQueueRecord('clients',payload);addPendingLocalRow('clients',rec.payload,rec.created_at);await offlineSaveAppCache();closeModal();return toast('Cliente guardado offline. Será sincronizado quando a internet voltar.');}
+ const r=await sb.from('clients').insert(payload).select('id').maybeSingle();if(r.error)return toast(errText(r.error));await logActivity('create','clients',r.data?.id||payload.id,'Registou o cliente '+payload.name);closeModal();toast('Cliente guardado.');await loadAll();
+}
+function openSupplier(){modal('Novo fornecedor',`<div class="field"><label>Nome *</label><input id="sname"></div><div class="grid2"><div class="field"><label>Telefone</label><input id="sphone"></div><div class="field"><label>NUIT</label><input id="snuit"></div><div class="field"><label>E-mail</label><input id="semail"></div><div class="field"><label>Endereço</label><input id="saddress"></div></div><button onclick="saveSupplier()">Guardar fornecedor</button>`)}
+async function saveSupplier(){
+ if(!val('sname'))return toast('Informe o nome.');
+ const payload={company_id:companyId,name:val('sname'),phone:val('sphone'),nuit:val('snuit'),email:val('semail'),address:val('saddress'),created_by:session.user.id};
+ if(!navigator.onLine){const rec=await offlineQueueRecord('suppliers',payload);addPendingLocalRow('suppliers',rec.payload,rec.created_at);await offlineSaveAppCache();closeModal();return toast('Fornecedor guardado offline. Será sincronizado quando a internet voltar.');}
+ const r=await sb.from('suppliers').insert(payload).select('id').maybeSingle();if(r.error)return toast(errText(r.error));await logActivity('create','suppliers',r.data?.id||payload.id,'Registou o fornecedor '+payload.name);closeModal();toast('Fornecedor guardado.');await loadAll();
+}
+function openSale(){
+ const hasP=!!enabledModules.products&&products.some(x=>x.active!==false),hasS=!!enabledModules.services&&services.some(x=>x.active);
+ if(!hasP&&!hasS)return toast('Cadastre primeiro um produto ou serviço.');
+ if(hasP&&hasS){modal('Registar venda',`<div class="field"><label>Tipo de venda</label><select id="saleKind"><option value="service">Serviço</option><option value="product">Produto físico</option></select></div><div id="saleDynamic"></div><button onclick="saveSale()">Confirmar venda</button>`);$('saleKind').addEventListener('change',()=>renderSaleFields());renderSaleFields('service');return;}
+ modal('Registar venda',`<div id="saleDynamic"></div><button onclick="saveSale()">Confirmar venda</button>`);renderSaleFields(hasS?'service':'product');
+}
+function renderSaleFields(forced){
+ const kind=forced||$('saleKind')?.value||'service';const list=kind==='service'?services.filter(x=>x.active):products.filter(x=>x.active!==false);
+ if(!list.length){$('saleDynamic').innerHTML='<p class="muted">Não existem registos activos deste tipo.</p>';return;}
+ const first=list[0],opts=list.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
+ $('saleDynamic').innerHTML=`<div class="field"><label>${kind==='service'?'Serviço':'Produto'} *</label><select id="saleItem">${opts}</select></div><div class="grid2"><div class="field"><label>Quantidade *</label><input id="saleQty" type="number" min=".001" step=".001" value="1"></div><div class="field"><label>Preço unitário (MZN)</label><input id="salePrice" type="number" min="0" step=".01" value="${kind==='service'?first.price:(first.sale_price||0)}"></div></div><div class="field"><label>Cliente</label><select id="saleClient">${clientOptions()}</select></div><div class="field"><label>Forma de pagamento</label><select id="salePay"><option>Numerário</option><option>MPesa</option><option>e-Mola</option><option>M-Kesh</option><option>Transferência bancária</option><option>POS</option><option>Crédito</option></select></div>`;
+ $('saleItem').addEventListener('change',()=>{const x=list.find(a=>a.id===$('saleItem').value);$('salePrice').value=kind==='service'?x.price:(x.sale_price||0)});
+}
+async function saveSale(){
+ const kind=$('saleKind')?.value||(enabledModules.services&&!enabledModules.products?'service':'product');
+ const list=kind==='service'?services:products;const item=list.find(x=>x.id===val('saleItem'));const qty=Number(val('saleQty')),price=Number(val('salePrice'));
+ if(!item||qty<=0||price<0)return toast('Verifique o serviço/produto, quantidade e preço.');
+ if(kind==='product'&&Number(item.stock_quantity)<qty)return toast('Stock insuficiente para esta venda.');
+ const c=clients.find(x=>x.id===val('saleClient'));
+ const localId=makeLocalId();
+ const payload={id:localId,company_id:companyId,product_id:kind==='product'?item.id:null,service_id:kind==='service'?item.id:null,description:item.name,customer_id:c?.id||null,customer_name:c?.name||'Consumidor final',quantity:qty,amount:qty*price,payment_method:val('salePay'),created_by:session.user.id,status:'completed'};
+ const record={local_id:localId,company_id:companyId,payload,status:'pendente',created_at:new Date().toISOString()};
+ try{
+  await offlineSaveSale(record); // PRIMEIRO: persistir localmente.
+ }catch(e){return toast('Não foi possível guardar a venda neste dispositivo: '+errText(e))}
+ closeModal();
+ window._progestLastSaleReceipt={...payload,created_at:new Date().toISOString()};
+ // Mostrar a escolha de impressão imediatamente após guardar localmente,
+ // sem depender da sincronização com a internet.
+ modal('Venda concluída',`<div class="notice">A venda foi registada. Deseja imprimir o recibo?</div><div class="actions"><button onclick="printLastSaleReceipt()">Imprimir recibo</button><button class="secondary" onclick="closeModal()">Não imprimir</button></div>`);
+ toast(navigator.onLine?'Venda guardada. A sincronização será efectuada.':'Venda guardada localmente como pendente.');
+ try{
+  await refreshOfflinePendingSales();
+  if(navigator.onLine){await sincronizarRegistosPendentes();await sincronizarVendasPendentes();}
+ }catch(syncError){console.warn('A venda ficou guardada, mas a sincronização será repetida:',syncError);}
+}
+function printLastSaleReceipt(){
+ const s=window._progestLastSaleReceipt;if(!s)return toast('Não foi possível localizar os dados desta venda.');
+ const w=window.open('','_blank','width=850,height=650');if(!w)return toast('Permita janelas de impressão para imprimir o recibo.');
+ const unit=Number(s.quantity)>0?Number(s.amount)/Number(s.quantity):Number(s.amount);
+ w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Recibo de venda</title><style>body{font:14px Arial;padding:28px;color:#222}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #ccc;padding:8px;text-align:left}.total{text-align:right;margin-top:20px;font-size:18px;font-weight:bold}</style></head><body><h1>${esc(companyName)}</h1><h2>Recibo de venda</h2><p>Data: ${new Date(s.created_at||Date.now()).toLocaleString('pt-MZ')}<br>Cliente: ${esc(s.customer_name||'Consumidor final')}<br>Pagamento: ${esc(s.payment_method||'—')}</p><table><thead><tr><th>Descrição</th><th>Quantidade</th><th>Preço unitário</th><th>Total</th></tr></thead><tbody><tr><td>${esc(s.description||'Venda')}</td><td>${esc(s.quantity)}</td><td>${money(unit)}</td><td>${money(s.amount)}</td></tr></tbody></table><div class="total">Total: ${money(s.amount)}</div><p>Obrigado pela preferência.</p></body></html>`);
+ w.document.close();w.focus();setTimeout(()=>w.print(),300);
+}
+function openExpense(){modal('Nova despesa',`<div class="field"><label>Descrição *</label><input id="edesc"></div><div class="grid2"><div class="field"><label>Categoria</label><input id="ecat" placeholder="Transporte, renda, energia..."></div><div class="field"><label>Valor (MZN) *</label><input id="eamount" type="number" min=".01" step=".01"></div><div class="field"><label>Forma de pagamento</label><select id="epay"><option>Numerário</option><option>MPesa</option><option>e-Mola</option><option>M-Kesh</option><option>Transferência bancária</option><option>POS</option></select></div></div><button onclick="saveExpense()">Guardar despesa</button>`)}
+async function saveExpense(){
+ const amount=Number(val('eamount'));if(!val('edesc')||amount<=0)return toast('Preencha descrição e valor.');
+ const payload={id:makeLocalId(),company_id:companyId,description:val('edesc'),category:val('ecat'),amount,payment_method:val('epay'),created_by:session.user.id,created_at:new Date().toISOString()};
+ if(!navigator.onLine){const rec=await offlineQueueRecord('expenses',payload);addPendingLocalRow('expenses',rec.payload,rec.created_at);await offlineSaveAppCache();closeModal();return toast('Despesa guardada offline. Será sincronizada quando a internet voltar.');}
+ const r=await sb.from('expenses').insert(payload).select('id').maybeSingle();if(r.error)return toast(errText(r.error));await logActivity('create','expenses',r.data?.id||payload.id,'Registou a despesa '+payload.description,{amount:payload.amount,category:payload.category});closeModal();toast('Despesa guardada.');await loadAll();
+}
+function openOrder(){modal('Nova encomenda',`<div class="grid2"><div class="field"><label>Número da encomenda</label><input id="onum"></div><div class="field"><label>Cliente</label><select id="oclient">${clientOptions()}</select></div><div class="field"><label>Nome do cliente (se não estiver cadastrado)</label><input id="oname"></div><div class="field"><label>Prazo de entrega</label><input id="odue" type="date"></div><div class="field"><label>Quantidade</label><input id="oqty" type="number" min="1" value="1"></div><div class="field"><label>Valor total (MZN)</label><input id="ototal" type="number" min="0" step=".01"></div><div class="field"><label>Adiantamento (MZN)</label><input id="oadvance" type="number" min="0" step=".01" value="0"></div></div><div class="field"><label>Descrição do trabalho/encomenda *</label><textarea id="odesc" rows="3"></textarea></div><div class="field"><label>Observações</label><textarea id="onotes"></textarea></div><button onclick="saveOrder()">Guardar encomenda</button>`)}
+async function saveOrder(){
+ const c=clients.find(x=>x.id===val('oclient'));if(!val('odesc'))return toast('Informe a descrição.');
+ const payload={id:makeLocalId(),company_id:companyId,order_number:val('onum')||null,customer_id:c?.id||null,customer_name:c?.name||val('oname')||null,description:val('odesc'),quantity:Number(val('oqty')||1),due_date:val('odue')||null,total_amount:Number(val('ototal')||0),advance_amount:Number(val('oadvance')||0),status:'pending',notes:val('onotes'),created_by:session.user.id,created_at:new Date().toISOString()};
+ if(!navigator.onLine){const rec=await offlineQueueRecord('orders',payload);addPendingLocalRow('orders',rec.payload,rec.created_at);await offlineSaveAppCache();closeModal();return toast('Encomenda guardada offline. Será sincronizada quando a internet voltar.');}
+ const r=await sb.from('orders').insert(payload).select('id').maybeSingle();if(r.error)return toast(errText(r.error));await logActivity('create','orders',r.data?.id||payload.id,'Registou a encomenda '+(payload.order_number||payload.description),{total_amount:payload.total_amount});closeModal();toast('Encomenda guardada.');await loadAll();
+}
+function openPurchase(){
+ if(!products.length)return toast('Cadastre primeiro os produtos.');
+ modal('Nova compra',`<div class="grid2"><div class="field"><label>Fornecedor</label><select id="purSupplier">${supplierOptions()}</select></div><div class="field"><label>Número da factura</label><input id="purInvoice"></div><div class="field"><label>Data</label><input id="purDate" type="date" value="${new Date().toISOString().slice(0,10)}"></div><div class="field"><label>Desconto (MZN)</label><input id="purDiscount" type="number" min="0" value="0"></div></div><div class="field"><label>Produto *</label><select id="purProduct">${productOptions()}</select></div><div class="grid2"><div class="field"><label>Quantidade *</label><input id="purQty" type="number" min=".001" step=".001" value="1"></div><div class="field"><label>Custo unitário (MZN)</label><input id="purCost" type="number" min="0" step=".01" value="${products[0].purchase_price||0}"></div></div><div class="field"><label>Observações</label><textarea id="purNotes"></textarea></div><div class="notice">A compra ficará PENDENTE. O stock só será actualizado depois de confirmar a recepção com internet. Não confirme a recepção enquanto estiver offline.</div><button onclick="savePurchase()">Guardar compra pendente</button>`);
+ $('purProduct').addEventListener('change',()=>{$('purCost').value=products.find(p=>p.id===$('purProduct').value)?.purchase_price||0});
+}
+async function savePurchase(){
+ const p=products.find(x=>x.id===val('purProduct')),qty=Number(val('purQty')),cost=Number(val('purCost'));if(!p||qty<=0||cost<0)return toast('Verifique os dados do produto.');
+ const discount=Number(val('purDiscount')||0),subtotal=qty*cost,total=Math.max(0,subtotal-discount);if(discount>subtotal)return toast('O desconto não pode ser superior ao subtotal.');
+ const id=makeLocalId(),createdAt=new Date().toISOString();
+ const payload={id,company_id:companyId,supplier_id:val('purSupplier')||null,invoice_number:val('purInvoice')||null,purchase_date:val('purDate')||createdAt.slice(0,10),status:'pending',subtotal,discount,total,payment_status:'pending',notes:val('purNotes'),created_by:session.user.id,created_at:createdAt};
+ const items=[{id:makeLocalId(),company_id:companyId,purchase_id:id,product_id:p.id,quantity:qty,unit_cost:cost,total:subtotal,created_at:createdAt}];
+ if(!navigator.onLine){
+  const rec=await offlineQueueRecord('purchases',payload);rec.items=items;await offlineUpdateQueuedRecord(rec);
+  purchases=[{...payload,sync_status:'pendente'},...purchases.filter(x=>x.id!==id)];await offlineSaveAppCache();closeModal();renderPurchases();
+  return toast('Compra guardada offline como pendente. O stock não foi alterado.');
+ }
+ const r=await sb.from('purchases').insert(payload).select().single();if(r.error)return toast(errText(r.error));await logActivity('create','purchases',r.data?.id||id,'Registou uma compra pendente',{total,invoice_number:payload.invoice_number});
+ const it=await sb.from('purchase_items').insert(items);if(it.error){toast('Compra criada, mas falhou a linha de produto: '+errText(it.error));return}
+ closeModal();toast('Compra pendente guardada.');await loadAll();
+}
+async function receivePurchase(id){
+ const purchase=purchases.find(x=>x.id===id);
+ if(purchase?.sync_status==='pendente')return toast('Aguarde a sincronização da compra antes de confirmar a recepção.');
+ if(!navigator.onLine)return toast('A confirmação de recepção requer internet para actualizar o stock com segurança.');
+ if(!confirm('Confirma que recebeu a mercadoria? Esta acção aumentará o stock e não deve ser repetida.'))return;
+ const r=await sb.from('purchases').update({status:'received'}).eq('id',id).eq('company_id',companyId);
+ if(r.error)return toast(errText(r.error));
+ await logActivity('receive','purchases',id,'Confirmou a recepção de uma compra');
+ await loadAll();
+ modal('Recepção concluída',`<div class="notice">A recepção da compra foi confirmada. O stock foi actualizado.</div><p>Deseja imprimir o recibo desta compra?</p><div class="actions"><button onclick="printPurchaseReceipt('${id}')">Imprimir recibo</button><button class="secondary" onclick="closeModal()">Não imprimir</button></div>`);
+}
+async function printPurchaseReceipt(id){
+ const p=purchases.find(x=>x.id===id);if(!p)return toast('Compra não encontrada.');
+ const {data:items,error}=await sb.from('purchase_items').select('*').eq('purchase_id',id).eq('company_id',companyId);
+ if(error)return toast('Não foi possível carregar os itens do recibo: '+errText(error));
+ const supplier=suppliers.find(x=>x.id===p.supplier_id);
+ const rows=(items||[]).map(i=>{const prod=products.find(x=>x.id===i.product_id);return `<tr><td>${esc(prod?.name||'Produto')}</td><td>${esc(i.quantity)}</td><td>${money(i.unit_cost)}</td><td>${money(i.total)}</td></tr>`}).join('');
+ const w=window.open('','_blank','width=850,height=650');if(!w)return toast('Permita janelas de impressão para imprimir o recibo.');
+ w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Recibo de compra</title><style>body{font:14px Arial;padding:28px;color:#222}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #ccc;padding:8px;text-align:left}th{background:#eee}.total{text-align:right;margin-top:20px;font-size:18px;font-weight:bold}</style></head><body><h1>${esc(companyName)}</h1><h2>Recibo de compra / recepção</h2><p>Data: ${esc(p.purchase_date||'')}<br>Factura: ${esc(p.invoice_number||'—')}<br>Fornecedor: ${esc(supplier?.name||'—')}</p><table><thead><tr><th>Produto</th><th>Quantidade</th><th>Custo unitário</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><p>Subtotal: ${money(p.subtotal)}</p><p>Desconto: ${money(p.discount)}</p><div class="total">Total: ${money(p.total)}</div><p>Recepção confirmada em ${new Date().toLocaleString('pt-MZ')}</p></body></html>`);
+ w.document.close();w.focus();setTimeout(()=>w.print(),300);
+}
+window.addEventListener('load',()=>{const u=localStorage.getItem('progest_url'),k=localStorage.getItem('progest_key');if(u&&k){$('sburl').value=u;$('sbkey').value=k;initSupabase()}});
+updateNetworkStatus();
+
+</script>
+</body>
+</html>
