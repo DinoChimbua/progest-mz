@@ -62,6 +62,16 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
  <p class="small muted">A conta deve estar previamente criada no Supabase Authentication.</p>
 </section>
 
+<section id="passwordReset" class="hidden">
+ <div class="brand">ProGest <span>MZ</span></div>
+ <h2>Definir nova palavra-passe</h2>
+ <p class="muted">O link de recuperação foi validado. Escolha agora uma nova palavra-passe para esta conta.</p>
+ <div class="field"><label>Nova palavra-passe</label><input id="resetPassword" type="password" autocomplete="new-password" minlength="8"></div>
+ <div class="field"><label>Confirmar nova palavra-passe</label><input id="resetPasswordConfirm" type="password" autocomplete="new-password" minlength="8"></div>
+ <button id="saveResetPasswordBtn" style="width:100%" onclick="saveRecoveredPassword()">Guardar nova palavra-passe</button>
+ <div id="resetPasswordMsg" class="error" aria-live="polite"></div>
+</section>
+
 <div id="app" class="hidden">
  <header class="topbar"><div class="brand">ProGest <span>MZ</span></div><div><span id="offlineStatus" class="network-status">ONLINE</span> &nbsp; <span id="companyLabel" class="small"></span> &nbsp; <button class="secondary" onclick="signOut()">Sair</button></div></header>
  <div class="layout">
@@ -568,7 +578,12 @@ function saveConfig(){
   $('loginmsg').textContent='Configuração guardada. Agora introduza o seu e-mail e palavra-passe.';
  }catch(e){msg.textContent='Não foi possível guardar neste navegador: '+errText(e);}
 }
+let passwordRecoveryMode=false;
 function initSupabase(){
+ if(location.hash.includes('type=recovery') || new URLSearchParams(location.search).get('type')==='recovery'){
+  passwordRecoveryMode=true;
+ }
+
  const url=localStorage.getItem('progest_url'),key=localStorage.getItem('progest_key');
  if(!url||!key){show($('setup'));return}
  hide($('setup'));
@@ -581,8 +596,23 @@ function initSupabase(){
  }
  sb=window.supabase.createClient(url,key);
  show($('login'));
+ // O Supabase emite PASSWORD_RECOVERY quando o link de recuperação é validado.
+ sb.auth.onAuthStateChange(async (event,newSession)=>{
+  if(event==='PASSWORD_RECOVERY'){
+   passwordRecoveryMode=true;session=newSession;
+   hide($('login'));hide($('app'));show($('passwordReset'));
+   $('resetPasswordMsg').textContent='Link de recuperação validado. Defina a nova palavra-passe.';
+   return;
+  }
+  if(event==='SIGNED_OUT'){session=null;return}
+  if(event==='SIGNED_IN' && newSession && !passwordRecoveryMode){
+   session=newSession;
+   try{await startApp()}catch(e){console.error('ProGest startApp:',e);show($('login'));$('loginmsg').textContent='Não foi possível abrir a plataforma: '+errText(e)}
+  }
+ });
  sb.auth.getSession().then(async ({data,error})=>{
   if(error)throw error;
+  if(passwordRecoveryMode)return;
   if(data.session){session=data.session;await startApp()}
   else if(!navigator.onLine){
    const cached=JSON.parse(localStorage.getItem('progest_offline_context')||'null');
@@ -606,6 +636,29 @@ async function signUpAccount(){
  const r=await sb.auth.signUp({email,password,options:{data:{full_name:fullName}}});
  if(r.error)return $('signupmsg').textContent=errText(r.error);
  $('signupmsg').textContent='Conta submetida. Verifique o seu e-mail para confirmar o registo, se essa opção estiver activa no Supabase. Depois, o administrador deverá associar a conta à empresa.';
+}
+async function saveRecoveredPassword(){
+ const msg=$('resetPasswordMsg'),btn=$('saveResetPasswordBtn');
+ const password=$('resetPassword').value,confirmation=$('resetPasswordConfirm').value;
+ msg.textContent='';
+ if(!sb||!session?.user?.id){msg.textContent='A sessão de recuperação não está activa. Solicite um novo link de recuperação.';return}
+ if(password.length<8){msg.textContent='A palavra-passe deve ter pelo menos 8 caracteres.';return}
+ if(password!==confirmation){msg.textContent='As palavras-passe não coincidem.';return}
+ btn.disabled=true;msg.textContent='A guardar a nova palavra-passe...';
+ try{
+  const {data,error}=await sb.auth.updateUser({password});
+  if(error)throw error;
+  passwordRecoveryMode=false;
+  $('passwordReset').classList.add('hidden');
+  $('resetPassword').value='';$('resetPasswordConfirm').value='';
+  msg.textContent='';$('loginmsg').textContent='Palavra-passe actualizada com sucesso. Pode entrar com o seu e-mail e a nova palavra-passe.';
+  if(data?.user)session={...session,user:data.user};
+  await sb.auth.signOut();
+  session=null;
+  show($('login'));
+ }catch(e){
+  msg.textContent='Não foi possível actualizar a palavra-passe: '+errText(e);
+ }finally{btn.disabled=false;}
 }
 async function recoverAccount(){
  const email=val('email');
