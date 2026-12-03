@@ -237,6 +237,23 @@ const $=id=>document.getElementById(id);
 const money=n=>Number(n||0).toLocaleString('pt-MZ',{minimumFractionDigits:2,maximumFractionDigits:2});
 function toast(msg){$('toast').textContent=msg;$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),3500)}
 function errText(e){return e?.message||String(e)}
+async function detailedFunctionError(e){
+ let detail=errText(e);
+ const ctx=e?.context;
+ if(ctx&&typeof ctx.clone==='function'){
+  try{
+   const status=ctx.status;
+   const statusText=ctx.statusText||'';
+   const body=await ctx.clone().text();
+   let parsed=null;
+   try{parsed=JSON.parse(body)}catch(_){ }
+   const serverMessage=parsed?.error||parsed?.message||parsed?.msg||body;
+   detail+=' (HTTP '+status+(statusText?' '+statusText:'')+')';
+   if(serverMessage)detail+=': '+String(serverMessage).slice(0,700);
+  }catch(_){ }
+ }
+ return detail;
+}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function show(el){el.classList.remove('hidden')} function hide(el){el.classList.add('hidden')}
 
@@ -906,7 +923,7 @@ async function createCompanyUserInvite(){
   msg.textContent=data?.message||'Convite enviado com sucesso.';
   $('newUserFullName').value='';$('newUsername').value='';$('newUserEmail').value='';
   await loadCompanyUsers();
- }catch(e){msg.textContent='Não foi possível enviar o convite: '+errText(e);}
+ }catch(e){msg.textContent='Não foi possível enviar o convite: '+await detailedFunctionError(e);}
  finally{btn.disabled=false;}
 }
 
