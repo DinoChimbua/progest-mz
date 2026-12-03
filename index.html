@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ProGest MZ V23 — Cadastro de Utilizadores</title>
+<title>ProGest MZ V24 — Utilizador e permissões</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--blue:#123d70;--blue2:#1d5b9e;--orange:#f39a27;--bg:#f3f6fa;--ink:#1d2939;--muted:#667085;--line:#e4e9f0;--white:#fff;--green:#16845b;--red:#c0392b}
@@ -19,7 +19,7 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
 .notice{padding:12px;border-radius:9px;background:#fff5e8;color:#80500e;font-size:13px;line-height:1.5;margin:12px 0}
 .error{color:var(--red);font-size:13px;margin-top:10px}.success{color:var(--green);font-size:13px;margin-top:10px}
 #app{display:block;min-height:100vh}.topbar{height:64px;background:var(--blue);color:white;display:flex;align-items:center;justify-content:space-between;padding:0 20px;position:sticky;top:0;z-index:5}
-.topbar .brand{color:white;font-size:20px;margin:0}.topbar .brand span{color:#ffb64f}.network-status{display:inline-block;padding:6px 9px;border-radius:18px;background:#16845b;color:#fff;font-size:11px;font-weight:800;letter-spacing:.3px}.network-status.offline{background:#f39a27;color:#382300}
+.topbar .brand{color:white;font-size:20px;margin:0}.topidentity{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0}.identitytext{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:right}.identitytext span{display:block;max-width:270px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.identityname{font-size:13px;font-weight:800;color:#fff}.identitycompany{font-size:11px;color:#d9e7f7}.identityrole{font-size:10px;color:#ffcf8b}.topbar .brand span{color:#ffb64f}.network-status{display:inline-block;padding:6px 9px;border-radius:18px;background:#16845b;color:#fff;font-size:11px;font-weight:800;letter-spacing:.3px}.network-status.offline{background:#f39a27;color:#382300}
 .layout{display:flex;min-height:calc(100vh - 64px)}aside{width:235px;background:#fff;border-right:1px solid var(--line);padding:17px 12px;flex-shrink:0}
 .navbtn{width:100%;display:block;text-align:left;margin:3px 0;background:transparent;color:#344054;padding:11px 12px;font-weight:600}
 .navbtn.active,.navbtn:hover{background:#edf3fa;color:var(--blue)}main{padding:25px;width:100%;max-width:1500px;margin:auto}
@@ -38,7 +38,7 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
 .toast{position:fixed;bottom:20px;right:20px;background:#163f70;color:white;padding:13px 18px;border-radius:10px;z-index:50;box-shadow:0 5px 20px #0002}
 .mobilemenu{display:none}.typepill{display:inline-block;padding:5px 9px;border-radius:20px;background:#eaf1f9;color:var(--blue);font-size:12px;font-weight:700;margin-top:7px}.checkrow{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid var(--line)}.checkrow input{width:auto}
 @media(max-width:850px){.layout{display:block}aside{width:100%;display:flex;overflow:auto;padding:8px;border-right:0;border-bottom:1px solid var(--line)}.navbtn{white-space:nowrap;width:auto;margin:0 3px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:16px}.grid3{grid-template-columns:1fr 1fr}}
-@media(max-width:520px){.cards{grid-template-columns:1fr 1fr}.grid2,.grid3{grid-template-columns:1fr}.topbar{padding:0 12px}.topbar .small{display:none}.pagehead{align-items:flex-start;flex-direction:column}}
+@media(max-width:520px){.cards{grid-template-columns:1fr 1fr}.grid2,.grid3{grid-template-columns:1fr}.topbar{height:auto;min-height:64px;padding:8px 10px;gap:8px}.topidentity{gap:6px}.identitytext span{max-width:145px}.identityname{font-size:11px}.identitycompany{font-size:10px}.network-status{font-size:9px;padding:5px 6px}.topbar button{padding:8px 9px;font-size:12px}.pagehead{align-items:flex-start;flex-direction:column}}
 </style>
 </head>
 <body>
@@ -73,7 +73,7 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
 </section>
 
 <div id="app" class="hidden">
- <header class="topbar"><div class="brand">ProGest <span>MZ</span></div><div><span id="offlineStatus" class="network-status">ONLINE</span> &nbsp; <span id="companyLabel" class="small"></span> &nbsp; <button class="secondary" onclick="signOut()">Sair</button></div></header>
+ <header class="topbar"><div class="brand">ProGest <span>MZ</span></div><div class="topidentity"><span id="offlineStatus" class="network-status">ONLINE</span><div class="identitytext"><span id="userLabel" class="identityname">Utilizador</span><span id="companyLabel" class="identitycompany">Empresa</span><span id="userRoleLabel" class="identityrole"></span></div><button class="secondary" onclick="signOut()">Sair</button></div></header>
  <div class="layout">
   <aside id="nav">
    <button class="navbtn active" data-page="dashboard">▦ Painel principal</button>
@@ -696,6 +696,7 @@ async function startApp(){
  if(!sb){
   const cached=JSON.parse(localStorage.getItem('progest_offline_context')||'null');
   if(!cached?.company?.id)throw new Error('Não existe empresa guardada para acesso offline.');
+  currentUserName=cached.user?.name||cached.user?.email||'Utilizador';currentCompanyRole=cached.user?.role||'';
   await setCompany(cached.company);hide($('login'));show($('app'));return;
  }
  $('loginmsg').textContent='A carregar o perfil da conta...';
@@ -758,6 +759,8 @@ async function setCompany(c){
  await loadActiveCompanyLogo();
  currentCompanyRole='';
  if(navigator.onLine&&sb){try{const rr=await sb.from('company_users').select('role').eq('company_id',companyId).eq('user_id',session.user.id).eq('active',true).maybeSingle();if(!rr.error)currentCompanyRole=rr.data?.role||'';}catch(e){console.warn('Não foi possível determinar o papel:',e)}}$('companyLabel').textContent=c.name;$('dashboardCompany').textContent=c.name;
+ $('userLabel').textContent=currentUserName||session?.user?.email||'Utilizador';
+ $('userRoleLabel').textContent=isSuperAdmin?'Super Administrador':({owner:'Proprietário',admin:'Administrador',employee:'Funcionário'}[currentCompanyRole]||'Utilizador');
  companyType=classifyCompany(c);
  let cfg=null;
  if(navigator.onLine&&sb){
@@ -771,14 +774,14 @@ async function setCompany(c){
  if(cfg?.business_type_override)companyType=cfg.business_type_override;
  enabledModules={...defaultModules(companyType),...(cfg?.enabled_modules||{})};
  localStorage.setItem('progest_offline_context',JSON.stringify({
-  user:{id:session.user.id,email:session.user.email||''},
+  user:{id:session.user.id,email:session.user.email||'',name:currentUserName||session.user.email||'Utilizador',role:currentCompanyRole||''},
   company:{id:companyId,name:companyName,business_type:c.business_type||''},
   companyType,enabledModules
  }));
  applyCompanyModules();
  $('navUsers').classList.toggle('hidden',!['owner','admin'].includes(currentCompanyRole)&&!isSuperAdmin);
  $('navAudit').classList.toggle('hidden',!['owner','admin'].includes(currentCompanyRole)&&!isSuperAdmin);
- $('navTreasury').classList.toggle('hidden',!['owner','admin'].includes(currentCompanyRole) && !await hasTreasuryPermission('treasury_view'));
+ await applyPermissionVisibility();
  await loadAll();
  if(navigator.onLine){await sincronizarRegistosPendentes();await sincronizarVendasPendentes()}
 }
@@ -821,7 +824,14 @@ async function saveModuleSettings(){
 }
 function resetModuleDefaults(){companyType=val('companyTypeSelect');enabledModules=defaultModules(companyType);applyCompanyModules()}
 
-document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',()=>{if(b.classList.contains('hidden'))return;document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.page').forEach(x=>hide(x));show($('page-'+b.dataset.page));if(b.dataset.page==='dashboard')loadDashboard();if(b.dataset.page==='reports'){loadReports();loadStockHistory()}if(b.dataset.page==='users'){prepareUserInviteForm();loadCompanyUsers();}if(b.dataset.page==='audit')loadActivityHistory();if(b.dataset.page==='superadmin')loadGlobalCompanies();if(b.dataset.page==='treasury')loadTreasury();if(b.dataset.page==='quotes')loadQuotations()}));
+document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',async()=>{
+ if(b.classList.contains('hidden'))return;
+ const required=PAGE_PERMISSION_CODES[b.dataset.page];
+ if(required&&!await hasCompanyPermission(required)){toast('Não tem permissão para consultar este módulo.');return;}
+ document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');
+ document.querySelectorAll('.page').forEach(x=>hide(x));show($('page-'+b.dataset.page));
+ if(b.dataset.page==='dashboard')loadDashboard();if(b.dataset.page==='reports'){loadReports();loadStockHistory()}if(b.dataset.page==='users'){prepareUserInviteForm();loadCompanyUsers();}if(b.dataset.page==='audit')loadActivityHistory();if(b.dataset.page==='superadmin')loadGlobalCompanies();if(b.dataset.page==='treasury')loadTreasury();if(b.dataset.page==='quotes')loadQuotations()
+}));
 async function loadGlobalCompanies(){
  const body=$('globalCompaniesBody'); if(!isSuperAdmin){body.innerHTML='<tr><td colspan="7">Acesso reservado ao superadministrador.</td></tr>';return}
  body.innerHTML='<tr><td colspan="7">A carregar empresas...</td></tr>';
@@ -1013,17 +1023,37 @@ async function saveUserPermissions(button){
    const r=await sb.rpc('set_company_user_permission',{p_company_id:companyId,p_user_id:userId,p_permission_code:code,p_is_allowed:input.checked});
    if(r.error)throw r.error;
   }
-  toast('Permissões guardadas com sucesso.');
+  const verify=await sb.from('company_user_permissions').select('permission_code,is_allowed').eq('company_id',companyId).eq('user_id',userId);
+  if(verify.error)throw new Error('As permissões foram enviadas, mas não foi possível confirmar a gravação: '+errText(verify.error));
+  const saved=new Map((verify.data||[]).map(x=>[x.permission_code,x.is_allowed]));
+  const mismatch=USER_PERMISSIONS.find(([code])=>{const input=[...panel.querySelectorAll('[data-user-perm]')].find(x=>x.dataset.userPerm===code);return input&&!input.disabled&&(saved.get(code)===true)!==input.checked;});
+  if(mismatch)throw new Error('A permissão "'+mismatch[1]+'" não corresponde ao valor seleccionado. Verifique as políticas de acesso no Supabase.');
+  toast('Permissões guardadas e confirmadas no Supabase.');
  }catch(e){toast('Erro ao guardar permissões: '+errText(e));}
  finally{button.disabled=false;button.textContent='Guardar permissões';}
 }
 
 
 let treasuryAccounts=[], treasuryMovements=[];
-async function hasTreasuryPermission(code){
+async function hasCompanyPermission(code){
  if(['owner','admin'].includes(currentCompanyRole)||isSuperAdmin)return true;
- if(!sb||!companyId)return false;
- try{const r=await sb.rpc('has_company_permission',{p_company_id:companyId,p_permission_code:code});return !r.error&&r.data===true;}catch(e){return false;}
+ if(!sb||!companyId||!session?.user?.id||!navigator.onLine)return false;
+ try{
+  const r=await sb.rpc('has_company_permission',{p_company_id:companyId,p_permission_code:code});
+  if(r.error){console.warn('Falha ao verificar permissão '+code+':',r.error);return false;}
+  return r.data===true||r.data==='true';
+ }catch(e){console.warn('Falha ao verificar permissão '+code+':',e);return false;}
+}
+async function hasTreasuryPermission(code){return hasCompanyPermission(code)}
+const PAGE_PERMISSION_CODES={products:'stock_view',sales:'sales_view',orders:'orders_view',clients:'clients_view',services:'services_view',expenses:'expenses_view',reports:'reports_view',treasury:'treasury_view'};
+async function applyPermissionVisibility(){
+ for(const [page,code] of Object.entries(PAGE_PERMISSION_CODES)){
+  const button=document.querySelector('.navbtn[data-page="'+page+'"]');
+  if(!button)continue;
+  const allowed=await hasCompanyPermission(code);
+  const moduleEnabled=page==='treasury'?true:enabledModules[page]!==false;
+  button.classList.toggle('hidden',!moduleEnabled||!allowed);
+ }
 }
 async function loadTreasury(){
  if(!companyId||!sb)return;
@@ -1036,7 +1066,7 @@ async function loadTreasury(){
   if(a.error)throw a.error;if(t.error)throw t.error;
   treasuryAccounts=a.data||[];treasuryMovements=t.data||[];
   renderTreasury();
-  const canManage=await hasTreasuryPermission('treasury_manage');
+  const canManage=await hasCompanyPermission('treasury_manage');
   $('trAddAccount').classList.toggle('hidden',!canManage);
   $('trAddMovement').classList.toggle('hidden',!canManage);
   $('trTransfer').classList.toggle('hidden',!canManage);
