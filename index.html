@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23123d70'/%3E%3Ctext x='32' y='45' font-size='43' text-anchor='middle' font-family='Arial' font-weight='bold' fill='white'%3EP%3C/text%3E%3C/svg%3E">
 
-<title>ProGest MZ V35 — Plataforma de Gestão</title>
+<title>ProGest MZ V36 — Análise Financeira e Rentabilidade</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--blue:#123d70;--blue2:#1d5b9e;--orange:#f39a27;--bg:#f3f6fa;--ink:#1d2939;--muted:#667085;--line:#e4e9f0;--white:#fff;--green:#16845b;--red:#c0392b}
@@ -107,6 +107,7 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
    <button class="navbtn" id="navOrders" data-page="orders">☷ Encomendas</button>
    <button class="navbtn" data-page="expenses">↘ Despesas</button>
    <button class="navbtn hidden" id="navTreasury" data-page="treasury">💰 Tesouraria</button>
+   <button class="navbtn" id="navFinance" data-page="finance">📊 Análise financeira</button>
    <button class="navbtn" data-page="receivables">▣ Contas a receber</button>
    <button class="navbtn" id="navQuotes" data-page="quotes">📄 Cotações</button>
    <button class="navbtn" data-page="reports">▥ Relatórios</button>
@@ -201,6 +202,22 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
      <p class="small muted">Os saldos são calculados pelos movimentos registados. Contas sem saldo inicial confirmado não recebem saldos inventados.</p>
     </div>
     <div id="trMessage" class="small muted"></div>
+   </section>
+   <section id="page-finance" class="page hidden">
+    <div class="pagehead"><div><h1>Análise financeira</h1><div class="muted">Vendas, custo estimado dos produtos, despesas, resultado operacional e saldos de tesouraria.</div></div><button class="secondary" onclick="loadFinanceAnalysis()">Actualizar análise</button></div>
+    <div class="panel"><div class="grid3"><div class="field"><label>Data inicial</label><input type="date" id="finFrom"></div><div class="field"><label>Data final</label><input type="date" id="finTo"></div><div class="field" style="align-self:end"><button onclick="renderFinanceAnalysis()">Aplicar período</button></div></div><div class="small muted">Os valores usam os registos disponíveis da empresa actualmente seleccionada.</div></div>
+    <div class="cards">
+     <div class="card"><div class="muted">Vendas totais</div><div class="num" id="finRevenue">—</div></div>
+     <div class="card"><div class="muted">Custo estimado dos produtos</div><div class="num" id="finCogs">—</div></div>
+     <div class="card"><div class="muted">Lucro bruto estimado</div><div class="num" id="finGross">—</div></div>
+     <div class="card"><div class="muted">Margem bruta estimada</div><div class="num" id="finMargin">—</div></div>
+     <div class="card"><div class="muted">Despesas registadas</div><div class="num" id="finExpenses">—</div></div>
+     <div class="card"><div class="muted">Resultado operacional simples</div><div class="num" id="finOperating">—</div></div>
+     <div class="card"><div class="muted">Saldo das contas de tesouraria (MZN)</div><div class="num" id="finCash">—</div></div>
+     <div class="card"><div class="muted">Vendas de serviços</div><div class="num" id="finServices">—</div></div>
+    </div>
+    <div class="panel"><h2>Rentabilidade por produto</h2><p class="small muted">O custo é estimado com o preço de compra actualmente registado no cadastro do produto. Para apuramento contabilístico rigoroso, será necessário manter custo histórico por lote/movimento.</p><div class="tablewrap"><table><thead><tr><th>Produto</th><th>Quantidade vendida</th><th>Vendas</th><th>Custo estimado</th><th>Lucro bruto estimado</th></tr></thead><tbody id="finProductBody"><tr><td colspan="5">Carregue a análise financeira.</td></tr></tbody></table></div></div>
+    <div class="panel"><h2>Resumo de caixa e pagamentos</h2><div class="tablewrap"><table><thead><tr><th>Conta</th><th>Tipo</th><th>Moeda</th><th>Saldo calculado</th></tr></thead><tbody id="finAccountsBody"><tr><td colspan="4">A carregar...</td></tr></tbody></table></div><p id="finNote" class="small muted" aria-live="polite"></p></div>
    </section>
    <section id="page-receivables" class="page hidden">
     <div class="pagehead"><div><h1>Contas a receber</h1><div class="muted">Acompanhe vendas a crédito, pagamentos parciais e saldos pendentes.</div></div><button class="secondary" onclick="loadReceivables()">Actualizar</button></div>
@@ -970,7 +987,7 @@ document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',async
  if(required&&!await hasCompanyPermission(required)){toast('Não tem permissão para consultar este módulo.');return;}
  document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');
  document.querySelectorAll('.page').forEach(x=>hide(x));show($('page-'+b.dataset.page));
- if(b.dataset.page==='dashboard')loadDashboard();if(b.dataset.page==='reports'){loadReports();loadStockHistory()}if(b.dataset.page==='users'){prepareUserInviteForm();loadCompanyUsers();}if(b.dataset.page==='audit')loadActivityHistory();if(b.dataset.page==='superadmin')loadGlobalCompanies();if(b.dataset.page==='treasury')loadTreasury();if(b.dataset.page==='receivables')loadReceivables();if(b.dataset.page==='quotes')loadQuotations();if(b.dataset.page==='hr')loadHR()
+ if(b.dataset.page==='dashboard')loadDashboard();if(b.dataset.page==='reports'){loadReports();loadStockHistory()}if(b.dataset.page==='users'){prepareUserInviteForm();loadCompanyUsers();}if(b.dataset.page==='audit')loadActivityHistory();if(b.dataset.page==='superadmin')loadGlobalCompanies();if(b.dataset.page==='treasury')loadTreasury();if(b.dataset.page==='finance')loadFinanceAnalysis();if(b.dataset.page==='receivables')loadReceivables();if(b.dataset.page==='quotes')loadQuotations();if(b.dataset.page==='hr')loadHR()
 }));
 async function loadGlobalCompanies(){
  const body=$('globalCompaniesBody'); if(!isSuperAdmin){body.innerHTML='<tr><td colspan="7">Acesso reservado ao superadministrador.</td></tr>';return}
@@ -1229,13 +1246,13 @@ async function hasCompanyPermission(code){
  }catch(e){console.warn('Falha ao verificar permissão '+code+':',e);return false;}
 }
 async function hasTreasuryPermission(code){return hasCompanyPermission(code)}
-const PAGE_PERMISSION_CODES={products:'stock_view',sales:'sales_view',orders:'orders_view',clients:'clients_view',services:'services_view',expenses:'expenses_view',reports:'reports_view',treasury:'treasury_view',receivables:'sales_view'};
+const PAGE_PERMISSION_CODES={products:'stock_view',sales:'sales_view',orders:'orders_view',clients:'clients_view',services:'services_view',expenses:'expenses_view',reports:'reports_view',treasury:'treasury_view',finance:'reports_view',receivables:'sales_view'};
 async function applyPermissionVisibility(){
  for(const [page,code] of Object.entries(PAGE_PERMISSION_CODES)){
   const button=document.querySelector('.navbtn[data-page="'+page+'"]');
   if(!button)continue;
   const allowed=await hasCompanyPermission(code);
-  const moduleEnabled=page==='treasury'?true:enabledModules[page]!==false;
+  const moduleEnabled=(page==='treasury'||page==='finance')?true:enabledModules[page]!==false;
   button.classList.toggle('hidden',!moduleEnabled||!allowed);
  }
 }
@@ -1378,6 +1395,55 @@ function renderDashboardCharts(){
  if(!activityOrders.length&&!activitySales.length)dashboardEmpty('chartActivity','chartActivityNote','Ainda não existem encomendas ou vendas.');
  else drawDashboardBars('chartActivity',[{label:'Vendas',values:saleCounts,color:'#1d5b9e'},{label:'Encomendas',values:orderCounts,color:'#f39a27'}],keys.map(dashboardMonthLabel),'chartActivityNote');
 }
+function financeLocalISO(d=new Date()){const x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)}
+function financeDateRange(rows){const today=financeLocalISO();if(!$('finFrom').value)$('finFrom').value=today.slice(0,8)+'01';if(!$('finTo').value)$('finTo').value=today;}
+function financeInRange(row,from,to){const d=String(row.created_at||row.occurred_at||row.purchase_date||'').slice(0,10);return(!from||d>=from)&&(!to||d<=to)}
+async function loadFinanceAnalysis(){
+ if(!companyId||!sb)return;
+ financeDateRange();
+ const note=$('finNote');if(note)note.textContent='A actualizar dados de vendas, despesas e tesouraria...';
+ try{
+  const [a,t]=await Promise.all([
+   sb.from('financial_accounts').select('*').eq('company_id',companyId).order('name'),
+   sb.from('financial_transactions').select('*').eq('company_id',companyId).order('occurred_at',{ascending:false})
+  ]);
+  if(a.error)throw a.error;if(t.error)throw t.error;
+  treasuryAccounts=a.data||[];treasuryMovements=t.data||[];
+  renderFinanceAnalysis();
+ }catch(e){
+  renderFinanceAnalysis();
+  if(note)note.textContent='A análise de vendas e despesas foi calculada. Não foi possível consultar os saldos de tesouraria: '+errText(e);
+ }
+}
+function renderFinanceAnalysis(){
+ const from=val('finFrom'),to=val('finTo');
+ const rows=sales.filter(x=>x.status!=='cancelled'&&financeInRange(x,from,to));
+ const expenseRows=expenses.filter(x=>x.status!=='cancelled'&&financeInRange(x,from,to));
+ const revenue=rows.reduce((a,x)=>a+Number(x.amount||0),0);
+ const serviceRevenue=rows.filter(x=>!!x.service_id&&!x.product_id).reduce((a,x)=>a+Number(x.amount||0),0);
+ const productRows=rows.filter(x=>!!x.product_id&&!x.service_id);
+ const grouped={};let cogs=0,unpriced=0;
+ for(const sale of productRows){
+  const p=products.find(x=>x.id===sale.product_id);const qty=Number(sale.quantity||0);const unitCost=Number(p?.purchase_price||0);const cost=qty*unitCost;
+  if(!p||!Number.isFinite(unitCost)||unitCost<=0)unpriced++;
+  cogs+=cost;const key=sale.product_id;
+  if(!grouped[key])grouped[key]={name:p?.name||sale.description||'Produto não identificado',qty:0,sales:0,cost:0};
+  grouped[key].qty+=qty;grouped[key].sales+=Number(sale.amount||0);grouped[key].cost+=cost;
+ }
+ const gross=productRows.reduce((a,x)=>a+Number(x.amount||0),0)-cogs;
+ const expenseTotal=expenseRows.reduce((a,x)=>a+Number(x.amount||0),0);
+ const operating=(gross+serviceRevenue)-expenseTotal;
+ const cashBalances={};treasuryAccounts.forEach(a=>cashBalances[a.id]=0);
+ treasuryMovements.forEach(m=>{if(cashBalances[m.account_id]!==undefined)cashBalances[m.account_id]+=(m.direction==='in'?1:-1)*Number(m.amount_mzn||0)});
+ const cashTotal=Object.values(cashBalances).reduce((a,b)=>a+b,0);
+ const put=(id,value)=>{const el=$(id);if(el)el.textContent=value};
+ put('finRevenue',money(revenue));put('finCogs',money(cogs));put('finGross',money(gross));put('finMargin',(productRows.reduce((a,x)=>a+Number(x.amount||0),0)>0?(gross/productRows.reduce((a,x)=>a+Number(x.amount||0),0)*100).toFixed(1)+'%':'—'));
+ put('finExpenses',money(expenseTotal));put('finOperating',money(operating));put('finCash',money(cashTotal));put('finServices',money(serviceRevenue));
+ const body=$('finProductBody');if(body){const list=Object.values(grouped).sort((a,b)=>(b.sales-b.cost)-(a.sales-a.cost));body.innerHTML=list.length?list.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.qty)}</td><td>${money(x.sales)}</td><td>${money(x.cost)}</td><td><b>${money(x.sales-x.cost)}</b></td></tr>`).join(''):'<tr><td colspan="5">Sem vendas de produtos neste período.</td></tr>'}
+ const ab=$('finAccountsBody');if(ab){ab.innerHTML=treasuryAccounts.length?treasuryAccounts.map(a=>`<tr><td>${esc(a.name)}</td><td>${esc(a.account_type||'—')}</td><td>${esc(a.currency_code||'MZN')}</td><td>${money(treasuryMovements.filter(m=>m.account_id===a.id).reduce((z,m)=>z+(m.direction==='in'?1:-1)*Number(m.amount||0),0))} ${esc(a.currency_code||'MZN')}</td></tr>`).join(''):'<tr><td colspan="4">Não existem contas financeiras cadastradas.</td></tr>'}
+ const warnings=[];if(unpriced)warnings.push(`${unpriced} registo(s) de venda sem custo de compra válido; o custo estimado pode estar abaixo do real.`);if(!treasuryAccounts.length)warnings.push('Cadastre contas e movimentos na Tesouraria para consultar o saldo disponível.');warnings.push('O saldo de tesouraria é calculado pelos movimentos registados e não representa necessariamente o dinheiro físico contado.');warnings.push('Resultado operacional simples = lucro bruto estimado de produtos + vendas de serviços - despesas registadas; não inclui impostos, salários ou outros custos ainda não lançados.');if(note)note.textContent=warnings.join(' ');
+}
+
 async function getReportLogoHtml(){
  let url=companyLogoUrl||'';
  if(companyLogoPath&&sb&&navigator.onLine){
