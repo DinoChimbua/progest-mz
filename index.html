@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23123d70'/%3E%3Ctext x='32' y='45' font-size='43' text-anchor='middle' font-family='Arial' font-weight='bold' fill='white'%3EP%3C/text%3E%3C/svg%3E">
 
-<title>ProGest MZ V36 — Análise Financeira e Rentabilidade</title>
+<title>ProGest MZ V37 — Actualização PWA</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--blue:#123d70;--blue2:#1d5b9e;--orange:#f39a27;--bg:#f3f6fa;--ink:#1d2939;--muted:#667085;--line:#e4e9f0;--white:#fff;--green:#16845b;--red:#c0392b}
@@ -93,6 +93,7 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
  <div id="resetPasswordMsg" class="error" aria-live="polite"></div>
 </section>
 
+<div id="pwaUpdateNotice" class="hidden" role="status" style="position:sticky;top:64px;z-index:8;background:#fff4dc;border-bottom:1px solid #f2cf8b;padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between"><span>Nova versão do ProGest MZ disponível.</span><button id="pwaApplyUpdateBtn" onclick="applyProGestUpdate()">Actualizar agora</button></div>
 <div id="app" class="hidden">
  <header class="topbar"><div class="brand">ProGest <span>MZ</span></div><div class="topidentity"><span id="offlineStatus" class="network-status">ONLINE</span><div class="identitytext"><span id="userLabel" class="identityname">Utilizador</span><span id="companyLabel" class="identitycompany">Empresa</span><span id="userRoleLabel" class="identityrole"></span></div><button id="installPwaBtn" class="install-btn hidden" onclick="installProGestPWA()">Instalar app</button><button class="secondary" onclick="signOut()">Sair</button></div></header>
  <div class="layout">
@@ -2076,8 +2077,32 @@ async function installProGestPWA(){
  proGestInstallPrompt.prompt();await proGestInstallPrompt.userChoice;proGestInstallPrompt=null;
  const b=document.getElementById('installPwaBtn');if(b)b.classList.add('hidden');
 }
+// PWA V37: detecção de novas versões e actualização controlada.
+let proGestWaitingWorker=null;
+function showProGestUpdateNotice(){const n=document.getElementById('pwaUpdateNotice');if(n)n.classList.remove('hidden');}
+function applyProGestUpdate(){
+ if(proGestWaitingWorker){proGestWaitingWorker.postMessage({type:'SKIP_WAITING'});}
+ else if(navigator.serviceWorker?.controller){navigator.serviceWorker.controller.postMessage({type:'CHECK_UPDATE'});}
+}
 if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('PWA: service worker não registado',e)));
+ window.addEventListener('load',async()=>{
+  try{
+   const reg=await navigator.serviceWorker.register('./sw.js');
+   await reg.update();
+   if(reg.waiting && navigator.serviceWorker.controller){proGestWaitingWorker=reg.waiting;showProGestUpdateNotice();}
+   reg.addEventListener('updatefound',()=>{
+    const worker=reg.installing;if(!worker)return;
+    worker.addEventListener('statechange',()=>{
+     if(worker.state==='installed' && navigator.serviceWorker.controller){proGestWaitingWorker=worker;showProGestUpdateNotice();}
+    });
+   });
+   navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(!window.__proGestReloading){window.__proGestReloading=true;location.reload();}
+   });
+   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{});});
+   setInterval(()=>reg.update().catch(()=>{}),60*60*1000);
+  }catch(e){console.warn('PWA: service worker não registado',e);}
+ });
 }
 </script>
 </body>
