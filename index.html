@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ProGest MZ V24 — Utilizador e permissões</title>
+<meta name="theme-color" content="#123d70">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23123d70'/%3E%3Ctext x='32' y='45' font-size='43' text-anchor='middle' font-family='Arial' font-weight='bold' fill='white'%3EP%3C/text%3E%3C/svg%3E">
+
+<title>ProGest MZ V30 — Recursos Humanos</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--blue:#123d70;--blue2:#1d5b9e;--orange:#f39a27;--bg:#f3f6fa;--ink:#1d2939;--muted:#667085;--line:#e4e9f0;--white:#fff;--green:#16845b;--red:#c0392b}
@@ -39,6 +42,16 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
 .mobilemenu{display:none}.typepill{display:inline-block;padding:5px 9px;border-radius:20px;background:#eaf1f9;color:var(--blue);font-size:12px;font-weight:700;margin-top:7px}.checkrow{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid var(--line)}.checkrow input{width:auto}
 @media(max-width:850px){.layout{display:block}aside{width:100%;display:flex;overflow:auto;padding:8px;border-right:0;border-bottom:1px solid var(--line)}.navbtn{white-space:nowrap;width:auto;margin:0 3px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:16px}.grid3{grid-template-columns:1fr 1fr}}
 @media(max-width:520px){.cards{grid-template-columns:1fr 1fr}.grid2,.grid3{grid-template-columns:1fr}.topbar{height:auto;min-height:64px;padding:8px 10px;gap:8px}.topidentity{gap:6px}.identitytext span{max-width:145px}.identityname{font-size:11px}.identitycompany{font-size:10px}.network-status{font-size:9px;padding:5px 6px}.topbar button{padding:8px 9px;font-size:12px}.pagehead{align-items:flex-start;flex-direction:column}}
+
+.hr-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}
+.hr-tabs button{padding:9px 12px}
+.hr-tabs button.active{background:var(--orange);color:#382300}
+.hr-section{display:none}.hr-section.active{display:block}
+.hr-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}
+.hr-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.hr-form .field{margin:0}.hr-form .wide{grid-column:1/-1}
+.hr-empty{padding:18px;border:1px dashed #cbd5e1;border-radius:10px;color:#667085;text-align:center}
+@media(max-width:650px){.hr-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.hr-form{grid-template-columns:1fr}.hr-form .wide{grid-column:auto}}
 </style>
 </head>
 <body>
@@ -86,8 +99,10 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
    <button class="navbtn" id="navOrders" data-page="orders">☷ Encomendas</button>
    <button class="navbtn" data-page="expenses">↘ Despesas</button>
    <button class="navbtn hidden" id="navTreasury" data-page="treasury">💰 Tesouraria</button>
+   <button class="navbtn" data-page="receivables">▣ Contas a receber</button>
    <button class="navbtn" id="navQuotes" data-page="quotes">📄 Cotações</button>
    <button class="navbtn" data-page="reports">▥ Relatórios</button>
+   <button class="navbtn hidden" id="navHR" data-page="hr">♙ Recursos Humanos</button>
    <button class="navbtn" data-page="settings">⚙ Módulos da empresa</button>
    <button class="navbtn hidden" id="navUsers" data-page="users">♙ Utilizadores e permissões</button>
    <button class="navbtn hidden" id="navAudit" data-page="audit">▤ Histórico de actividades</button>
@@ -179,6 +194,17 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
     </div>
     <div id="trMessage" class="small muted"></div>
    </section>
+   <section id="page-receivables" class="page hidden">
+    <div class="pagehead"><div><h1>Contas a receber</h1><div class="muted">Acompanhe vendas a crédito, pagamentos parciais e saldos pendentes.</div></div><button class="secondary" onclick="loadReceivables()">Actualizar</button></div>
+    <div class="cards">
+     <div class="card"><div class="muted">Vendas a crédito</div><div class="num" id="arCount">—</div></div>
+     <div class="card"><div class="muted">Total vendido a crédito</div><div class="num" id="arTotal">—</div></div>
+     <div class="card"><div class="muted">Total recebido</div><div class="num" id="arPaid">—</div></div>
+     <div class="card"><div class="muted">Saldo por receber</div><div class="num" id="arBalance">—</div></div>
+    </div>
+    <div class="panel"><div class="field"><label>Pesquisar cliente ou descrição</label><input id="arSearch" placeholder="Pesquisar..." oninput="renderReceivables()"></div><div class="tablewrap"><table><thead><tr><th>Data</th><th>Cliente</th><th>Descrição</th><th>Valor</th><th>Pago</th><th>Saldo</th><th>Estado</th><th>Acção</th></tr></thead><tbody id="arBody"><tr><td colspan="8">Carregue as contas a receber.</td></tr></tbody></table></div></div>
+    <div id="arMessage" class="small muted" aria-live="polite"></div>
+   </section>
    <section id="page-reports" class="page hidden">
     <div class="pagehead"><div><h1>Relatórios</h1><div class="muted">Resumo financeiro operacional e controlo de inventário</div></div><button onclick="loadReports()">Actualizar</button></div>
     <div class="panel"><h2>Relatório financeiro</h2><div class="grid2"><div class="field"><label>Data inicial</label><input type="date" id="revenueFrom" onchange="loadReports()"></div><div class="field"><label>Data final</label><input type="date" id="revenueTo" onchange="loadReports()"></div></div><div class="actions"><button onclick="exportFinancialPDF()">Exportar PDF</button><button class="secondary" onclick="exportFinancialCSV()">Exportar Excel (CSV)</button><button class="secondary" onclick="clearRevenueDates()">Limpar datas</button></div></div>
@@ -225,6 +251,77 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
     <div class="panel"><h2>Registar empresa</h2><div class="grid2"><div class="field"><label>Nome da empresa *</label><input id="gaName"></div><div class="field"><label>NUIT</label><input id="gaNuit"></div><div class="field"><label>Tipo de actividade</label><input id="gaType" placeholder="Comércio, serviços, gráfica..."></div><div class="field"><label>Validade da licença</label><input id="gaExpiry" type="date"></div><div class="field"><label>Logótipo da empresa</label><input id="gaLogo" type="file" accept="image/png,image/jpeg,image/webp"></div></div><button onclick="createGlobalCompany()">Registar empresa</button><div id="gaMessage" class="small muted"></div></div>
     <div class="panel tablewrap"><h2>Empresas registadas</h2><table><thead><tr><th>Empresa</th><th>NUIT</th><th>Actividade</th><th>Estado</th><th>Validade</th><th>Utilizadores</th><th>Acção</th></tr></thead><tbody id="globalCompaniesBody"><tr><td colspan="7">Carregue a lista.</td></tr></tbody></table></div>
    </section>
+
+   <section id="page-hr" class="page hidden">
+    <div class="pagehead">
+     <div><h1>Recursos Humanos</h1><div class="muted">Funcionários, organização, contratos, assiduidade e férias.</div></div>
+     <button class="secondary" onclick="loadHR()">Actualizar</button>
+    </div>
+    <div id="hrNotice" class="notice">A carregar permissões e dados de Recursos Humanos...</div>
+    <div class="hr-kpis">
+     <div class="card"><div class="muted">Funcionários</div><div class="num" id="hrKEmployees">—</div></div>
+     <div class="card"><div class="muted">Activos</div><div class="num" id="hrKActive">—</div></div>
+     <div class="card"><div class="muted">Contratos</div><div class="num" id="hrKContracts">—</div></div>
+     <div class="card"><div class="muted">Pedidos pendentes</div><div class="num" id="hrKPending">—</div></div>
+    </div>
+    <div class="hr-tabs" id="hrTabs">
+     <button class="active" data-hrtab="overview" onclick="showHRTab('overview',this)">Resumo</button>
+     <button data-hrtab="employees" onclick="showHRTab('employees',this)">Funcionários</button>
+     <button data-hrtab="departments" onclick="showHRTab('departments',this)">Departamentos</button>
+     <button data-hrtab="positions" onclick="showHRTab('positions',this)">Cargos</button>
+     <button data-hrtab="contracts" onclick="showHRTab('contracts',this)">Contratos</button>
+     <button data-hrtab="attendance" onclick="showHRTab('attendance',this)">Assiduidade</button>
+     <button data-hrtab="leave" onclick="showHRTab('leave',this)">Férias e licenças</button>
+    </div>
+    <div class="panel hr-section active" id="hrtab-overview">
+     <h2>Área de Recursos Humanos</h2>
+     <p class="muted" id="hrWelcome">Os dados são carregados directamente do Supabase e respeitam as políticas RLS da empresa.</p>
+     <div class="notice">A área de salários, INSS e IRPS será integrada numa fase seguinte, depois de validarmos os cadastros, contratos, presenças e férias.</div>
+     <div id="hrOverviewDetail" class="small muted"></div>
+    </div>
+    <div class="panel hr-section" id="hrtab-employees">
+     <div class="pagehead"><div><h2>Funcionários</h2><div class="muted">Cadastro e situação profissional.</div></div><button id="hrAddEmployeeBtn" onclick="openHREmployeeForm()">Novo funcionário</button></div>
+     <div id="hrEmployeeFormWrap" class="hidden panel">
+      <h3 id="hrEmployeeFormTitle">Novo funcionário</h3>
+      <div class="hr-form">
+       <div class="field"><label>Número *</label><input id="hreNumber" placeholder="Ex.: 003"></div>
+       <div class="field"><label>Nome completo *</label><input id="hreName"></div>
+       <div class="field"><label>Email</label><input id="hreEmail" type="email"></div>
+       <div class="field"><label>Telefone</label><input id="hrePhone"></div>
+       <div class="field"><label>NUIT</label><input id="hreNuit"></div>
+       <div class="field"><label>Sexo</label><select id="hreGender"><option value="not_specified">Não especificado</option><option value="female">Feminino</option><option value="male">Masculino</option><option value="other">Outro</option></select></div>
+       <div class="field"><label>Data de admissão *</label><input id="hreHireDate" type="date"></div>
+       <div class="field"><label>Estado</label><select id="hreStatus"><option value="active">Activo</option><option value="suspended">Suspenso</option><option value="terminated">Desligado</option></select></div>
+       <div class="field"><label>Departamento</label><select id="hreDepartment"><option value="">Sem departamento</option></select></div>
+       <div class="field"><label>Cargo</label><select id="hrePosition"><option value="">Sem cargo</option></select></div>
+       <div class="field wide"><label>Morada</label><input id="hreAddress"></div>
+      </div>
+      <div class="actions"><button onclick="saveHREmployee()">Guardar funcionário</button><button class="secondary" onclick="closeHREmployeeForm()">Cancelar</button></div>
+      <div id="hrEmployeeMsg" class="error"></div>
+     </div>
+     <div class="tablewrap"><table><thead><tr><th>Número</th><th>Nome</th><th>Telefone</th><th>Departamento</th><th>Cargo</th><th>Admissão</th><th>Estado</th><th>Acção</th></tr></thead><tbody id="hrEmployeesBody"><tr><td colspan="8">A carregar...</td></tr></tbody></table></div>
+    </div>
+    <div class="panel hr-section" id="hrtab-departments">
+     <div class="pagehead"><div><h2>Departamentos</h2><div class="muted">Sectores da empresa.</div></div><button id="hrAddDepartmentBtn" onclick="createHRDepartment()">Novo departamento</button></div>
+     <div class="tablewrap"><table><thead><tr><th>Nome</th><th>Descrição</th><th>Estado</th></tr></thead><tbody id="hrDepartmentsBody"></tbody></table></div>
+    </div>
+    <div class="panel hr-section" id="hrtab-positions">
+     <div class="pagehead"><div><h2>Cargos</h2><div class="muted">Funções associadas aos departamentos.</div></div><button id="hrAddPositionBtn" onclick="createHRPosition()">Novo cargo</button></div>
+     <div class="tablewrap"><table><thead><tr><th>Cargo</th><th>Departamento</th><th>Descrição</th><th>Estado</th></tr></thead><tbody id="hrPositionsBody"></tbody></table></div>
+    </div>
+    <div class="panel hr-section" id="hrtab-contracts">
+     <div class="pagehead"><div><h2>Contratos</h2><div class="muted">Registo dos contratos de trabalho.</div></div><button id="hrAddContractBtn" onclick="createHRContract()">Novo contrato</button></div>
+     <div class="tablewrap"><table><thead><tr><th>Funcionário</th><th>Tipo</th><th>Remuneração</th><th>Valor base</th><th>Início</th><th>Fim</th><th>Estado</th></tr></thead><tbody id="hrContractsBody"></tbody></table></div>
+    </div>
+    <div class="panel hr-section" id="hrtab-attendance">
+     <div class="pagehead"><div><h2>Assiduidade</h2><div class="muted">Presenças e horários.</div></div><button id="hrAddAttendanceBtn" onclick="createHRAttendance()">Registar presença</button></div>
+     <div class="tablewrap"><table><thead><tr><th>Data</th><th>Funcionário</th><th>Entrada</th><th>Saída</th><th>Estado</th><th>Notas</th></tr></thead><tbody id="hrAttendanceBody"></tbody></table></div>
+    </div>
+    <div class="panel hr-section" id="hrtab-leave">
+     <div class="pagehead"><div><h2>Férias e licenças</h2><div class="muted">Pedidos, aprovação e histórico.</div></div><button id="hrAddLeaveBtn" onclick="createHRLeave()">Solicitar férias/licença</button></div>
+     <div class="tablewrap"><table><thead><tr><th>Funcionário</th><th>Tipo</th><th>Início</th><th>Fim</th><th>Dias</th><th>Estado</th><th>Acção</th></tr></thead><tbody id="hrLeaveBody"></tbody></table></div>
+    </div>
+   </section>
    <section id="page-settings" class="page hidden">
     <div class="pagehead"><div><h1>Configuração dos módulos</h1><div class="muted">Ajuste o tipo de actividade e os módulos visíveis nesta empresa.</div></div></div>
     <div class="panel"><div class="field"><label>Tipo de actividade</label><select id="companyTypeSelect"><option value="services">Prestação de serviços</option><option value="trade">Comércio / produtos</option><option value="mixed">Actividade mista</option></select></div><div class="notice">Esta alteração muda apenas a apresentação e os módulos; não apaga registos existentes.</div><h2>Módulos disponíveis</h2><div id="moduleChecks"></div><div class="actions"><button onclick="saveModuleSettings()">Guardar configuração</button><button class="secondary" onclick="resetModuleDefaults()">Repor recomendados</button></div></div>
@@ -240,8 +337,9 @@ let offlinePendingSales=[], syncingPendingSales=false, syncingPendingRecords=fal
 let stockMovements=[];
 let currentCompanyRole='';
 let currentUserName='', currentUsername='';
+let hrEmployees=[],hrDepartments=[],hrPositions=[],hrContracts=[],hrAttendance=[],hrLeaveRequests=[],hrEditingEmployeeId=null,hrCanManage=false;
 let isSuperAdmin=false;
-const USER_PERMISSIONS=[['stock_view','Consultar stock'],['stock_manage','Gerir stock/produtos'],['product_photo_manage','Carregar/alterar fotografias'],['product_price_manage','Alterar preços'],['sales_view','Consultar vendas'],['sales_manage','Gerir vendas'],['orders_view','Consultar encomendas'],['orders_manage','Gerir encomendas'],['clients_view','Consultar clientes'],['clients_manage','Gerir clientes'],['services_view','Consultar serviços'],['services_manage','Gerir serviços'],['expenses_view','Consultar despesas'],['expenses_manage','Gerir despesas'],['reports_view','Consultar relatórios'],['treasury_view','Consultar tesouraria'],['treasury_manage','Gerir tesouraria']];
+const USER_PERMISSIONS=[['stock_view','Consultar stock'],['stock_manage','Gerir stock/produtos'],['product_photo_manage','Carregar/alterar fotografias'],['product_price_manage','Alterar preços'],['sales_view','Consultar vendas'],['sales_manage','Gerir vendas'],['orders_view','Consultar encomendas'],['orders_manage','Gerir encomendas'],['clients_view','Consultar clientes'],['clients_manage','Gerir clientes'],['services_view','Consultar serviços'],['services_manage','Gerir serviços'],['expenses_view','Consultar despesas'],['expenses_manage','Gerir despesas'],['reports_view','Consultar relatórios'],['treasury_view','Consultar tesouraria'],['treasury_manage','Gerir tesouraria'],['customer_receipts_manage','Registar recebimentos de clientes']];
 const MODULES=[['services','Serviços'],['products','Produtos e stock'],['sales','Vendas'],['purchases','Compras'],['clients','Clientes'],['suppliers','Fornecedores'],['orders','Encomendas / produção'],['expenses','Despesas'],['reports','Relatórios']];
 const $=id=>document.getElementById(id);
 const money=n=>Number(n||0).toLocaleString('pt-MZ',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -547,11 +645,42 @@ async function sincronizarVendasPendentes(){
     }
     item.status='enviado';item.sent_at=new Date().toISOString();
     await offlineUpdateSale(item);sent++;
+    if(!item.activity_logged){
+     const p=item.payload||{};
+     await logActivity('create','sales',p.id||item.local_id,'Registou venda: '+(p.description||'Venda')+' — '+Number(p.amount||0).toLocaleString('pt-MZ')+' MZN',{sale_group_id:p.sale_group_id||null,receipt_number:p.receipt_number||null,payment_method:p.payment_method||null,customer_name:p.customer_name||'Consumidor final'});
+     item.activity_logged=true;await offlineUpdateSale(item);
+    }
    }catch(e){/* permanece pendente para nova tentativa */}
+  }
+  // Depois de sincronizar as linhas, tenta lançar cada recibo completo na Tesouraria.
+  // A função SQL é idempotente: repetir esta chamada não duplica o movimento.
+  const receiptGroups = new Map();
+  for(const item of all.filter(x=>x.company_id===companyId)){
+   const p=item.payload||{};
+   const groupId=p.sale_group_id||p.id||item.local_id;
+   if(!groupId)continue;
+   if(!receiptGroups.has(groupId))receiptGroups.set(groupId,[]);
+   receiptGroups.get(groupId).push(item);
+  }
+  for(const [groupId,items] of receiptGroups){
+   if(!items.length||items.some(x=>x.status!=='enviado'))continue;
+   const p=items[0].payload||{};
+   const method=String(p.payment_method||'').trim().toLowerCase();
+   if(method==='crédito'||method==='credito')continue;
+   try{
+    const posted=await sb.rpc('record_sale_receipt_treasury',{
+     p_company_id:companyId,
+     p_sale_group_id:groupId
+    });
+    if(posted.error)throw posted.error;
+   }catch(postError){
+    console.warn('Venda sincronizada; movimento de Tesouraria será tentado novamente:',groupId,postError);
+   }
   }
   if(sent){
    toast(sent+' venda(s) pendente(s) sincronizada(s).');
    await loadAll();
+   if(await hasCompanyPermission('treasury_view'))await loadTreasury();
   }else{
    await refreshOfflinePendingSales();
   }
@@ -782,6 +911,7 @@ async function setCompany(c){
  $('navUsers').classList.toggle('hidden',!['owner','admin'].includes(currentCompanyRole)&&!isSuperAdmin);
  $('navAudit').classList.toggle('hidden',!['owner','admin'].includes(currentCompanyRole)&&!isSuperAdmin);
  await applyPermissionVisibility();
+ setHRNavVisibility();
  await loadAll();
  if(navigator.onLine){await sincronizarRegistosPendentes();await sincronizarVendasPendentes()}
 }
@@ -800,7 +930,7 @@ function defaultModules(t){
 }
 function typeLabel(t){return t==='services'?'Prestação de serviços':t==='trade'?'Comércio / produtos':'Actividade mista'}
 function applyCompanyModules(){
- document.querySelectorAll('.navbtn[data-page]').forEach(b=>{const k=b.dataset.page;const hide=k==='superadmin'?!isSuperAdmin:(k!=='dashboard'&&k!=='settings'&&k!=='quotes'&&!enabledModules[k]);b.classList.toggle('hidden',hide)});
+ document.querySelectorAll('.navbtn[data-page]').forEach(b=>{const k=b.dataset.page;const hide=k==='superadmin'?!isSuperAdmin:(k==='receivables'?false:(k!=='dashboard'&&k!=='settings'&&k!=='quotes'&&!enabledModules[k]));b.classList.toggle('hidden',hide)});
  $('dashboardType').textContent=typeLabel(companyType);$('companyTypeSelect').value=companyType;renderModuleChecks();$('rLowCard').classList.toggle('hidden',!enabledModules.products);
  $('kMainLabel').textContent=companyType==='services'?'Serviços activos':'Produtos activos';
  $('kThirdLabel').textContent=companyType==='services'?'Encomendas / trabalhos':'Vendas registadas';
@@ -830,7 +960,7 @@ document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',async
  if(required&&!await hasCompanyPermission(required)){toast('Não tem permissão para consultar este módulo.');return;}
  document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');
  document.querySelectorAll('.page').forEach(x=>hide(x));show($('page-'+b.dataset.page));
- if(b.dataset.page==='dashboard')loadDashboard();if(b.dataset.page==='reports'){loadReports();loadStockHistory()}if(b.dataset.page==='users'){prepareUserInviteForm();loadCompanyUsers();}if(b.dataset.page==='audit')loadActivityHistory();if(b.dataset.page==='superadmin')loadGlobalCompanies();if(b.dataset.page==='treasury')loadTreasury();if(b.dataset.page==='quotes')loadQuotations()
+ if(b.dataset.page==='dashboard')loadDashboard();if(b.dataset.page==='reports'){loadReports();loadStockHistory()}if(b.dataset.page==='users'){prepareUserInviteForm();loadCompanyUsers();}if(b.dataset.page==='audit')loadActivityHistory();if(b.dataset.page==='superadmin')loadGlobalCompanies();if(b.dataset.page==='treasury')loadTreasury();if(b.dataset.page==='receivables')loadReceivables();if(b.dataset.page==='quotes')loadQuotations();if(b.dataset.page==='hr')loadHR()
 }));
 async function loadGlobalCompanies(){
  const body=$('globalCompaniesBody'); if(!isSuperAdmin){body.innerHTML='<tr><td colspan="7">Acesso reservado ao superadministrador.</td></tr>';return}
@@ -1034,6 +1164,50 @@ async function saveUserPermissions(button){
 }
 
 
+let receivableRows=[];
+async function loadReceivables(){
+ const msg=$('arMessage');if(!companyId||!sb){msg.textContent='Empresa ou ligação não disponível.';return;}
+ msg.textContent='A carregar vendas a crédito e pagamentos...';
+ try{
+  const [sr,pr,ar]=await Promise.all([
+   sb.from('sales').select('id,customer_id,customer_name,description,amount,payment_method,status,created_at').eq('company_id',companyId).ilike('payment_method','Crédito').order('created_at',{ascending:false}),
+   sb.from('customer_payments').select('id,sale_id,amount,received_at').eq('company_id',companyId),
+   sb.from('financial_accounts').select('id,name,currency_code,is_active').eq('company_id',companyId).eq('is_active',true).ilike('currency_code','MZN').order('name')
+  ]);
+  if(sr.error)throw sr.error;if(pr.error)throw pr.error;if(ar.error)throw ar.error;
+  const payments=pr.data||[];
+  receivableRows=(sr.data||[]).map(s=>{const paid=payments.filter(p=>p.sale_id===s.id).reduce((v,p)=>v+Number(p.amount||0),0);return {...s,paid,balance:Math.max(0,Number(s.amount||0)-paid)};});
+  window.receivableAccounts=ar.data||[];
+  renderReceivables();
+  const total=receivableRows.reduce((v,r)=>v+Number(r.amount||0),0),paid=receivableRows.reduce((v,r)=>v+r.paid,0),balance=receivableRows.reduce((v,r)=>v+r.balance,0);
+  $('arCount').textContent=receivableRows.length;$('arTotal').textContent=money(total)+' MT';$('arPaid').textContent=money(paid)+' MT';$('arBalance').textContent=money(balance)+' MT';
+  msg.textContent=`${receivableRows.length} venda(s) a crédito. Contas financeiras activas em MZN: ${window.receivableAccounts.length}.`;
+ }catch(e){msg.textContent='Não foi possível carregar contas a receber: '+errText(e);}
+}
+function renderReceivables(){
+ const body=$('arBody');if(!body)return;const q=($('arSearch')?.value||'').toLowerCase();
+ const rows=receivableRows.filter(r=>`${r.customer_name||''} ${r.description||''}`.toLowerCase().includes(q));
+ body.innerHTML=rows.map(r=>{const status=r.balance<=0?'Liquidada':r.paid>0?'Parcial':'Pendente';const action=r.balance>0?`<button onclick="openCustomerPayment('${r.id}')">Receber pagamento</button>`:'—';return `<tr><td>${new Date(r.created_at).toLocaleDateString('pt-MZ')}</td><td>${esc(r.customer_name||'Consumidor final')}</td><td>${esc(r.description||'')}</td><td>${money(r.amount)} MT</td><td>${money(r.paid)} MT</td><td><b>${money(r.balance)} MT</b></td><td><span class="badge">${status}</span></td><td>${action}</td></tr>`;}).join('')||'<tr><td colspan="8">Não existem vendas a crédito correspondentes.</td></tr>';
+}
+async function openCustomerPayment(saleId){
+ if(!await hasCompanyPermission('customer_receipts_manage')){toast('Não tem autorização para registar recebimentos.');return;}
+ const sale=receivableRows.find(x=>x.id===saleId);if(!sale||sale.balance<=0){toast('Esta venda não tem saldo pendente.');return;}
+ const accounts=window.receivableAccounts||[];if(!accounts.length){toast('Não existem contas activas em MZN para receber o pagamento.');return;}
+ const opts=accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
+ modal('Receber pagamento do cliente',`<div class="notice">Cliente: <b>${esc(sale.customer_name||'Consumidor final')}</b><br>Venda: ${esc(sale.description||'')}<br>Valor original: ${money(sale.amount)} MT<br>Já pago: ${money(sale.paid)} MT<br><b>Saldo pendente: ${money(sale.balance)} MT</b></div><div class="field"><label>Conta que recebeu o pagamento *</label><select id="arAccount">${opts}</select></div><div class="field"><label>Valor recebido (MT) *</label><input id="arAmount" type="number" min="0.01" max="${sale.balance}" step="0.01" value="${sale.balance.toFixed(2)}"></div><div class="field"><label>Meio de pagamento</label><select id="arMethod"><option value="Numerário">Numerário</option><option value="M-Pesa">M-Pesa</option><option value="e-Mola">e-Mola</option><option value="M-Kesh">M-Kesh</option><option value="POS / Cartão">POS / Cartão</option><option value="Transferência bancária">Transferência bancária</option></select></div><div class="field"><label>Descrição (opcional)</label><input id="arDesc" placeholder="Ex.: Pagamento parcial da factura"></div><button id="arSaveBtn" onclick="saveCustomerPayment('${sale.id}')">Confirmar recebimento</button><div id="arPayMsg" class="error" aria-live="polite"></div>`);
+}
+async function saveCustomerPayment(saleId){
+ const msg=$('arPayMsg'),btn=$('arSaveBtn');const sale=receivableRows.find(x=>x.id===saleId);const amount=Number(val('arAmount'));
+ if(!sale||!Number.isFinite(amount)||amount<=0||amount>sale.balance){msg.textContent='Introduza um valor válido, até ao saldo pendente.';return;}
+ const accountId=val('arAccount');if(!accountId){msg.textContent='Seleccione a conta que recebeu o pagamento.';return;}
+ btn.disabled=true;msg.textContent='A registar pagamento e movimento na tesouraria...';
+ try{
+  const requestId=(crypto&&crypto.randomUUID)?crypto.randomUUID():([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
+  const r=await sb.rpc('record_customer_payment',{p_company_id:companyId,p_sale_id:saleId,p_account_id:accountId,p_amount:amount,p_payment_method:val('arMethod')||null,p_request_id:requestId,p_description:val('arDesc')||null});
+  if(r.error)throw r.error;closeModal();toast('Pagamento registado e enviado para a tesouraria.');await loadReceivables();if(await hasCompanyPermission('treasury_view'))await loadTreasury();
+ }catch(e){msg.textContent='Não foi possível registar o pagamento: '+errText(e);btn.disabled=false;}
+}
+
 let treasuryAccounts=[], treasuryMovements=[];
 async function hasCompanyPermission(code){
  if(['owner','admin'].includes(currentCompanyRole)||isSuperAdmin)return true;
@@ -1045,7 +1219,7 @@ async function hasCompanyPermission(code){
  }catch(e){console.warn('Falha ao verificar permissão '+code+':',e);return false;}
 }
 async function hasTreasuryPermission(code){return hasCompanyPermission(code)}
-const PAGE_PERMISSION_CODES={products:'stock_view',sales:'sales_view',orders:'orders_view',clients:'clients_view',services:'services_view',expenses:'expenses_view',reports:'reports_view',treasury:'treasury_view'};
+const PAGE_PERMISSION_CODES={products:'stock_view',sales:'sales_view',orders:'orders_view',clients:'clients_view',services:'services_view',expenses:'expenses_view',reports:'reports_view',treasury:'treasury_view',receivables:'sales_view'};
 async function applyPermissionVisibility(){
  for(const [page,code] of Object.entries(PAGE_PERMISSION_CODES)){
   const button=document.querySelector('.navbtn[data-page="'+page+'"]');
@@ -1291,6 +1465,11 @@ function exportStockHistoryCSV(){
 }
 
 async function photoUrl(path){if(!path)return '';const {data}=await sb.storage.from('product-photos').createSignedUrl(path,3600);return data?.signedUrl||''}
+async function loadPosProductPhotos(list=products){
+ await Promise.all((list||[]).map(async p=>{if(!p||productPhotoUrls[p.id])return;try{let u='';if(p.photo_asset_id){const blob=await offlineAssetGet(p.photo_asset_id);if(blob)u=URL.createObjectURL(blob)}if(!u&&p.photo_path&&navigator.onLine&&sb)u=await photoUrl(p.photo_path);if(u)productPhotoUrls[p.id]=u;}catch(e){console.warn('Fotografia do produto indisponível:',p.id,e)}}));
+ if($('posProductGrid'))filterPosProducts();
+}
+
 function renderServices(){
  const q=($('serviceSearch')?.value||'').toLowerCase();
  const rows=services.filter(x=>[x.name,x.category,x.description].join(' ').toLowerCase().includes(q));
@@ -1353,7 +1532,15 @@ function renderClients(){$('clientsBody').innerHTML=clients.map(c=>`<tr><td>${es
 function renderSuppliers(){$('suppliersBody').innerHTML=suppliers.map(c=>`<tr><td>${esc(c.name)}${c.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}</td><td>${esc(c.phone||'—')}</td><td>${esc(c.email||'—')}</td><td>${esc(c.nuit||'—')}</td></tr>`).join('')}
 function renderSales(){$('salesBody').innerHTML=sales.map(s=>`<tr><td>${new Date(s.created_at).toLocaleDateString('pt-MZ')}</td><td>${esc(s.description||'Venda')}</td><td>${esc(s.customer_name||'Consumidor final')}</td><td>${esc(s.quantity)}</td><td>${money(s.amount)}</td><td>${s.sync_status==='pendente'?'<span style="color:#a65b00;font-weight:700">Pendente (offline)</span>':esc(s.status||'completed')}</td></tr>`).join('')}
 function renderPurchases(){$('purchasesBody').innerHTML=purchases.map(p=>`<tr><td>${esc(p.purchase_date||'')}</td><td>${esc(p.invoice_number||'—')}</td><td>${esc(suppliers.find(s=>s.id===p.supplier_id)?.name||'—')}</td><td>${money(p.total)}</td><td>${p.sync_status==='pendente'?'<span style="color:#a65b00;font-weight:700">Pendente offline</span>':esc(p.status)}</td><td>${p.status==='pending'&&p.sync_status!=='pendente'?`<button onclick="receivePurchase('${p.id}')">Confirmar recepção</button>`:'—'}</td></tr>`).join('')}
-function renderOrders(){$('ordersBody').innerHTML=orders.map(o=>`<tr><td>${esc(o.order_number||'—')}</td><td>${esc(o.customer_name||'—')}</td><td>${esc(o.description||'')}</td><td>${esc(o.due_date||'—')}</td><td>${money(o.total_amount)}</td><td>${o.sync_status==='pendente'?'<span style="color:#a65b00;font-weight:700">Pendente offline</span>':esc(o.status||'')}</td></tr>`).join('')}
+function renderOrders(){$('ordersBody').innerHTML=orders.map(o=>`<tr><td>${esc(o.order_number||'—')}</td><td>${esc(o.customer_name||'—')}</td><td>${esc(o.description||'')}</td><td>${esc(o.due_date||'—')}</td><td>${money(o.total_amount)}</td><td>${o.sync_status==='pendente'?'<span style="color:#a65b00;font-weight:700">Pendente offline</span>':`<select aria-label="Estado da encomenda" onchange="updateOrderStatus('${o.id}',this.value)"><option value="pending" ${o.status==='pending'?'selected':''}>Pendente</option><option value="in_production" ${o.status==='in_production'?'selected':''}>Em produção</option><option value="completed" ${o.status==='completed'?'selected':''}>Terminado</option><option value="delivered" ${o.status==='delivered'?'selected':''}>Entregue</option></select>`}</td></tr>`).join('')}
+async function updateOrderStatus(id,status){
+ const allowed=['pending','in_production','completed','delivered'];if(!allowed.includes(status))return toast('Estado inválido.');
+ const order=orders.find(x=>x.id===id);if(!order)return toast('Encomenda não encontrada.');
+ if(!navigator.onLine||!sb)return toast('Ligue-se à internet para actualizar o estado da encomenda.');
+ const r=await sb.from('orders').update({status}).eq('id',id).eq('company_id',companyId).select('id').maybeSingle();
+ if(r.error||!r.data){toast(r.error?errText(r.error):'Não foi possível actualizar a encomenda.');renderOrders();return;}
+ order.status=status;await logActivity('update','orders',id,'Actualizou o estado da encomenda '+(order.order_number||order.description)+' para '+status,{status});toast('Estado da encomenda actualizado.');renderOrders();
+}
 function renderExpenses(){$('expensesBody').innerHTML=expenses.map(e=>`<tr><td>${new Date(e.created_at).toLocaleDateString('pt-MZ')}</td><td>${esc(e.description)}${e.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}</td><td>${esc(e.category||'—')}</td><td>${esc(e.payment_method||'—')}</td><td>${money(e.amount)}</td></tr>`).join('')}
 function modal(title,body){$('modalHost').innerHTML=`<div class="modalback" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="pagehead"><h2>${title}</h2><button class="secondary" onclick="closeModal()">Fechar</button></div>${body}</div></div>`}
 function closeModal(){$('modalHost').innerHTML=''}
@@ -1446,46 +1633,107 @@ async function saveSupplier(){
  const r=await sb.from('suppliers').insert(payload).select('id').maybeSingle();if(r.error)return toast(errText(r.error));await logActivity('create','suppliers',r.data?.id||payload.id,'Registou o fornecedor '+payload.name);closeModal();toast('Fornecedor guardado.');await loadAll();
 }
 function openSale(){
- const hasP=!!enabledModules.products&&products.some(x=>x.active!==false),hasS=!!enabledModules.services&&services.some(x=>x.active);
+ const hasP=!!enabledModules.products&&products.some(x=>x.active!==false);
+ const hasS=!!enabledModules.services&&services.some(x=>x.active);
  if(!hasP&&!hasS)return toast('Cadastre primeiro um produto ou serviço.');
- if(hasP&&hasS){modal('Registar venda',`<div class="field"><label>Tipo de venda</label><select id="saleKind"><option value="service">Serviço</option><option value="product">Produto físico</option></select></div><div id="saleDynamic"></div><button onclick="saveSale()">Confirmar venda</button>`);$('saleKind').addEventListener('change',()=>renderSaleFields());renderSaleFields('service');return;}
- modal('Registar venda',`<div id="saleDynamic"></div><button onclick="saveSale()">Confirmar venda</button>`);renderSaleFields(hasS?'service':'product');
+ if(hasP&&hasS){
+  modal('Registar venda',`<div class="field"><label>Tipo de venda</label><select id="saleKind"><option value="product">Produtos físicos — carrinho</option><option value="service">Serviço — venda separada</option></select></div><div id="saleDynamic"></div>`);
+  $('saleKind').addEventListener('change',()=>renderSaleFields());
+  renderSaleFields('product');
+  return;
+ }
+ modal('Registar venda',`<div id="saleDynamic"></div>`);
+ renderSaleFields(hasP?'product':'service');
 }
+function productPosPhoto(p){return productPhotoUrls[p.id]||'';}
 function renderSaleFields(forced){
- const kind=forced||$('saleKind')?.value||'service';const list=kind==='service'?services.filter(x=>x.active):products.filter(x=>x.active!==false);
- if(!list.length){$('saleDynamic').innerHTML='<p class="muted">Não existem registos activos deste tipo.</p>';return;}
- const first=list[0],opts=list.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
- $('saleDynamic').innerHTML=`<div class="field"><label>${kind==='service'?'Serviço':'Produto'} *</label><select id="saleItem">${opts}</select></div><div class="grid2"><div class="field"><label>Quantidade *</label><input id="saleQty" type="number" min=".001" step=".001" value="1"></div><div class="field"><label>Preço unitário (MZN)</label><input id="salePrice" type="number" min="0" step=".01" value="${kind==='service'?first.price:(first.sale_price||0)}"></div></div><div class="field"><label>Cliente</label><select id="saleClient">${clientOptions()}</select></div><div class="field"><label>Forma de pagamento</label><select id="salePay"><option>Numerário</option><option>MPesa</option><option>e-Mola</option><option>M-Kesh</option><option>Transferência bancária</option><option>POS</option><option>Crédito</option></select></div>`;
- $('saleItem').addEventListener('change',()=>{const x=list.find(a=>a.id===$('saleItem').value);$('salePrice').value=kind==='service'?x.price:(x.sale_price||0)});
+ const kind=forced||$('saleKind')?.value||(enabledModules.products?'product':'service');
+ if(kind==='service'){
+  const list=services.filter(x=>x.active);
+  if(!list.length){$('saleDynamic').innerHTML='<p class="muted">Não existem serviços activos.</p>';return;}
+  const first=list[0],opts=list.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
+  $('saleDynamic').innerHTML=`<div class="field"><label>Serviço *</label><select id="saleItem">${opts}</select></div><div class="grid2"><div class="field"><label>Quantidade *</label><input id="saleQty" type="number" min=".001" step=".001" value="1"></div><div class="field"><label>Preço unitário (MZN)</label><input id="salePrice" type="number" min="0" step=".01" value="${first.price||0}"></div></div><div class="field"><label>Cliente</label><select id="saleClient">${clientOptions()}</select></div><div class="field"><label>Forma de pagamento</label><select id="salePay"><option>Numerário</option><option>MPesa</option><option>e-Mola</option><option>M-Kesh</option><option>Transferência bancária</option><option>POS</option><option>Crédito</option></select></div><button onclick="saveSale()">Confirmar venda de serviço</button>`;
+  $('saleItem').addEventListener('change',()=>{const x=list.find(a=>a.id===$('saleItem').value);$('salePrice').value=x?.price||0});
+  return;
+ }
+ window._progestPosCart=[];
+ const list=products.filter(x=>x.active!==false);
+ const cards=list.map(p=>`<button type="button" class="secondary" style="text-align:left;padding:8px;min-width:0" onclick="addProductToPos('${p.id}')"><img src="${esc(productPosPhoto(p))}" alt="" style="width:100%;height:88px;object-fit:contain;background:#f4f6f8;border-radius:8px" onerror="this.style.display='none'"><b style="display:block;margin-top:5px">${esc(p.name)}</b><span>${money(p.sale_price)} MZN</span><small style="display:block">Stock: ${esc(p.stock_quantity)} ${esc(p.unit||'')}</small></button>`).join('');
+ $('saleDynamic').innerHTML=`<div class="field"><label>Pesquisar produto</label><input id="posSearch" placeholder="Nome, código ou código de barras" oninput="filterPosProducts()"></div><div id="posProductGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;max-height:260px;overflow:auto">${cards||'<p class="muted">Não existem produtos activos.</p>'}</div><h3 style="margin:16px 0 8px">Carrinho</h3><div id="posCartRows" class="tablewrap"><p class="muted">Ainda não adicionou produtos.</p></div><div class="grid2"><div class="field"><label>Cliente</label><select id="saleClient">${clientOptions()}</select></div><div class="field"><label>Forma de pagamento</label><select id="salePay"><option>Numerário</option><option>MPesa</option><option>e-Mola</option><option>M-Kesh</option><option>Transferência bancária</option><option>POS</option><option>Crédito</option></select></div></div><div class="notice" id="posGrandTotal">Total: 0,00 MZN</div><button onclick="saveProductCart()">Confirmar compra e gerar recibo único</button>`;
+ renderPosCart();
+ loadPosProductPhotos(list);
+}
+function filterPosProducts(){
+ const q=(val('posSearch')||'').toLowerCase();
+ const rows=products.filter(p=>p.active!==false&&[p.name,p.sku,p.barcode].join(' ').toLowerCase().includes(q));
+ $('posProductGrid').innerHTML=rows.map(p=>`<button type="button" class="secondary" style="text-align:left;padding:8px;min-width:0" onclick="addProductToPos('${p.id}')"><img src="${esc(productPosPhoto(p))}" alt="" style="width:100%;height:88px;object-fit:contain;background:#f4f6f8;border-radius:8px" onerror="this.style.display='none'"><b style="display:block;margin-top:5px">${esc(p.name)}</b><span>${money(p.sale_price)} MZN</span><small style="display:block">Stock: ${esc(p.stock_quantity)} ${esc(p.unit||'')}</small></button>`).join('')||'<p class="muted">Nenhum produto encontrado.</p>';
+}
+function addProductToPos(id){
+ const p=products.find(x=>x.id===id);if(!p)return;
+ if(Number(p.stock_quantity)<=0)return toast('Produto sem stock disponível.');
+ const cart=window._progestPosCart||[],row=cart.find(x=>x.product_id===id);
+ if(row){if(row.quantity+1>Number(p.stock_quantity))return toast('Quantidade superior ao stock disponível.');row.quantity+=1;}
+ else cart.push({product_id:p.id,name:p.name,quantity:1,unit_price:Number(p.sale_price||0),stock:Number(p.stock_quantity||0),unit:p.unit||'unidade'});
+ window._progestPosCart=cart;renderPosCart();
+}
+function updatePosCartQty(id,value){
+ const row=(window._progestPosCart||[]).find(x=>x.product_id===id);if(!row)return;
+ const qty=Number(value),p=products.find(x=>x.id===id);
+ if(!Number.isFinite(qty)||qty<=0){toast('Informe uma quantidade superior a zero.');renderPosCart();return;}
+ if(p&&qty>Number(p.stock_quantity)){toast('Quantidade superior ao stock disponível.');renderPosCart();return;}
+ row.quantity=qty;renderPosCart();
+}
+function updatePosCartPrice(id,value){
+ const row=(window._progestPosCart||[]).find(x=>x.product_id===id);if(!row)return;
+ const price=Number(value);if(!Number.isFinite(price)||price<0){toast('Preço inválido.');renderPosCart();return;}
+ row.unit_price=price;renderPosCart();
+}
+function removePosCartItem(id){window._progestPosCart=(window._progestPosCart||[]).filter(x=>x.product_id!==id);renderPosCart();}
+function renderPosCart(){
+ const cart=window._progestPosCart||[],el=$('posCartRows');if(!el)return;
+ if(!cart.length){el.innerHTML='<p class="muted">Ainda não adicionou produtos.</p>';$('posGrandTotal').textContent='Total: '+money(0)+' MZN';return;}
+ el.innerHTML=`<table style="min-width:520px"><thead><tr><th>Produto</th><th>Preço unit.</th><th>Quantidade</th><th>Subtotal</th><th></th></tr></thead><tbody>${cart.map(x=>`<tr><td>${esc(x.name)}<br><small>Stock disponível: ${esc(x.stock)}</small></td><td><input aria-label="Preço unitário de ${esc(x.name)}" type="number" min="0" step=".01" value="${x.unit_price}" style="width:105px" onchange="updatePosCartPrice('${x.product_id}',this.value)"></td><td><input aria-label="Quantidade de ${esc(x.name)}" type="number" min=".001" step=".001" value="${x.quantity}" style="width:90px" onchange="updatePosCartQty('${x.product_id}',this.value)"></td><td>${money(x.quantity*x.unit_price)} MZN</td><td><button type="button" class="secondary" onclick="removePosCartItem('${x.product_id}')">Remover</button></td></tr>`).join('')}</tbody></table>`;
+ $('posGrandTotal').textContent='Total: '+money(cart.reduce((a,x)=>a+x.quantity*x.unit_price,0))+' MZN';
 }
 async function saveSale(){
- const kind=$('saleKind')?.value||(enabledModules.services&&!enabledModules.products?'service':'product');
- const list=kind==='service'?services:products;const item=list.find(x=>x.id===val('saleItem'));const qty=Number(val('saleQty')),price=Number(val('salePrice'));
- if(!item||qty<=0||price<0)return toast('Verifique o serviço/produto, quantidade e preço.');
- if(kind==='product'&&Number(item.stock_quantity)<qty)return toast('Stock insuficiente para esta venda.');
- const c=clients.find(x=>x.id===val('saleClient'));
- const localId=makeLocalId();
- const payload={id:localId,company_id:companyId,product_id:kind==='product'?item.id:null,service_id:kind==='service'?item.id:null,description:item.name,customer_id:c?.id||null,customer_name:c?.name||'Consumidor final',quantity:qty,amount:qty*price,payment_method:val('salePay'),created_by:session.user.id,status:'completed'};
- const record={local_id:localId,company_id:companyId,payload,status:'pendente',created_at:new Date().toISOString()};
- try{
-  await offlineSaveSale(record); // PRIMEIRO: persistir localmente.
- }catch(e){return toast('Não foi possível guardar a venda neste dispositivo: '+errText(e))}
- closeModal();
- window._progestLastSaleReceipt={...payload,created_at:new Date().toISOString()};
- // Mostrar a escolha de impressão imediatamente após guardar localmente,
- // sem depender da sincronização com a internet.
- modal('Venda concluída',`<div class="notice">A venda foi registada. Deseja imprimir o recibo?</div><div class="actions"><button onclick="printLastSaleReceipt()">Imprimir recibo</button><button class="secondary" onclick="closeModal()">Não imprimir</button></div>`);
+ const kind=$('saleKind')?.value||(enabledModules.products?'product':'service');
+ if(kind==='product')return saveProductCart();
+ const item=services.find(x=>x.id===val('saleItem')),qty=Number(val('saleQty')),price=Number(val('salePrice'));
+ if(!item||qty<=0||price<0)return toast('Verifique o serviço, quantidade e preço.');
+ const c=clients.find(x=>x.id===val('saleClient')),localId=makeLocalId(),createdAt=new Date().toISOString();
+ const payload={id:localId,company_id:companyId,product_id:null,service_id:item.id,description:item.name,customer_id:c?.id||null,customer_name:c?.name||'Consumidor final',quantity:qty,amount:qty*price,payment_method:val('salePay'),created_by:session.user.id,status:'completed',created_at:createdAt};
+ const record={local_id:localId,company_id:companyId,payload,status:'pendente',created_at:createdAt};
+ try{await offlineSaveSale(record)}catch(e){return toast('Não foi possível guardar a venda neste dispositivo: '+errText(e))}
+ closeModal();window._progestLastSaleReceipt={...payload,created_at:createdAt,items:[{description:item.name,quantity:qty,unit_price:price,amount:qty*price}]};
+ modal('Venda concluída',`<div class="notice">A venda de serviço foi registada. Deseja imprimir o recibo?</div><div class="actions"><button onclick="printLastSaleReceipt()">Imprimir recibo</button><button class="secondary" onclick="closeModal()">Não imprimir</button></div>`);
  toast(navigator.onLine?'Venda guardada. A sincronização será efectuada.':'Venda guardada localmente como pendente.');
+ try{await refreshOfflinePendingSales();if(navigator.onLine){await sincronizarRegistosPendentes();await sincronizarVendasPendentes()}}catch(syncError){console.warn('A venda ficou guardada, mas a sincronização será repetida:',syncError)}
+}
+async function saveProductCart(){
+ const cart=window._progestPosCart||[];if(!cart.length)return toast('Adicione pelo menos um produto ao carrinho.');
+ for(const x of cart){const p=products.find(y=>y.id===x.product_id);if(!p||x.quantity<=0||x.quantity>Number(p.stock_quantity))return toast('Stock insuficiente ou produto indisponível: '+x.name);}
+ const customer=clients.find(x=>x.id===val('saleClient')),groupId=makeLocalId(),receiptNumber='REC-'+new Date().toISOString().replace(/[-:T.Z]/g,'').slice(0,14)+'-'+groupId.slice(0,6).toUpperCase(),createdAt=new Date().toISOString(),payment=val('salePay'),records=[];
  try{
-  await refreshOfflinePendingSales();
-  if(navigator.onLine){await sincronizarRegistosPendentes();await sincronizarVendasPendentes();}
- }catch(syncError){console.warn('A venda ficou guardada, mas a sincronização será repetida:',syncError);}
+  for(const x of cart){
+   const id=makeLocalId(),amount=Number((x.quantity*x.unit_price).toFixed(2));
+   const payload={id,company_id:companyId,sale_group_id:groupId,receipt_number:receiptNumber,product_id:x.product_id,service_id:null,description:x.name,customer_id:customer?.id||null,customer_name:customer?.name||'Consumidor final',quantity:x.quantity,amount,payment_method:payment,created_by:session.user.id,status:'completed',created_at:createdAt};
+   records.push({local_id:id,company_id:companyId,payload,status:'pendente',created_at:createdAt});
+  }
+  for(const record of records)await offlineSaveSale(record);
+ }catch(e){return toast('Não foi possível guardar todos os artigos localmente: '+errText(e))}
+ const items=cart.map(x=>({description:x.name,quantity:x.quantity,unit_price:x.unit_price,amount:Number((x.quantity*x.unit_price).toFixed(2))})),total=items.reduce((a,x)=>a+x.amount,0);
+ closeModal();window._progestLastSaleReceipt={id:groupId,sale_group_id:groupId,receipt_number:receiptNumber,company_id:companyId,customer_name:customer?.name||'Consumidor final',payment_method:payment,created_at:createdAt,items,amount:total,quantity:items.reduce((a,x)=>a+x.quantity,0)};
+ modal('Compra registada',`<div class="notice">Compra registada com ${items.length} artigo(s). Recibo: <b>${esc(receiptNumber)}</b><br>Total: <b>${money(total)} MZN</b></div><div class="actions"><button onclick="printLastSaleReceipt()">Imprimir recibo único</button><button class="secondary" onclick="closeModal()">Não imprimir</button></div>`);
+ window._progestPosCart=[];
+ toast(navigator.onLine?'Compra guardada. A sincronização será efectuada.':'Compra guardada localmente como pendente.');
+ try{await refreshOfflinePendingSales();if(navigator.onLine){await sincronizarRegistosPendentes();await sincronizarVendasPendentes()}}catch(syncError){console.warn('A compra ficou guardada, mas a sincronização será repetida:',syncError)}
 }
 function printLastSaleReceipt(){
  const s=window._progestLastSaleReceipt;if(!s)return toast('Não foi possível localizar os dados desta venda.');
+ const items=s.items?.length?s.items:[{description:s.description||'Venda',quantity:Number(s.quantity||1),unit_price:Number(s.quantity)>0?Number(s.amount)/Number(s.quantity):Number(s.amount),amount:Number(s.amount||0)}];
  const w=window.open('','_blank','width=850,height=650');if(!w)return toast('Permita janelas de impressão para imprimir o recibo.');
- const unit=Number(s.quantity)>0?Number(s.amount)/Number(s.quantity):Number(s.amount);
- w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Recibo de venda</title><style>body{font:14px Arial;padding:28px;color:#222}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #ccc;padding:8px;text-align:left}.total{text-align:right;margin-top:20px;font-size:18px;font-weight:bold}</style></head><body><h1>${esc(companyName)}</h1><h2>Recibo de venda</h2><p>Data: ${new Date(s.created_at||Date.now()).toLocaleString('pt-MZ')}<br>Cliente: ${esc(s.customer_name||'Consumidor final')}<br>Pagamento: ${esc(s.payment_method||'—')}</p><table><thead><tr><th>Descrição</th><th>Quantidade</th><th>Preço unitário</th><th>Total</th></tr></thead><tbody><tr><td>${esc(s.description||'Venda')}</td><td>${esc(s.quantity)}</td><td>${money(unit)}</td><td>${money(s.amount)}</td></tr></tbody></table><div class="total">Total: ${money(s.amount)}</div><p>Obrigado pela preferência.</p></body></html>`);
+ const rows=items.map(x=>`<tr><td>${esc(x.description)}</td><td>${esc(x.quantity)}</td><td>${money(x.unit_price)}</td><td>${money(x.amount)}</td></tr>`).join('');
+ w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Recibo de venda</title><style>body{font:14px Arial;padding:28px;color:#222}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #ccc;padding:8px;text-align:left}.total{text-align:right;margin-top:20px;font-size:18px;font-weight:bold}</style></head><body><h1>${esc(companyName)}</h1><h2>Recibo de venda</h2><p>${s.receipt_number?'Recibo: '+esc(s.receipt_number)+'<br>':''}Data: ${new Date(s.created_at||Date.now()).toLocaleString('pt-MZ')}<br>Cliente: ${esc(s.customer_name||'Consumidor final')}<br>Pagamento: ${esc(s.payment_method||'—')}</p><table><thead><tr><th>Descrição</th><th>Quantidade</th><th>Preço unitário</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><div class="total">Total: ${money(s.amount)}</div><p>Obrigado pela preferência.</p></body></html>`);
  w.document.close();w.focus();setTimeout(()=>w.print(),300);
 }
 function openExpense(){modal('Nova despesa',`<div class="field"><label>Descrição *</label><input id="edesc"></div><div class="grid2"><div class="field"><label>Categoria</label><input id="ecat" placeholder="Transporte, renda, energia..."></div><div class="field"><label>Valor (MZN) *</label><input id="eamount" type="number" min=".01" step=".01"></div><div class="field"><label>Forma de pagamento</label><select id="epay"><option>Numerário</option><option>MPesa</option><option>e-Mola</option><option>M-Kesh</option><option>Transferência bancária</option><option>POS</option></select></div></div><button onclick="saveExpense()">Guardar despesa</button>`)}
@@ -1545,6 +1793,159 @@ async function printPurchaseReceipt(id){
 }
 window.addEventListener('load',()=>{const u=localStorage.getItem('progest_url'),k=localStorage.getItem('progest_key');if(u&&k){$('sburl').value=u;$('sbkey').value=k;initSupabase()}});
 updateNetworkStatus();
+
+
+function setHRNavVisibility(){
+ const b=$('navHR');if(!b)return;
+ const allowed=['owner','admin'].includes(currentCompanyRole)||isSuperAdmin||currentCompanyRole==='employee';
+ b.classList.toggle('hidden',!allowed);
+}
+function showHRTab(name,button){
+ document.querySelectorAll('.hr-section').forEach(x=>x.classList.remove('active'));
+ $('hrtab-'+name)?.classList.add('active');
+ document.querySelectorAll('#hrTabs button').forEach(x=>x.classList.remove('active'));
+ if(button)button.classList.add('active');
+}
+function hrIsAdmin(){return ['owner','admin'].includes(currentCompanyRole)||isSuperAdmin}
+function hrEsc(v){return escapeHtml(v??'')}
+function hrDate(v){return v?new Date(v+'T00:00:00').toLocaleDateString('pt-MZ'):'—'}
+function hrOptions(rows,placeholder='Seleccione'){
+ return `<option value="">${placeholder}</option>`+rows.map(x=>`<option value="${x.id}">${hrEsc(x.name||x.full_name||'')}</option>`).join('');
+}
+async function hrLoadTable(table,select='*',order='created_at'){
+ const r=await sb.from(table).select(select).eq('company_id',companyId).order(order,{ascending:false});
+ if(r.error)throw r.error;return r.data||[];
+}
+async function loadHR(){
+ if(!sb||!companyId)return;
+ const admin=hrIsAdmin();hrCanManage=admin;
+ $('hrNotice').textContent=admin?'Modo de gestão: pode administrar os registos de RH desta empresa.':'Área pessoal: apenas os dados permitidos para a sua conta são apresentados.';
+ ['hrAddEmployeeBtn','hrAddDepartmentBtn','hrAddPositionBtn','hrAddContractBtn','hrAddAttendanceBtn'].forEach(id=>$(id)?.classList.toggle('hidden',!admin));
+ $('hrAddLeaveBtn')?.classList.remove('hidden');
+ try{
+  const jobs=[
+   sb.from('hr_employees').select('*').eq('company_id',companyId).order('full_name'),
+   admin?hrLoadTable('hr_departments','*','name'):Promise.resolve([]),
+   admin?hrLoadTable('hr_positions','*','name'):Promise.resolve([]),
+   admin?hrLoadTable('hr_employment_contracts','*','start_date'):Promise.resolve([]),
+   sb.from('hr_attendance').select('*').eq('company_id',companyId).order('work_date',{ascending:false}).limit(100),
+   sb.from('hr_leave_requests').select('*').eq('company_id',companyId).order('created_at',{ascending:false}).limit(100)
+  ];
+  const results=await Promise.all(jobs);
+  if(results[0].error)throw results[0].error;
+  if(results[4].error)throw results[4].error;
+  if(results[5].error)throw results[5].error;
+  hrEmployees=results[0].data||[];hrDepartments=results[1];hrPositions=results[2];hrContracts=results[3];hrAttendance=results[4].data||[];hrLeaveRequests=results[5].data||[];
+  // A non-admin employee sees only the employee row returned by the self-select RLS policy.
+  $('hrKEmployees').textContent=admin?hrEmployees.length:1;
+  $('hrKActive').textContent=hrEmployees.filter(x=>x.employment_status==='active').length;
+  $('hrKContracts').textContent=admin?hrContracts.length:'—';
+  $('hrKPending').textContent=hrLeaveRequests.filter(x=>x.request_status==='pending').length;
+  $('hrOverviewDetail').textContent=admin?'Gestão administrativa activa. Os registos são filtrados por empresa e pelas políticas RLS.':'O seu perfil pessoal está associado ao registo de funcionário disponibilizado pelo sistema.';
+  $('hrEmployeesBody').innerHTML=hrEmployees.map(e=>`<tr><td>${hrEsc(e.employee_number)}</td><td>${hrEsc(e.full_name)}</td><td>${hrEsc(e.phone||'—')}</td><td>${hrEsc(hrDepartments.find(d=>d.id===e.department_id)?.name||'—')}</td><td>${hrEsc(hrPositions.find(p=>p.id===e.position_id)?.name||'—')}</td><td>${hrDate(e.hire_date)}</td><td>${hrEsc(e.employment_status)}</td><td>${admin?`<button class="secondary" onclick="editHREmployee('${e.id}')">Editar</button>`:'Perfil'}</td></tr>`).join('')||'<tr><td colspan="8">Nenhum registo visível.</td></tr>';
+  $('hrDepartmentsBody').innerHTML=hrDepartments.map(d=>`<tr><td>${hrEsc(d.name)}</td><td>${hrEsc(d.description||'—')}</td><td>${d.active?'Activo':'Inactivo'}</td></tr>`).join('')||'<tr><td colspan="3">Sem departamentos registados.</td></tr>';
+  $('hrPositionsBody').innerHTML=hrPositions.map(p=>`<tr><td>${hrEsc(p.name)}</td><td>${hrEsc(hrDepartments.find(d=>d.id===p.department_id)?.name||'—')}</td><td>${hrEsc(p.description||'—')}</td><td>${p.active?'Activo':'Inactivo'}</td></tr>`).join('')||'<tr><td colspan="4">Sem cargos registados.</td></tr>';
+  $('hrContractsBody').innerHTML=hrContracts.map(c=>`<tr><td>${hrEsc(hrEmployees.find(e=>e.id===c.employee_id)?.full_name||'—')}</td><td>${hrEsc(c.contract_type)}</td><td>${hrEsc(c.remuneration_type)}</td><td>${money(c.base_amount)} ${hrEsc(c.currency_code||'MZN')}</td><td>${hrDate(c.start_date)}</td><td>${hrDate(c.end_date)}</td><td>${hrEsc(c.contract_status)}</td></tr>`).join('')||'<tr><td colspan="7">Sem contratos registados.</td></tr>';
+  $('hrAttendanceBody').innerHTML=hrAttendance.map(a=>`<tr><td>${hrDate(a.work_date)}</td><td>${hrEsc(hrEmployees.find(e=>e.id===a.employee_id)?.full_name||'—')}</td><td>${hrEsc(a.check_in||'—')}</td><td>${hrEsc(a.check_out||'—')}</td><td>${hrEsc(a.attendance_status||'—')}</td><td>${hrEsc(a.notes||'')}</td></tr>`).join('')||'<tr><td colspan="6">Sem presenças visíveis.</td></tr>';
+  $('hrLeaveBody').innerHTML=hrLeaveRequests.map(l=>`<tr><td>${hrEsc(hrEmployees.find(e=>e.id===l.employee_id)?.full_name||'Meu pedido')}</td><td>${hrEsc(l.leave_type)}</td><td>${hrDate(l.start_date)}</td><td>${hrDate(l.end_date)}</td><td>${hrEsc(l.requested_days)}</td><td>${hrEsc(l.request_status)}</td><td>${admin&&l.request_status==='pending'?`<button onclick="reviewHRLeave('${l.id}','approved')">Aprovar</button> <button class="danger" onclick="reviewHRLeave('${l.id}','rejected')">Rejeitar</button>`:'—'}</td></tr>`).join('')||'<tr><td colspan="7">Sem pedidos visíveis.</td></tr>';
+  $('hreDepartment').innerHTML=hrOptions(hrDepartments,'Sem departamento');$('hrePosition').innerHTML=hrOptions(hrPositions,'Sem cargo');
+ }catch(e){
+  $('hrNotice').textContent='Não foi possível carregar todos os dados de RH: '+errText(e);
+  console.error('RH load:',e);
+ }
+}
+function openHREmployeeForm(){
+ if(!hrIsAdmin())return toast('Acesso reservado à administração.');
+ hrEditingEmployeeId=null;$('hrEmployeeFormTitle').textContent='Novo funcionário';
+ ['hreNumber','hreName','hreEmail','hrePhone','hreNuit','hreAddress'].forEach(id=>$(id).value='');
+ $('hreHireDate').value=new Date().toISOString().slice(0,10);$('hreStatus').value='active';
+ $('hrEmployeeFormWrap').classList.remove('hidden');
+}
+function closeHREmployeeForm(){$('hrEmployeeFormWrap').classList.add('hidden');$('hrEmployeeMsg').textContent=''}
+function editHREmployee(id){
+ if(!hrIsAdmin())return;
+ const e=hrEmployees.find(x=>x.id===id);if(!e)return;
+ hrEditingEmployeeId=id;$('hrEmployeeFormTitle').textContent='Editar funcionário';
+ $('hreNumber').value=e.employee_number||'';$('hreName').value=e.full_name||'';$('hreEmail').value=e.email||'';$('hrePhone').value=e.phone||'';$('hreNuit').value=e.nuit||'';$('hreGender').value=e.gender||'not_specified';$('hreHireDate').value=e.hire_date||'';$('hreStatus').value=e.employment_status||'active';$('hreDepartment').value=e.department_id||'';$('hrePosition').value=e.position_id||'';$('hreAddress').value=e.address||'';
+ $('hrEmployeeFormWrap').classList.remove('hidden');
+}
+async function saveHREmployee(){
+ if(!hrIsAdmin())return toast('Acesso reservado à administração.');
+ const msg=$('hrEmployeeMsg'),number=val('hreNumber'),name=val('hreName'),hire=val('hreHireDate');
+ if(!number||!name||!hire){msg.textContent='Preencha número, nome completo e data de admissão.';return}
+ const payload={company_id:companyId,employee_number:number,full_name:name,email:val('hreEmail')||null,phone:val('hrePhone')||null,nuit:val('hreNuit')||null,gender:val('hreGender'),hire_date:hire,employment_status:val('hreStatus'),department_id:val('hreDepartment')||null,position_id:val('hrePosition')||null,address:val('hreAddress')||null,updated_at:new Date().toISOString()};
+ let r=hrEditingEmployeeId?await sb.from('hr_employees').update(payload).eq('id',hrEditingEmployeeId).eq('company_id',companyId):await sb.from('hr_employees').insert({...payload,created_by:session.user.id});
+ if(r.error){msg.textContent='Erro ao guardar: '+errText(r.error);return}
+ toast('Funcionário guardado.');closeHREmployeeForm();await loadHR();
+}
+async function createHRDepartment(){
+ if(!hrIsAdmin())return toast('Acesso reservado à administração.');
+ const name=prompt('Nome do departamento:');if(!name?.trim())return;
+ const description=prompt('Descrição (opcional):')||null;
+ const r=await sb.from('hr_departments').insert({company_id:companyId,name:name.trim(),description,active:true});
+ if(r.error)return toast('Não foi possível criar departamento: '+errText(r.error));
+ toast('Departamento criado.');await loadHR();
+}
+async function createHRPosition(){
+ if(!hrIsAdmin())return toast('Acesso reservado à administração.');
+ if(!hrDepartments.length)return toast('Crie primeiro um departamento.');
+ const name=prompt('Nome do cargo:');if(!name?.trim())return;
+ const departmentId=prompt('Indique o ID do departamento (pode copiar da tabela de departamentos):');
+ if(!departmentId)return;
+ const description=prompt('Descrição (opcional):')||null;
+ const r=await sb.from('hr_positions').insert({company_id:companyId,department_id:departmentId,name:name.trim(),description,active:true});
+ if(r.error)return toast('Não foi possível criar cargo: '+errText(r.error));
+ toast('Cargo criado.');await loadHR();
+}
+async function createHRContract(){
+ if(!hrIsAdmin())return toast('Acesso reservado à administração.');
+ if(!hrEmployees.length)return toast('Cadastre primeiro um funcionário.');
+ const employeeId=prompt('ID do funcionário:\n'+hrEmployees.map(e=>e.full_name+' — '+e.id).join('\n'));
+ if(!employeeId)return;
+ const type=prompt('Tipo de contrato (ex.: sem termo, a prazo):');if(!type)return;
+ const amount=Number(prompt('Valor base mensal (MZN):','0'));if(!Number.isFinite(amount)||amount<0)return toast('Valor inválido.');
+ const start=prompt('Data de início (AAAA-MM-DD):',new Date().toISOString().slice(0,10));if(!start)return;
+ const remuneration=prompt('Tipo de remuneração (monthly/hourly/daily):','monthly')||'monthly';
+ const r=await sb.from('hr_employment_contracts').insert({company_id:companyId,employee_id:employeeId,contract_type:type,remuneration_type:remuneration,base_amount:amount,currency_code:'MZN',start_date:start,contract_status:'active',created_by:session.user.id});
+ if(r.error)return toast('Não foi possível criar contrato: '+errText(r.error));
+ toast('Contrato registado.');await loadHR();
+}
+async function createHRAttendance(){
+ if(!hrIsAdmin())return toast('Acesso reservado à administração.');
+ if(!hrEmployees.length)return toast('Sem funcionários disponíveis.');
+ const employeeId=prompt('ID do funcionário:\n'+hrEmployees.map(e=>e.full_name+' — '+e.id).join('\n'));if(!employeeId)return;
+ const date=prompt('Data (AAAA-MM-DD):',new Date().toISOString().slice(0,10));if(!date)return;
+ const checkIn=prompt('Hora de entrada (HH:MM):','08:00')||null;
+ const checkOut=prompt('Hora de saída (HH:MM), opcional:','')||null;
+ const status=prompt('Estado (present/absent/late/leave):','present')||'present';
+ const r=await sb.from('hr_attendance').insert({company_id:companyId,employee_id:employeeId,work_date:date,check_in:checkIn,check_out:checkOut,attendance_status:status,recorded_by:session.user.id});
+ if(r.error)return toast('Não foi possível registar presença: '+errText(r.error));
+ toast('Presença registada.');await loadHR();
+}
+async function createHRLeave(){
+ if(!sb||!session?.user?.id)return;
+ let employee;
+ if(hrIsAdmin){
+  const chosen=prompt('ID do funcionário:\n'+hrEmployees.map(e=>e.full_name+' — '+e.id).join('\n'));
+  employee=hrEmployees.find(e=>e.id===chosen);
+ }else employee=hrEmployees.find(e=>e.user_id===session.user.id);
+ if(!employee)return toast('Não foi possível identificar o seu cadastro de funcionário.');
+ const type=prompt('Tipo de pedido (annual, sick, personal, maternity, paternity, other):','annual');if(!type)return;
+ const start=prompt('Data de início (AAAA-MM-DD):');if(!start)return;
+ const end=prompt('Data de fim (AAAA-MM-DD):');if(!end)return;
+ const days=Number(prompt('Número de dias solicitados:','1'));if(!Number.isFinite(days)||days<=0)return toast('Número de dias inválido.');
+ const reason=prompt('Motivo (opcional):')||null;
+ const r=await sb.from('hr_leave_requests').insert({company_id:companyId,employee_id:employee.id,leave_type:type,start_date:start,end_date:end,requested_days:days,reason,request_status:'pending'});
+ if(r.error)return toast('Não foi possível submeter pedido: '+errText(r.error));
+ toast('Pedido submetido para apreciação.');await loadHR();
+}
+async function reviewHRLeave(id,status){
+ if(!hrIsAdmin())return toast('Acesso reservado à administração.');
+ if(!confirm(status==='approved'?'Aprovar este pedido?':'Rejeitar este pedido?'))return;
+ const r=await sb.from('hr_leave_requests').update({request_status:status,reviewed_by:session.user.id,reviewed_at:new Date().toISOString()}).eq('id',id).eq('company_id',companyId);
+ if(r.error)return toast('Não foi possível actualizar o pedido: '+errText(r.error));
+ toast('Pedido actualizado.');await loadHR();
+}
 
 </script>
 </body>
