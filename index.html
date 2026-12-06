@@ -3,10 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#123d70">
+<meta name="theme-color" content="#16477D">
+<meta name="application-name" content="ProGest MZ">
+<meta name="description" content="ProGest MZ — plataforma integrada de gestão empresarial.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ProGest MZ">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23123d70'/%3E%3Ctext x='32' y='45' font-size='43' text-anchor='middle' font-family='Arial' font-weight='bold' fill='white'%3EP%3C/text%3E%3C/svg%3E">
 
-<title>ProGest MZ V30 — Recursos Humanos</title>
+<title>ProGest MZ V35 — Plataforma de Gestão</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--blue:#123d70;--blue2:#1d5b9e;--orange:#f39a27;--bg:#f3f6fa;--ink:#1d2939;--muted:#667085;--line:#e4e9f0;--white:#fff;--green:#16845b;--red:#c0392b}
@@ -22,7 +30,7 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
 .notice{padding:12px;border-radius:9px;background:#fff5e8;color:#80500e;font-size:13px;line-height:1.5;margin:12px 0}
 .error{color:var(--red);font-size:13px;margin-top:10px}.success{color:var(--green);font-size:13px;margin-top:10px}
 #app{display:block;min-height:100vh}.topbar{height:64px;background:var(--blue);color:white;display:flex;align-items:center;justify-content:space-between;padding:0 20px;position:sticky;top:0;z-index:5}
-.topbar .brand{color:white;font-size:20px;margin:0}.topidentity{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0}.identitytext{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:right}.identitytext span{display:block;max-width:270px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.identityname{font-size:13px;font-weight:800;color:#fff}.identitycompany{font-size:11px;color:#d9e7f7}.identityrole{font-size:10px;color:#ffcf8b}.topbar .brand span{color:#ffb64f}.network-status{display:inline-block;padding:6px 9px;border-radius:18px;background:#16845b;color:#fff;font-size:11px;font-weight:800;letter-spacing:.3px}.network-status.offline{background:#f39a27;color:#382300}
+.topbar .brand{color:white;font-size:20px;margin:0}.topidentity{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0}.identitytext{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:right}.identitytext span{display:block;max-width:270px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.identityname{font-size:13px;font-weight:800;color:#fff}.identitycompany{font-size:11px;color:#d9e7f7}.identityrole{font-size:10px;color:#ffcf8b}.topbar .brand span{color:#ffb64f}.network-status{display:inline-block;padding:6px 9px;border-radius:18px;background:#16845b;color:#fff;font-size:11px;font-weight:800;letter-spacing:.3px}.network-status.offline{background:#f39a27;color:#382300}.install-btn{background:#f39a27;color:#382300;padding:8px 10px;font-size:12px}.pwa-hint{font-size:11px;color:#d9e7f7}
 .layout{display:flex;min-height:calc(100vh - 64px)}aside{width:235px;background:#fff;border-right:1px solid var(--line);padding:17px 12px;flex-shrink:0}
 .navbtn{width:100%;display:block;text-align:left;margin:3px 0;background:transparent;color:#344054;padding:11px 12px;font-weight:600}
 .navbtn.active,.navbtn:hover{background:#edf3fa;color:var(--blue)}main{padding:25px;width:100%;max-width:1500px;margin:auto}
@@ -86,7 +94,7 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
 </section>
 
 <div id="app" class="hidden">
- <header class="topbar"><div class="brand">ProGest <span>MZ</span></div><div class="topidentity"><span id="offlineStatus" class="network-status">ONLINE</span><div class="identitytext"><span id="userLabel" class="identityname">Utilizador</span><span id="companyLabel" class="identitycompany">Empresa</span><span id="userRoleLabel" class="identityrole"></span></div><button class="secondary" onclick="signOut()">Sair</button></div></header>
+ <header class="topbar"><div class="brand">ProGest <span>MZ</span></div><div class="topidentity"><span id="offlineStatus" class="network-status">ONLINE</span><div class="identitytext"><span id="userLabel" class="identityname">Utilizador</span><span id="companyLabel" class="identitycompany">Empresa</span><span id="userRoleLabel" class="identityrole"></span></div><button id="installPwaBtn" class="install-btn hidden" onclick="installProGestPWA()">Instalar app</button><button class="secondary" onclick="signOut()">Sair</button></div></header>
  <div class="layout">
   <aside id="nav">
    <button class="navbtn active" data-page="dashboard">▦ Painel principal</button>
@@ -230,6 +238,7 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
       <div class="field"><label for="newUserFullName">Nome completo *</label><input id="newUserFullName" autocomplete="name" maxlength="120" placeholder="Nome do funcionário"></div>
       <div class="field"><label for="newUsername">Nome de utilizador *</label><input id="newUsername" autocomplete="username" maxlength="40" placeholder="ex.: joao.silva"></div>
       <div class="field"><label for="newUserEmail">E-mail *</label><input id="newUserEmail" type="email" autocomplete="email" placeholder="funcionario@empresa.com"></div>
+      <div class="field"><label for="newUserPhone">Número de telefone *</label><input id="newUserPhone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+258 8XXXXXXXX" maxlength="25"></div>
       <div class="field hidden" id="newUserCompanyWrap"><label for="newUserCompany">Empresa de destino *</label><select id="newUserCompany"><option value="">A carregar empresas...</option></select></div>
       <div class="field hidden" id="newUserRoleWrap"><label for="newUserRole">Papel na empresa</label><select id="newUserRole"><option value="employee">Funcionário</option><option value="admin">Administrador</option></select></div>
      </div>
@@ -284,9 +293,10 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
      <div id="hrEmployeeFormWrap" class="hidden panel">
       <h3 id="hrEmployeeFormTitle">Novo funcionário</h3>
       <div class="hr-form">
-       <div class="field"><label>Número *</label><input id="hreNumber" placeholder="Ex.: 003"></div>
+       <div class="field"><label>Número do funcionário</label><input id="hreNumber" placeholder="Gerado automaticamente" readonly><small class="muted">Atribuído pelo sistema ao guardar.</small></div>
        <div class="field"><label>Nome completo *</label><input id="hreName"></div>
        <div class="field"><label>Email</label><input id="hreEmail" type="email"></div>
+       <div class="field"><label>Conta de acesso do funcionário</label><select id="hreUserId"><option value="">A carregar utilizadores...</option></select><small class="muted">Seleccione o utilizador já registado nesta empresa. O sistema guarda o user_id automaticamente.</small></div>
        <div class="field"><label>Telefone</label><input id="hrePhone"></div>
        <div class="field"><label>NUIT</label><input id="hreNuit"></div>
        <div class="field"><label>Sexo</label><select id="hreGender"><option value="not_specified">Não especificado</option><option value="female">Feminino</option><option value="male">Masculino</option><option value="other">Outro</option></select></div>
@@ -757,12 +767,12 @@ function withTimeout(promise,ms,label){
  return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+' demorou demasiado. Verifique a internet e tente novamente.')),ms)})]).finally(()=>clearTimeout(timer));
 }
 function openSignUp(){
- modal('Criar conta',`<div class="notice">A criação da conta não concede acesso automático a nenhuma empresa. O proprietário ou administrador deverá associar a conta à empresa e definir as permissões.</div><div class="field"><label>Nome completo</label><input id="newFullName"></div><div class="field"><label>E-mail</label><input id="newEmail" type="email"></div><div class="field"><label>Palavra-passe (mínimo 8 caracteres)</label><input id="newPassword" type="password" minlength="8"></div><button onclick="signUpAccount()">Criar conta</button><div id="signupmsg" class="error"></div>`);
+ modal('Criar conta',`<div class="notice">A criação da conta não concede acesso automático a nenhuma empresa. O proprietário ou administrador deverá associar a conta à empresa e definir as permissões.</div><div class="field"><label>Nome completo</label><input id="newFullName"></div><div class="field"><label>E-mail</label><input id="newEmail" type="email"></div><div class="field"><label>Número de telefone *</label><input id="newPhone" type="tel" inputmode="tel" placeholder="+258 8XXXXXXXX" maxlength="25"></div><div class="field"><label>Palavra-passe (mínimo 8 caracteres)</label><input id="newPassword" type="password" minlength="8"></div><button onclick="signUpAccount()">Criar conta</button><div id="signupmsg" class="error"></div>`);
 }
 async function signUpAccount(){
- const email=val('newEmail'),password=$('newPassword').value,fullName=val('newFullName');
- if(!email||password.length<8)return toast('Informe um e-mail e uma palavra-passe com pelo menos 8 caracteres.');
- const r=await sb.auth.signUp({email,password,options:{data:{full_name:fullName}}});
+ const email=val('newEmail'),password=$('newPassword').value,fullName=val('newFullName'),phone=val('newPhone');
+ if(!email||!phone||password.length<8)return toast('Informe e-mail, telefone e palavra-passe com pelo menos 8 caracteres.');
+ const r=await sb.auth.signUp({email,password,options:{data:{full_name:fullName,phone}}});
  if(r.error)return $('signupmsg').textContent=errText(r.error);
  $('signupmsg').textContent='Conta submetida. Verifique o seu e-mail para confirmar o registo, se essa opção estiver activa no Supabase. Depois, o administrador deverá associar a conta à empresa.';
 }
@@ -1104,17 +1114,17 @@ async function createCompanyUserInvite(){
  const msg=$('createUserMessage'),btn=$('sendUserInviteBtn');
  if(!sb||!session?.access_token||!navigator.onLine){msg.textContent='É necessária uma sessão autenticada e ligação à internet.';return}
  if(!['owner','admin'].includes(currentCompanyRole)&&!isSuperAdmin){msg.textContent='Não tem autorização para cadastrar utilizadores.';return}
- const full_name=$('newUserFullName').value.trim(),username=$('newUsername').value.trim(),email=$('newUserEmail').value.trim().toLowerCase();
+ const full_name=$('newUserFullName').value.trim(),username=$('newUsername').value.trim(),email=$('newUserEmail').value.trim().toLowerCase(),phone=$('newUserPhone').value.trim();
  const targetCompany=isSuperAdmin?$('newUserCompany').value:companyId;
  const role=isSuperAdmin?$('newUserRole').value:'employee';
- if(!full_name||!username||!email||!targetCompany){msg.textContent='Preencha todos os campos obrigatórios.';return}
+ if(!full_name||!username||!email||!phone||!targetCompany){msg.textContent='Preencha todos os campos obrigatórios, incluindo o telefone.';return}
  btn.disabled=true;msg.textContent='A enviar convite...';
  try{
-  const {data,error}=await sb.functions.invoke('progest-create-user',{body:{full_name,username,email,company_id:targetCompany,role}});
+  const {data,error}=await sb.functions.invoke('progest-create-user',{body:{full_name,username,email,phone,company_id:targetCompany,role}});
   if(error)throw error;
   if(data?.error)throw new Error(data.error);
   msg.textContent=data?.message||'Convite enviado com sucesso.';
-  $('newUserFullName').value='';$('newUsername').value='';$('newUserEmail').value='';
+  $('newUserFullName').value='';$('newUsername').value='';$('newUserEmail').value='';$('newUserPhone').value='';
   await loadCompanyUsers();
  }catch(e){msg.textContent='Não foi possível enviar o convite: '+await detailedFunctionError(e);}
  finally{btn.disabled=false;}
@@ -1833,9 +1843,13 @@ async function loadHR(){
   ];
   const results=await Promise.all(jobs);
   if(results[0].error)throw results[0].error;
-  if(results[4].error)throw results[4].error;
-  if(results[5].error)throw results[5].error;
-  hrEmployees=results[0].data||[];hrDepartments=results[1];hrPositions=results[2];hrContracts=results[3];hrAttendance=results[4].data||[];hrLeaveRequests=results[5].data||[];
+  hrEmployees=results[0].data||[];
+  if(results[1] instanceof Array)hrDepartments=results[1];
+  if(results[2] instanceof Array)hrPositions=results[2];
+  if(results[3] instanceof Array)hrContracts=results[3];
+  if(results[4].error)console.warn('Presenças RH:',results[4].error);
+  if(results[5].error)console.warn('Férias RH:',results[5].error);
+  hrAttendance=results[4].data||[];hrLeaveRequests=results[5].data||[];
   // A non-admin employee sees only the employee row returned by the self-select RLS policy.
   $('hrKEmployees').textContent=admin?hrEmployees.length:1;
   $('hrKActive').textContent=hrEmployees.filter(x=>x.employment_status==='active').length;
@@ -1854,12 +1868,38 @@ async function loadHR(){
   console.error('RH load:',e);
  }
 }
-function openHREmployeeForm(){
+async function loadHREmployeeUserOptions(selectedUserId=''){
+ const sel=$('hreUserId');
+ sel.innerHTML='<option value="">Sem conta associada</option>';
+ try{
+  const memberships=await sb.from('company_users').select('user_id,role,active').eq('company_id',companyId).eq('active',true);
+  if(memberships.error)throw memberships.error;
+  const ids=[...new Set((memberships.data||[]).map(x=>x.user_id).filter(Boolean))];
+  if(!ids.length)return;
+  const pr=await sb.from('profiles').select('id,full_name,username,phone').in('id',ids);
+  if(pr.error)throw pr.error;
+  const profiles=pr.data||[];
+  ids.forEach(uid=>{
+   const p=profiles.find(x=>x.id===uid)||{};
+   const label=p.full_name||p.username||('Utilizador '+uid.slice(0,8));
+   const opt=document.createElement('option');
+   opt.value=uid;opt.textContent=label+(p.phone?' — '+p.phone:'')+' ('+uid.slice(0,8)+')';
+   sel.appendChild(opt);
+  });
+  if(selectedUserId)sel.value=selectedUserId;
+ }catch(e){
+  sel.innerHTML='<option value="">Não foi possível carregar utilizadores</option>';
+  console.error('Erro ao carregar contas para RH:',e);
+  toast('Não foi possível carregar as contas da empresa. Verifique as permissões de company_users e profiles.');
+ }
+}
+async function openHREmployeeForm(){
  if(!hrIsAdmin())return toast('Acesso reservado à administração.');
  hrEditingEmployeeId=null;$('hrEmployeeFormTitle').textContent='Novo funcionário';
  ['hreNumber','hreName','hreEmail','hrePhone','hreNuit','hreAddress'].forEach(id=>$(id).value='');
  $('hreHireDate').value=new Date().toISOString().slice(0,10);$('hreStatus').value='active';
  $('hrEmployeeFormWrap').classList.remove('hidden');
+ await loadHREmployeeUserOptions();
 }
 function closeHREmployeeForm(){$('hrEmployeeFormWrap').classList.add('hidden');$('hrEmployeeMsg').textContent=''}
 function editHREmployee(id){
@@ -1868,12 +1908,14 @@ function editHREmployee(id){
  hrEditingEmployeeId=id;$('hrEmployeeFormTitle').textContent='Editar funcionário';
  $('hreNumber').value=e.employee_number||'';$('hreName').value=e.full_name||'';$('hreEmail').value=e.email||'';$('hrePhone').value=e.phone||'';$('hreNuit').value=e.nuit||'';$('hreGender').value=e.gender||'not_specified';$('hreHireDate').value=e.hire_date||'';$('hreStatus').value=e.employment_status||'active';$('hreDepartment').value=e.department_id||'';$('hrePosition').value=e.position_id||'';$('hreAddress').value=e.address||'';
  $('hrEmployeeFormWrap').classList.remove('hidden');
+ loadHREmployeeUserOptions(e.user_id||'');
 }
 async function saveHREmployee(){
  if(!hrIsAdmin())return toast('Acesso reservado à administração.');
- const msg=$('hrEmployeeMsg'),number=val('hreNumber'),name=val('hreName'),hire=val('hreHireDate');
- if(!number||!name||!hire){msg.textContent='Preencha número, nome completo e data de admissão.';return}
- const payload={company_id:companyId,employee_number:number,full_name:name,email:val('hreEmail')||null,phone:val('hrePhone')||null,nuit:val('hreNuit')||null,gender:val('hreGender'),hire_date:hire,employment_status:val('hreStatus'),department_id:val('hreDepartment')||null,position_id:val('hrePosition')||null,address:val('hreAddress')||null,updated_at:new Date().toISOString()};
+ const msg=$('hrEmployeeMsg'),name=val('hreName'),hire=val('hreHireDate');
+ if(!name||!hire){msg.textContent='Preencha nome completo e data de admissão.';return}
+ const linkedUser=val('hreUserId').trim()||null;
+ const payload={company_id:companyId,...(linkedUser?{user_id:linkedUser}:{}),full_name:name,email:val('hreEmail')||null,phone:val('hrePhone')||null,nuit:val('hreNuit')||null,gender:val('hreGender'),hire_date:hire,employment_status:val('hreStatus'),department_id:val('hreDepartment')||null,position_id:val('hrePosition')||null,address:val('hreAddress')||null,updated_at:new Date().toISOString()};
  let r=hrEditingEmployeeId?await sb.from('hr_employees').update(payload).eq('id',hrEditingEmployeeId).eq('company_id',companyId):await sb.from('hr_employees').insert({...payload,created_by:session.user.id});
  if(r.error){msg.textContent='Erro ao guardar: '+errText(r.error);return}
  toast('Funcionário guardado.');closeHREmployeeForm();await loadHR();
@@ -1924,12 +1966,18 @@ async function createHRAttendance(){
 }
 async function createHRLeave(){
  if(!sb||!session?.user?.id)return;
- let employee;
- if(hrIsAdmin){
-  const chosen=prompt('ID do funcionário:\n'+hrEmployees.map(e=>e.full_name+' — '+e.id).join('\n'));
-  employee=hrEmployees.find(e=>e.id===chosen);
- }else employee=hrEmployees.find(e=>e.user_id===session.user.id);
- if(!employee)return toast('Não foi possível identificar o seu cadastro de funcionário.');
+ // Primeiro tenta sempre localizar o funcionário da conta autenticada.
+ // Isto permite ao administrador/superadministrador que também é funcionário
+ // submeter o seu próprio pedido sem lhe pedir um UUID.
+ let employee=hrEmployees.find(e=>String(e.user_id||'').toLowerCase()===String(session.user.id).toLowerCase());
+ // Se não existir associação própria, apenas a administração pode escolher outro funcionário.
+ if(!employee && hrIsAdmin()){
+  const choices=hrEmployees.map(e=>`${e.employee_number||'Sem número'} — ${e.full_name} [${e.id}]`).join('\n');
+  const chosen=prompt('Não existe funcionário associado a esta conta. Para submeter por outro funcionário, introduza o ID exacto:\n'+choices);
+  if(!chosen)return;
+  employee=hrEmployees.find(e=>e.id===chosen.trim());
+ }
+ if(!employee)return toast('A sua conta ainda não está associada a um cadastro de funcionário. Peça à administração para associar o seu utilizador no cadastro de funcionários.');
  const type=prompt('Tipo de pedido (annual, sick, personal, maternity, paternity, other):','annual');if(!type)return;
  const start=prompt('Data de início (AAAA-MM-DD):');if(!start)return;
  const end=prompt('Data de fim (AAAA-MM-DD):');if(!end)return;
@@ -1947,6 +1995,24 @@ async function reviewHRLeave(id,status){
  toast('Pedido actualizado.');await loadHR();
 }
 
+// PWA: instalação quando servido por HTTPS (GitHub Pages incluído).
+let proGestInstallPrompt=null;
+window.addEventListener('beforeinstallprompt',ev=>{
+ ev.preventDefault();proGestInstallPrompt=ev;
+ const b=document.getElementById('installPwaBtn');if(b)b.classList.remove('hidden');
+});
+window.addEventListener('appinstalled',()=>{
+ proGestInstallPrompt=null;const b=document.getElementById('installPwaBtn');if(b)b.classList.add('hidden');
+ toast('ProGest MZ instalado com sucesso.');
+});
+async function installProGestPWA(){
+ if(!proGestInstallPrompt){toast('Para instalar, abra o ProGest MZ através do endereço HTTPS do GitHub Pages e use o menu do navegador: Instalar aplicação.');return;}
+ proGestInstallPrompt.prompt();await proGestInstallPrompt.userChoice;proGestInstallPrompt=null;
+ const b=document.getElementById('installPwaBtn');if(b)b.classList.add('hidden');
+}
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('PWA: service worker não registado',e)));
+}
 </script>
 </body>
 </html>
