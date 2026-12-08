@@ -1,0 +1,25 @@
+PROGEST MZ V43.3 — TRANSFERÊNCIAS ENTRE FILIAIS E HISTÓRICO DE ACTIVIDADES
+
+CONTEÚDO
+- index.html: aplicação ProGest MZ V43.3
+- manifest.json: configuração PWA
+- sw.js: service worker com cache versionado V43.3 e actualização automática controlada
+- favicon.svg: favicon
+- icons/: ícones PWA 192, 512 e maskable
+- ProGest_MZ_V43_MIGRACAO_SUPABASE.sql: migração estrutural original V43.0
+
+PUBLICAÇÃO NO GITHUB PAGES
+1. Faça uma cópia de segurança dos ficheiros actuais do repositório.
+2. Extraia o ZIP.
+3. Entre na pasta progest_v43_3 e carregue TODOS os ficheiros e a pasta icons para a raiz do repositório (ou mantenha a mesma estrutura relativa).
+4. Confirme que index.html, manifest.json, sw.js, favicon.svg e icons/ ficam juntos na raiz publicada.
+5. Abra o endereço do sistema e actualize a aplicação. Se o telefone mantiver a versão antiga, feche e reabra a PWA ou limpe os dados de cache do site.
+
+SUPABASE
+As migrações V43.0, V43.1 e V43.2 já foram executadas e confirmadas nesta conversa. Não volte a executá-las sem necessidade. O SQL incluído é a migração estrutural V43.0 de referência.
+
+HISTÓRICO DE ACTIVIDADES
+O menu aparece como “Histórico de actividades” para Proprietário/Administrador e Super Administrador. O acesso aos registos continua dependente das políticas RLS da tabela activity_logs.
+
+TRANSFERÊNCIAS
+Teste primeiro com produtos e quantidades de teste. A interface chama as funções send_branch_transfer(uuid) e receive_branch_transfer(uuid). Não use em stock real até validar os saldos por filial e os movimentos resultantes.

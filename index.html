@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23123d70'/%3E%3Ctext x='32' y='45' font-size='43' text-anchor='middle' font-family='Arial' font-weight='bold' fill='white'%3EP%3C/text%3E%3C/svg%3E">
 
-<title>ProGest MZ V40 — Refresh RH e Folha Salarial</title>
+<title>ProGest MZ V43.3 — Transferências e Histórico</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--blue:#123d70;--blue2:#1d5b9e;--orange:#f39a27;--bg:#f3f6fa;--ink:#1d2939;--muted:#667085;--line:#e4e9f0;--white:#fff;--green:#16845b;--red:#c0392b}
@@ -120,6 +120,7 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
    <button class="navbtn" id="navQuotes" data-page="quotes">📄 Cotações</button>
    <button class="navbtn" data-page="reports">▥ Relatórios</button>
    <button class="navbtn hidden" id="navHR" data-page="hr">♙ Recursos Humanos</button>
+   <button class="navbtn" id="navBranches" data-page="branches">🏢 Filiais</button>
    <button class="navbtn" data-page="settings">⚙ Módulos da empresa</button>
    <button class="navbtn hidden" id="navUsers" data-page="users">♙ Utilizadores e permissões</button>
    <button class="navbtn hidden" id="navAudit" data-page="audit">▤ Histórico de actividades</button>
@@ -256,7 +257,8 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
    </section>
    <section id="page-users" class="page hidden">
     <div class="pagehead"><div><h1>Utilizadores e permissões</h1><div class="muted">Defina o que cada funcionário pode consultar ou gerir nesta empresa.</div></div><button onclick="loadCompanyUsers()">Actualizar lista</button></div>
-    <div class="notice">Convide funcionários por e-mail. O funcionário deverá abrir o convite e definir a sua própria palavra-passe. Administradores só podem convidar funcionários para a sua empresa; o Super Administrador pode escolher a empresa e o papel.</div>
+    <div class="notice">Convide funcionários por e-mail. O funcionário deverá abrir o convite e definir a sua própria palavra-passe. Administradores só podem convidar funcionários para a sua empresa; o Super Administrador pode escolher a empresa e o papel. Os perfis rápidos apenas seleccionam permissões existentes; é necessário carregar em “Guardar permissões” para confirmar no Supabase.</div>
+    <div class="panel"><div class="field"><label for="companyUsersSearch">Pesquisar utilizador</label><input id="companyUsersSearch" type="search" placeholder="Nome ou ID do utilizador" oninput="filterCompanyUsers()"></div><div class="small muted">Perfis rápidos disponíveis: Vendedor, Gestor de stock, Contabilista, Operações e Consulta. As permissões continuam configuráveis individualmente.</div></div>
     <div class="panel" id="createUserPanel">
      <h2>Cadastrar novo utilizador</h2>
      <div class="grid2">
@@ -274,10 +276,13 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
     <div id="usersList"></div>
    </section>
    <section id="page-audit" class="page hidden">
-    <div class="pagehead"><div><h1>Histórico de actividades</h1><div class="muted">Consulte quem realizou operações nesta empresa, quando e em qual módulo.</div></div><button onclick="loadActivityHistory()">Actualizar</button></div>
-    <div class="panel"><div class="grid3"><div class="field"><label>Data inicial</label><input type="date" id="auditFrom"></div><div class="field"><label>Data final</label><input type="date" id="auditTo"></div><div class="field"><label>Módulo</label><select id="auditModule"><option value="">Todos os módulos</option><option value="clients">Clientes</option><option value="suppliers">Fornecedores</option><option value="services">Serviços</option><option value="expenses">Despesas</option><option value="orders">Encomendas</option><option value="purchases">Compras</option><option value="stock">Stock</option><option value="quotations">Cotações</option><option value="sales">Vendas</option><option value="treasury">Tesouraria</option></select></div></div><div class="actions"><button onclick="loadActivityHistory()">Aplicar filtros</button><button class="secondary" onclick="clearAuditFilters()">Limpar filtros</button></div></div>
+    <div class="pagehead"><div><h1>Histórico de actividades</h1><div class="muted">Rastreabilidade das operações, utilizadores, empresas e módulos. O Super Administrador pode consultar todas as empresas, conforme as políticas RLS.</div></div><div class="actions"><button class="secondary" onclick="exportActivityHistoryCSV()">Exportar Excel/CSV</button><button onclick="loadActivityHistory()">Actualizar</button></div></div>
+    <div class="cards" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="card"><div class="muted">Registos encontrados</div><div class="num" id="auditCount">—</div></div><div class="card"><div class="muted">Empresas abrangidas</div><div class="num" id="auditCompanyCount">—</div></div><div class="card"><div class="muted">Última actividade</div><div class="num" id="auditLastActivity" style="font-size:15px">—</div></div></div>
+    <div class="panel"><div class="grid3"><div class="field hidden" id="auditCompanyWrap"><label>Empresa</label><select id="auditCompany"><option value="">Todas as empresas</option></select></div><div class="field"><label>Data inicial</label><input type="date" id="auditFrom"></div><div class="field"><label>Data final</label><input type="date" id="auditTo"></div><div class="field"><label>Módulo</label><select id="auditModule"><option value="">Todos os módulos</option><option value="clients">Clientes</option><option value="suppliers">Fornecedores</option><option value="services">Serviços</option><option value="expenses">Despesas</option><option value="orders">Encomendas</option><option value="purchases">Compras</option><option value="stock">Stock</option><option value="quotations">Cotações</option><option value="sales">Vendas</option><option value="treasury">Tesouraria</option><option value="users">Utilizadores</option><option value="companies">Empresas</option><option value="hr">Recursos Humanos</option></select></div><div class="field"><label>Operação</label><select id="auditAction"><option value="">Todas as operações</option><option value="create">Criar</option><option value="update">Actualizar</option><option value="delete">Eliminar</option><option value="receive">Receber</option><option value="stock_movement">Movimento de stock</option><option value="invite">Convite</option></select></div><div class="field"><label>Utilizador / e-mail</label><input id="auditActor" type="search" placeholder="Nome ou ID do utilizador"></div><div class="field"><label>Pesquisar descrição</label><input id="auditSearch" type="search" placeholder="Texto, registo ou referência"></div></div><div class="actions"><button onclick="loadActivityHistory()">Aplicar filtros</button><button class="secondary" onclick="clearAuditFilters()">Limpar filtros</button></div></div>
     <div id="auditMessage" class="small muted">Seleccione actualizar para consultar o histórico.</div>
-    <div class="panel tablewrap"><table><thead><tr><th>Data e hora</th><th>Utilizador</th><th>Operação</th><th>Módulo</th><th>Descrição</th></tr></thead><tbody id="activityHistoryBody"><tr><td colspan="5">Sem dados carregados.</td></tr></tbody></table></div>
+    <div class="panel tablewrap"><table><thead><tr><th>Data e hora</th><th>Empresa</th><th>Utilizador</th><th>Operação</th><th>Módulo</th><th>Descrição</th><th>Detalhes</th></tr></thead><tbody id="activityHistoryBody"><tr><td colspan="7">Sem dados carregados.</td></tr></tbody></table></div>
+    <div class="actions"><button class="secondary" id="auditOlderBtn" onclick="loadActivityHistory(true)" disabled>Carregar registos seguintes</button></div>
+    <div class="notice">A auditoria é apenas de consulta. Os registos não podem ser editados ou eliminados por esta interface. A visibilidade entre empresas continua dependente das políticas de segurança (RLS) do Supabase.</div>
    </section>
    <section id="page-superadmin" class="page hidden">
     <div class="pagehead"><div><h1>Administração global</h1><div class="muted">Gestão de empresas, estado e validade das licenças.</div></div><button onclick="loadGlobalCompanies()">Actualizar lista</button></div>
@@ -384,6 +389,19 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
      <div class="notice" style="margin-top:14px">Esta área apresenta os valores guardados no Supabase. Não altera nem processa folhas automaticamente sem uma função de processamento salarial validada. O simulador de IRPS chama calculate_hr_irps e não lança valores numa folha.</div>
     </div>
    </section>
+   <section id="page-branches" class="page hidden">
+    <div class="pagehead"><div><h1>Gestão de filiais</h1><div class="muted">Cadastre estabelecimentos e consulte o stock por filial. A separação operacional será activada após executar a migração V43 no Supabase.</div></div><div class="actions"><button class="secondary" onclick="loadBranches()">Actualizar</button><button onclick="openBranchForm()">+ Nova filial</button></div></div>
+    <div class="notice" id="branchNotice">A carregar filiais...</div>
+    <div class="panel"><h2>Filiais da empresa</h2><div class="tablewrap"><table><thead><tr><th>Nome</th><th>Endereço</th><th>Telefone</th><th>Stock associado</th><th>Acções</th></tr></thead><tbody id="branchesBody"><tr><td colspan="5">A carregar...</td></tr></tbody></table></div></div>
+    <div class="panel"><h2>Stock por filial</h2><div class="grid2"><div class="field"><label>Filial</label><select id="branchStockSelect" onchange="loadBranchStock()"><option value="">Seleccione uma filial</option></select></div><div class="field"><label>Pesquisar produto</label><input id="branchStockSearch" oninput="renderBranchStock()" placeholder="Nome do produto ou código"></div></div><div class="tablewrap"><table><thead><tr><th>Produto</th><th>Código</th><th>Quantidade nesta filial</th><th>Preço de venda</th></tr></thead><tbody id="branchStockBody"><tr><td colspan="4">Seleccione uma filial.</td></tr></tbody></table></div></div>
+    <div class="panel">
+     <div class="pagehead"><div><h2>Transferências entre filiais</h2><div class="muted">Envie produtos para outra filial e confirme a recepção no destino.</div></div><button onclick="openBranchTransferForm()">+ Nova transferência</button></div>
+     <div class="actions"><button class="secondary" onclick="loadBranchTransfers()">Actualizar transferências</button></div>
+     <div class="tablewrap"><table><thead><tr><th>Data</th><th>Origem</th><th>Destino</th><th>Estado</th><th>Observações</th><th>Acções</th></tr></thead><tbody id="branchTransfersBody"><tr><td colspan="6">Carregue as transferências.</td></tr></tbody></table></div>
+     <div id="branchTransferNotice" class="small muted" aria-live="polite"></div>
+    </div>
+    <div class="notice">Atenção: esta interface não altera automaticamente o stock global antigo. Execute a migração V43 fornecida com este pacote e faça a validação dos saldos antes de começar a registar transferências entre filiais.</div>
+   </section>
    <section id="page-settings" class="page hidden">
     <div class="pagehead"><div><h1>Configuração dos módulos</h1><div class="muted">Ajuste o tipo de actividade e os módulos visíveis nesta empresa.</div></div></div>
     <div class="panel"><div class="field"><label>Tipo de actividade</label><select id="companyTypeSelect"><option value="services">Prestação de serviços</option><option value="trade">Comércio / produtos</option><option value="mixed">Actividade mista</option></select></div><div class="notice">Esta alteração muda apenas a apresentação e os módulos; não apaga registos existentes.</div><h2>Módulos disponíveis</h2><div id="moduleChecks"></div><div class="actions"><button onclick="saveModuleSettings()">Guardar configuração</button><button class="secondary" onclick="resetModuleDefaults()">Repor recomendados</button></div></div>
@@ -397,11 +415,13 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
 let sb=null, session=null, companyId=null, companyName='', companyLogoPath='', companyLogoUrl='', companyType='mixed', enabledModules={}, services=[], products=[], clients=[], suppliers=[], sales=[], purchases=[], orders=[], expenses=[];
 let offlinePendingSales=[], syncingPendingSales=false, syncingPendingRecords=false;
 let stockMovements=[];
+let branches=[],branchStockRows=[];
 let currentCompanyRole='';
 let currentUserName='', currentUsername='';
 let hrEmployees=[],hrDepartments=[],hrPositions=[],hrContracts=[],hrAttendance=[],hrLeaveRequests=[],hrEditingEmployeeId=null,hrCanManage=false;
 let hrPayrollPeriods=[],hrPayrollItems=[],hrPayrollComponents=[],hrEmployeeCompensations=[],hrStatutoryRules=[],hrPayrollLines=[];
 let isSuperAdmin=false;
+let auditRowsCache=[],auditCompanyNames={},auditOffset=0,auditPageSize=200,auditHasMore=false;
 const USER_PERMISSIONS=[['stock_view','Consultar stock'],['stock_manage','Gerir stock/produtos'],['product_photo_manage','Carregar/alterar fotografias'],['product_price_manage','Alterar preços'],['sales_view','Consultar vendas'],['sales_manage','Gerir vendas'],['orders_view','Consultar encomendas'],['orders_manage','Gerir encomendas'],['clients_view','Consultar clientes'],['clients_manage','Gerir clientes'],['services_view','Consultar serviços'],['services_manage','Gerir serviços'],['expenses_view','Consultar despesas'],['expenses_manage','Gerir despesas'],['reports_view','Consultar relatórios'],['treasury_view','Consultar tesouraria'],['treasury_manage','Gerir tesouraria'],['customer_receipts_manage','Registar recebimentos de clientes']];
 const MODULES=[['services','Serviços'],['products','Produtos e stock'],['sales','Vendas'],['purchases','Compras'],['clients','Clientes'],['suppliers','Fornecedores'],['orders','Encomendas / produção'],['expenses','Despesas'],['reports','Relatórios']];
 const $=id=>document.getElementById(id);
@@ -428,6 +448,7 @@ async function detailedFunctionError(e){
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function show(el){el.classList.remove('hidden')} function hide(el){el.classList.add('hidden')}
 
+// V41: perfis rápidos e pesquisa local na gestão de utilizadores; reutiliza permissões/RPC existentes.
 // ==================== AUDITORIA DE ACTIVIDADES ====================
 // Regista apenas depois de a operação principal ser confirmada no Supabase.
 // A falha do registo de auditoria nunca desfaz nem bloqueia a operação principal.
@@ -442,6 +463,10 @@ async function logActivity(actionType,moduleName,recordId,description,metadata={
   if(result.error){console.warn('Auditoria não registada:',result.error);return false;}
   return true;
  }catch(error){console.warn('Falha ao registar auditoria:',error);return false;}
+}
+async function logActivityForCompany(targetCompanyId,actionType,moduleName,recordId,description,metadata={}){
+ if(!targetCompanyId||!sb||!navigator.onLine||!session?.user?.id)return false;
+ try{const r=await sb.from('activity_logs').insert({company_id:targetCompanyId,user_id:session.user.id,actor_name:currentUserName||session.user.email||'Utilizador',action_type:String(actionType||'activity'),module_name:String(moduleName||'general'),record_id:recordId==null?null:String(recordId),description:description||null,metadata:metadata||{}});if(r.error){console.warn('Auditoria não registada:',r.error);return false;}return true;}catch(e){console.warn('Falha ao registar auditoria:',e);return false;}
 }
 
 
@@ -993,7 +1018,7 @@ function defaultModules(t){
 }
 function typeLabel(t){return t==='services'?'Prestação de serviços':t==='trade'?'Comércio / produtos':'Actividade mista'}
 function applyCompanyModules(){
- document.querySelectorAll('.navbtn[data-page]').forEach(b=>{const k=b.dataset.page;const hide=k==='superadmin'?!isSuperAdmin:(k==='receivables'?false:(k!=='dashboard'&&k!=='settings'&&k!=='quotes'&&!enabledModules[k]));b.classList.toggle('hidden',hide)});
+ document.querySelectorAll('.navbtn[data-page]').forEach(b=>{const k=b.dataset.page;const alwaysVisible=['dashboard','settings','quotes','branches','users','audit','superadmin'];const hide=k==='superadmin'?!isSuperAdmin:(!alwaysVisible.includes(k)&&k!=='receivables'&&!enabledModules[k]);b.classList.toggle('hidden',hide)});
  $('dashboardType').textContent=typeLabel(companyType);$('companyTypeSelect').value=companyType;renderModuleChecks();$('rLowCard').classList.toggle('hidden',!enabledModules.products);
  $('kMainLabel').textContent=companyType==='services'?'Serviços activos':'Produtos activos';
  $('kThirdLabel').textContent=companyType==='services'?'Encomendas / trabalhos':'Vendas registadas';
@@ -1023,8 +1048,101 @@ document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',async
  if(required&&!await hasCompanyPermission(required)){toast('Não tem permissão para consultar este módulo.');return;}
  document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');
  document.querySelectorAll('.page').forEach(x=>hide(x));show($('page-'+b.dataset.page));
- if(b.dataset.page==='dashboard')loadDashboard();if(b.dataset.page==='reports'){loadReports();loadStockHistory()}if(b.dataset.page==='users'){prepareUserInviteForm();loadCompanyUsers();}if(b.dataset.page==='audit')loadActivityHistory();if(b.dataset.page==='superadmin')loadGlobalCompanies();if(b.dataset.page==='treasury')loadTreasury();if(b.dataset.page==='finance')loadFinanceAnalysis();if(b.dataset.page==='receivables')loadReceivables();if(b.dataset.page==='quotes')loadQuotations();if(b.dataset.page==='hr')loadHR()
+ if(b.dataset.page==='dashboard')loadDashboard();if(b.dataset.page==='reports'){loadReports();loadStockHistory()}if(b.dataset.page==='users'){prepareUserInviteForm();loadCompanyUsers();}if(b.dataset.page==='audit')loadActivityHistory();if(b.dataset.page==='superadmin')loadGlobalCompanies();if(b.dataset.page==='treasury')loadTreasury();if(b.dataset.page==='finance')loadFinanceAnalysis();if(b.dataset.page==='receivables')loadReceivables();if(b.dataset.page==='quotes')loadQuotations();if(b.dataset.page==='hr')loadHR();if(b.dataset.page==='branches')loadBranches()
 }));
+
+async function loadBranches(){
+ const body=$('branchesBody'),notice=$('branchNotice');if(!body||!companyId)return;
+ if(!navigator.onLine||!sb){notice.textContent='A consulta e gestão de filiais requerem ligação ao Supabase.';return;}
+ body.innerHTML='<tr><td colspan="5">A carregar...</td></tr>';
+ const r=await sb.from('branches').select('*').eq('company_id',companyId).order('created_at',{ascending:true});
+ if(r.error){notice.textContent='Não foi possível carregar filiais: '+errText(r.error)+'. Execute primeiro a migração V43.';body.innerHTML='<tr><td colspan="5">Sem dados.</td></tr>';return;}
+ branches=r.data||[];notice.textContent=branches.length+' filial(is) encontrada(s).';
+  await loadBranchTransfers();
+ $('branchStockSelect').innerHTML='<option value="">Seleccione uma filial</option>'+branches.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('');
+ body.innerHTML=branches.map(b=>`<tr><td><b>${esc(b.name)}</b></td><td>${esc(b.address||'—')}</td><td>${esc(b.phone||'—')}</td><td>Consultar abaixo</td><td><button class="secondary" onclick="openBranchForm('${b.id}')">Editar</button></td></tr>`).join('')||'<tr><td colspan="5">Ainda não existem filiais.</td></tr>';
+}
+function openBranchForm(id=''){
+ const b=branches.find(x=>x.id===id)||{};
+ modal(id?'Editar filial':'Nova filial',`<div class="field"><label>Nome da filial *</label><input id="brName" maxlength="120" value="${esc(b.name||'')}"></div><div class="field"><label>Endereço</label><input id="brAddress" maxlength="250" value="${esc(b.address||'')}"></div><div class="field"><label>Telefone</label><input id="brPhone" maxlength="40" value="${esc(b.phone||'')}"></div><div class="actions"><button onclick="saveBranch('${id}')">Guardar filial</button></div>`);
+}
+async function saveBranch(id=''){
+ if(!navigator.onLine||!sb)return toast('Ligue-se à internet para guardar a filial.');
+ if(!await hasCompanyPermission('company_manage')&&!['owner','admin'].includes(currentCompanyRole)&&!isSuperAdmin)return toast('Sem autorização para gerir filiais.');
+ const name=val('brName').trim();if(!name)return toast('Informe o nome da filial.');
+ const payload={company_id:companyId,name,address:val('brAddress').trim()||null,phone:val('brPhone').trim()||null};
+ const r=id?await sb.from('branches').update(payload).eq('id',id).eq('company_id',companyId):await sb.from('branches').insert(payload);
+ if(r.error)return toast('Erro ao guardar filial: '+errText(r.error));closeModal();toast('Filial guardada.');await loadBranches();
+}
+async function loadBranchStock(){
+ const id=val('branchStockSelect');if(!id){branchStockRows=[];renderBranchStock();return;}
+ const r=await sb.from('branch_stock').select('product_id,quantity,products(name,sku,sale_price)').eq('company_id',companyId).eq('branch_id',id).order('created_at',{ascending:false});
+ if(r.error){$('branchStockBody').innerHTML=`<tr><td colspan="4">${esc(errText(r.error))}. Execute a migração V43.</td></tr>`;return;}
+ branchStockRows=r.data||[];renderBranchStock();
+}
+function renderBranchStock(){const q=(val('branchStockSearch')||'').toLowerCase();const rows=branchStockRows.filter(x=>[x.products?.name,x.products?.sku].join(' ').toLowerCase().includes(q));$('branchStockBody').innerHTML=rows.map(x=>`<tr><td>${esc(x.products?.name||'Produto')}</td><td>${esc(x.products?.sku||'—')}</td><td>${money(x.quantity)}</td><td>${money(x.products?.sale_price||0)} MZN</td></tr>`).join('')||'<tr><td colspan="4">Não existem saldos registados para esta filial.</td></tr>';}
+
+async function loadBranchTransfers(){
+ const body=$('branchTransfersBody'),note=$('branchTransferNotice');if(!body||!companyId||!sb)return;
+ body.innerHTML='<tr><td colspan="6">A carregar...</td></tr>';
+ const r=await sb.from('branch_transfers').select('*').eq('company_id',companyId).order('created_at',{ascending:false}).limit(200);
+ if(r.error){body.innerHTML=`<tr><td colspan="6">${esc(errText(r.error))}</td></tr>`;note.textContent='Não foi possível consultar transferências.';return;}
+ const rows=r.data||[];
+ body.innerHTML=rows.map(t=>{
+  const src=branches.find(b=>b.id===t.source_branch_id)?.name||'Filial de origem';
+  const dst=branches.find(b=>b.id===t.destination_branch_id)?.name||'Filial de destino';
+  const status={draft:'Rascunho',in_transit:'Em trânsito',received:'Recebida',cancelled:'Cancelada'}[t.status]||t.status;
+  const send=t.status==='draft'?`<button onclick="sendBranchTransfer('${t.id}')">Enviar</button>`:'';
+  const receive=t.status==='in_transit'?`<button onclick="receiveBranchTransfer('${t.id}')">Confirmar recepção</button>`:'';
+  return `<tr><td>${t.created_at?new Date(t.created_at).toLocaleString('pt-MZ'):'—'}</td><td>${esc(src)}</td><td>${esc(dst)}</td><td><span class="badge">${esc(status)}</span></td><td>${esc(t.notes||'—')}</td><td><div class="actions">${send}${receive}<button class="secondary" onclick="viewBranchTransferItems('${t.id}')">Ver itens</button></div></td></tr>`;
+ }).join('')||'<tr><td colspan="6">Ainda não existem transferências.</td></tr>';
+ note.textContent=rows.length+' transferência(s) encontrada(s).';
+}
+function openBranchTransferForm(){
+ if(branches.length<2)return toast('Cadastre pelo menos duas filiais.');
+ if(!Array.isArray(products)||!products.length)return toast('Carregue/cadastre produtos antes de criar uma transferência.');
+ const options=products.map(p=>`<option value="${p.id}">${esc(p.name||'Produto')} · ${esc(p.sku||p.code||'Sem código')}</option>`).join('');
+ modal('Nova transferência entre filiais',`
+  <div class="grid2"><div class="field"><label>Filial de origem *</label><select id="btSource"><option value="">Seleccione</option>${branches.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select></div>
+  <div class="field"><label>Filial de destino *</label><select id="btDestination"><option value="">Seleccione</option>${branches.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select></div></div>
+  <div class="field"><label>Produto *</label><select id="btProduct">${options}</select></div>
+  <div class="field"><label>Quantidade *</label><input id="btQuantity" type="number" min="0.001" step="0.001" inputmode="decimal"></div>
+  <div class="field"><label>Observações</label><textarea id="btNotes" rows="2" maxlength="500"></textarea></div>
+  <div id="btFormMsg" class="small muted"></div><div class="actions"><button id="btSaveBtn" onclick="createBranchTransfer()">Criar rascunho</button></div>`);
+}
+async function createBranchTransfer(){
+ const msg=$('btFormMsg'),btn=$('btSaveBtn'),source=val('btSource'),destination=val('btDestination'),product=val('btProduct'),qty=Number(val('btQuantity'));
+ if(!source||!destination||source===destination){msg.textContent='Seleccione filiais diferentes.';return;}
+ if(!product||!Number.isFinite(qty)||qty<=0){msg.textContent='Seleccione um produto e indique uma quantidade válida.';return;}
+ if(!navigator.onLine){msg.textContent='É necessária ligação à internet.';return;}
+ btn.disabled=true;msg.textContent='A guardar transferência...';
+ try{
+  const h=await sb.from('branch_transfers').insert({company_id:companyId,source_branch_id:source,destination_branch_id:destination,status:'draft',notes:val('btNotes')||null,created_by:session.user.id}).select('id').single();
+  if(h.error)throw h.error;
+  const item=await sb.from('branch_transfer_items').insert({company_id:companyId,transfer_id:h.data.id,product_id:product,quantity:qty});
+  if(item.error){await sb.from('branch_transfers').delete().eq('id',h.data.id).eq('company_id',companyId);throw item.error;}
+  closeModal();toast('Rascunho criado. Confirme os dados antes de enviar.');await loadBranchTransfers();
+ }catch(e){msg.textContent='Erro ao criar transferência: '+errText(e);btn.disabled=false;}
+}
+async function sendBranchTransfer(id){
+ if(!confirm('Enviar esta transferência? O stock da filial de origem será reduzido.'))return;
+ const r=await sb.rpc('send_branch_transfer',{p_transfer_id:id});
+ if(r.error){toast('Não foi possível enviar: '+errText(r.error));return;}
+ toast(r.data?.message||'Transferência enviada.');await loadBranchTransfers();if(val('branchStockSelect'))await loadBranchStock();
+}
+async function receiveBranchTransfer(id){
+ if(!confirm('Confirmar a recepção? O stock da filial de destino será aumentado.'))return;
+ const r=await sb.rpc('receive_branch_transfer',{p_transfer_id:id});
+ if(r.error){toast('Não foi possível receber: '+errText(r.error));return;}
+ toast(r.data?.message||'Transferência recebida.');await loadBranchTransfers();if(val('branchStockSelect'))await loadBranchStock();
+}
+async function viewBranchTransferItems(id){
+ const r=await sb.from('branch_transfer_items').select('product_id,quantity,products(name,sku)').eq('company_id',companyId).eq('transfer_id',id);
+ if(r.error){toast('Erro ao consultar itens: '+errText(r.error));return;}
+ const html=(r.data||[]).map(x=>`<tr><td>${esc(x.products?.name||x.product_id)}</td><td>${esc(x.products?.sku||'—')}</td><td>${money(x.quantity)}</td></tr>`).join('')||'<tr><td colspan="3">Sem itens.</td></tr>';
+ modal('Produtos da transferência',`<div class="tablewrap"><table><thead><tr><th>Produto</th><th>Código</th><th>Quantidade</th></tr></thead><tbody>${html}</tbody></table></div>`);
+}
+
 async function loadGlobalCompanies(){
  const body=$('globalCompaniesBody'); if(!isSuperAdmin){body.innerHTML='<tr><td colspan="7">Acesso reservado ao superadministrador.</td></tr>';return}
  body.innerHTML='<tr><td colspan="7">A carregar empresas...</td></tr>';
@@ -1049,6 +1167,7 @@ async function createGlobalCompany(){
  const r=await sb.rpc('superadmin_create_company',{p_name:name,p_nuit:val('gaNuit')||null,p_business_type:val('gaType')||null,p_license_expires_at:val('gaExpiry')||null});
  if(r.error){$('gaMessage').textContent='Erro: '+errText(r.error);return}
  const raw=r.data, newId=typeof raw==='string'?raw:(raw?.id||raw?.company_id||raw?.[0]?.id);
+ if(newId)await logActivityForCompany(newId,'create','companies',newId,'Registou a empresa '+name,{nuit:val('gaNuit')||null,business_type:val('gaType')||null});
  const file=$('gaLogo')?.files?.[0];
  if(file){
   if(!newId){$('gaMessage').textContent='Empresa criada, mas a função de registo não devolveu o ID. Edite a empresa para associar o logótipo.';}
@@ -1062,6 +1181,7 @@ function editGlobalCompany(id,name,nuit,type,status,expiry){
 async function saveGlobalCompany(id){
  const r=await sb.rpc('superadmin_update_company',{p_company_id:id,p_name:val('geName'),p_nuit:val('geNuit')||null,p_business_type:val('geType')||null,p_status:val('geStatus'),p_license_expires_at:val('geExpiry')||null});
  if(r.error){$('geMessage').textContent=errText(r.error);return}
+ await logActivityForCompany(id,'update','companies',id,'Actualizou os dados da empresa '+val('geName'),{status:val('geStatus'),business_type:val('geType')});
  const logoFile=$('geLogo')?.files?.[0];
  if(logoFile){try{await uploadCompanyLogo(id,logoFile);}catch(e){$('geMessage').textContent='Dados da empresa actualizados, mas o logótipo não foi guardado: '+errText(e);return}}
  closeModal();toast(logoFile?'Empresa e logótipo actualizados.':'Empresa actualizada.');await loadGlobalCompanies();
@@ -1130,24 +1250,55 @@ async function printQuotation(id){
 
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
-async function loadActivityHistory(){
- const body=$('activityHistoryBody'),msg=$('auditMessage');
- if(!['owner','admin'].includes(currentCompanyRole)&&!isSuperAdmin){msg.textContent='Acesso reservado ao proprietário ou administrador da empresa.';body.innerHTML='<tr><td colspan="5">Acesso não autorizado.</td></tr>';return;}
- if(!sb||!companyId||!navigator.onLine){msg.textContent='É necessária ligação à internet para consultar a auditoria.';return;}
- msg.textContent='A carregar actividades...';body.innerHTML='<tr><td colspan="5">A consultar...</td></tr>';
+async function loadAuditCompanies(){
+ const wrap=$('auditCompanyWrap'),select=$('auditCompany');
+ if(!isSuperAdmin){hide(wrap);return;}
+ show(wrap);select.innerHTML='<option value="">Todas as empresas</option>';
  try{
-  let q=sb.from('activity_logs').select('created_at,actor_name,user_id,action_type,module_name,description').eq('company_id',companyId).order('created_at',{ascending:false}).limit(200);
-  const from=val('auditFrom'),to=val('auditTo'),module=val('auditModule');
+  const r=await sb.from('companies').select('id,name').order('name');
+  if(r.error)throw r.error;
+  auditCompanyNames={};
+  (r.data||[]).forEach(c=>{auditCompanyNames[c.id]=c.name;select.insertAdjacentHTML('beforeend',`<option value="${esc(c.id)}">${esc(c.name)}</option>`)});
+ }catch(e){console.warn('Lista de empresas para auditoria indisponível:',e);auditCompanyNames={};}
+}
+async function loadActivityHistory(append=false){
+ const body=$('activityHistoryBody'),msg=$('auditMessage');
+ if(!['owner','admin'].includes(currentCompanyRole)&&!isSuperAdmin){msg.textContent='Acesso reservado ao proprietário ou administrador da empresa.';body.innerHTML='<tr><td colspan="7">Acesso não autorizado.</td></tr>';return;}
+ if(!sb||!companyId||!navigator.onLine){msg.textContent='É necessária ligação à internet para consultar a auditoria.';return;}
+ if(!append){auditOffset=0;auditRowsCache=[];body.innerHTML='<tr><td colspan="7">A consultar...</td></tr>';}
+ msg.textContent='A carregar registos de auditoria...';
+ try{
+  if(isSuperAdmin&&Object.keys(auditCompanyNames).length===0)await loadAuditCompanies();
+  let q=sb.from('activity_logs').select('created_at,company_id,actor_name,user_id,action_type,module_name,record_id,description,metadata').order('created_at',{ascending:false}).range(auditOffset,auditOffset+auditPageSize-1);
+  const selectedCompany=val('auditCompany'),from=val('auditFrom'),to=val('auditTo'),module=val('auditModule'),action=val('auditAction'),actor=val('auditActor').trim(),search=val('auditSearch').trim();
+  if(!isSuperAdmin)q=q.eq('company_id',companyId);else if(selectedCompany)q=q.eq('company_id',selectedCompany);
   if(from)q=q.gte('created_at',from+'T00:00:00');
   if(to)q=q.lt('created_at',new Date(new Date(to+'T00:00:00').getTime()+86400000).toISOString());
   if(module)q=q.eq('module_name',module);
+  if(action)q=q.eq('action_type',action);
+  if(actor)q=q.ilike('actor_name','%'+actor.replace(/[,%()]/g,' ')+'%');
+  if(search)q=q.or(`description.ilike.%${search.replace(/[,%()]/g,' ')}%,record_id.eq.${search}`);
   const r=await q;if(r.error)throw r.error;
-  const rows=r.data||[];
-  body.innerHTML=rows.map(x=>`<tr><td>${esc(new Date(x.created_at).toLocaleString('pt-MZ'))}</td><td>${esc(x.actor_name||x.user_id||'Utilizador')}</td><td>${esc(x.action_type||'—')}</td><td>${esc(x.module_name||'—')}</td><td>${esc(x.description||'—')}</td></tr>`).join('')||'<tr><td colspan="5">Não existem actividades para os filtros seleccionados.</td></tr>';
-  msg.textContent=`${rows.length} actividade(s) apresentada(s). São mostrados até 200 registos por consulta.`;
- }catch(e){msg.textContent='Não foi possível consultar o histórico: '+errText(e);body.innerHTML='<tr><td colspan="5">Verifique as permissões de leitura da tabela activity_logs no Supabase.</td></tr>';}
+  const rows=r.data||[];auditRowsCache=append?auditRowsCache.concat(rows):rows;auditHasMore=rows.length===auditPageSize;auditOffset+=rows.length;
+  const companiesSeen=new Set(auditRowsCache.map(x=>x.company_id).filter(Boolean));
+  $('auditCount').textContent=auditRowsCache.length.toLocaleString('pt-MZ');$('auditCompanyCount').textContent=companiesSeen.size.toLocaleString('pt-MZ');$('auditLastActivity').textContent=auditRowsCache[0]?.created_at?new Date(auditRowsCache[0].created_at).toLocaleDateString('pt-MZ'):'—';
+  body.innerHTML=auditRowsCache.map((x,i)=>{const meta=x.metadata&&typeof x.metadata==='object'?JSON.stringify(x.metadata,null,2):String(x.metadata||'');const company=auditCompanyNames[x.company_id]||(x.company_id===companyId?companyName:(x.company_id||'—'));return `<tr><td>${esc(new Date(x.created_at).toLocaleString('pt-MZ'))}</td><td>${esc(company)}</td><td>${esc(x.actor_name||x.user_id||'Utilizador')}</td><td>${esc(x.action_type||'—')}</td><td>${esc(x.module_name||'—')}</td><td>${esc(x.description||'—')}</td><td><button class="secondary" type="button" onclick="showAuditDetails(${i})">Ver</button></td></tr>`}).join('')||'<tr><td colspan="7">Não existem actividades para os filtros seleccionados.</td></tr>';
+  $('auditOlderBtn').disabled=!auditHasMore;
+  msg.textContent=`${auditRowsCache.length} actividade(s) carregada(s)${auditHasMore?' — existem mais registos disponíveis.':''}`;
+ }catch(e){msg.textContent='Não foi possível consultar a auditoria: '+errText(e)+'. Confirme as permissões SELECT da tabela activity_logs no Supabase.';if(!append)body.innerHTML='<tr><td colspan="7">Consulta não autorizada ou indisponível.</td></tr>';}
 }
-function clearAuditFilters(){['auditFrom','auditTo','auditModule'].forEach(id=>$(id).value='');loadActivityHistory();}
+function showAuditDetails(index){
+ const x=auditRowsCache[index];if(!x)return;
+ const details={empresa:auditCompanyNames[x.company_id]||x.company_id,utilizador:x.actor_name||x.user_id,operacao:x.action_type,modulo:x.module_name,registo:x.record_id,descricao:x.description,metadata:x.metadata||{}};
+ modal('Detalhes da actividade',`<pre style="white-space:pre-wrap;word-break:break-word;background:#f8fafc;padding:12px;border-radius:8px;max-height:55vh;overflow:auto">${esc(JSON.stringify(details,null,2))}</pre><button class="secondary" onclick="closeModal()">Fechar</button>`);
+}
+function exportActivityHistoryCSV(){
+ if(!auditRowsCache.length)return toast('Carregue primeiro os registos da auditoria.');
+ const cols=['created_at','company','actor_name','user_id','action_type','module_name','record_id','description','metadata'];
+ const lines=[cols.join(';'),...auditRowsCache.map(x=>[x.created_at,auditCompanyNames[x.company_id]||x.company_id,x.actor_name,x.user_id,x.action_type,x.module_name,x.record_id,x.description,JSON.stringify(x.metadata||{})].map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';'))];
+ const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ProGest_MZ_Auditoria_'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+function clearAuditFilters(){['auditFrom','auditTo','auditModule','auditAction','auditActor','auditSearch'].forEach(id=>$(id).value='');if($('auditCompany'))$('auditCompany').value='';loadActivityHistory();}
 
 async function prepareUserInviteForm(){
  const companyWrap=$('newUserCompanyWrap'),roleWrap=$('newUserRoleWrap'),companySelect=$('newUserCompany');
@@ -1177,6 +1328,7 @@ async function createCompanyUserInvite(){
   if(error)throw error;
   if(data?.error)throw new Error(data.error);
   msg.textContent=data?.message||'Convite enviado com sucesso.';
+  await logActivityForCompany(targetCompany,'invite','users',data?.user_id||null,'Enviou convite de acesso para '+email,{role,username});
   $('newUserFullName').value='';$('newUsername').value='';$('newUserEmail').value='';$('newUserPhone').value='';
   await loadCompanyUsers();
  }catch(e){msg.textContent='Não foi possível enviar o convite: '+await detailedFunctionError(e);}
@@ -1203,11 +1355,33 @@ async function loadCompanyUsers(){
    const role=m.role||'employee',locked=(currentCompanyRole==='admin'&&['owner','admin'].includes(role));
    const label=names.get(m.user_id)||('Utilizador '+m.user_id.slice(0,8)+'…');
    const checks=USER_PERMISSIONS.map(([code,title])=>`<label class="checkrow"><input type="checkbox" data-user-perm="${esc(code)}" ${perms.get(m.user_id)?.[code]===true?'checked':''} ${locked?'disabled':''}> ${esc(title)}</label>`).join('');
-   return `<div class="panel"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>${esc(label)}</b><div class="small muted">${esc(m.user_id)} · Papel: ${esc(role)} · ${m.active?'Activo':'Inactivo'}</div></div><span class="badge">${locked?'Protegido':role==='owner'?'Proprietário':role==='admin'?'Administrador':'Funcionário'}</span></div><input type="hidden" data-user-id value="${esc(m.user_id)}"><div class="grid2" style="margin-top:12px">${checks}</div><div class="actions"><button ${locked||!m.active?'disabled':''} onclick="saveUserPermissions(this)">Guardar permissões</button></div>${locked?'<div class="small muted">Administradores não podem alterar permissões de proprietários ou outros administradores.</div>':''}</div>`;
+   return `<div class="panel user-permission-card" data-user-search="${esc((label+' '+m.user_id+' '+role).toLowerCase())}"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>${esc(label)}</b><div class="small muted">${esc(m.user_id)} · Papel: ${esc(role)} · ${m.active?'Activo':'Inactivo'}</div></div><span class="badge">${locked?'Protegido':role==='owner'?'Proprietário':role==='admin'?'Administrador':'Funcionário'}</span></div><input type="hidden" data-user-id value="${esc(m.user_id)}"><div class="field" style="margin-top:12px"><label>Aplicar perfil rápido</label><div class="grid2"><select data-user-preset ${locked||!m.active?'disabled':''}><option value="">Seleccionar perfil...</option><option value="sales">Vendedor</option><option value="stock">Gestor de stock</option><option value="accounting">Contabilista</option><option value="operations">Operações</option><option value="readonly">Consulta (somente leitura)</option></select><button type="button" class="secondary" ${locked||!m.active?'disabled':''} onclick="applyUserPermissionPreset(this)">Aplicar perfil</button></div></div><div class="grid2" style="margin-top:12px">${checks}</div><div class="actions"><button ${locked||!m.active?'disabled':''} onclick="saveUserPermissions(this)">Guardar permissões</button></div>${locked?'<div class="small muted">Administradores não podem alterar permissões de proprietários ou outros administradores.</div>':''}</div>`;
   }).join('');
-  msg.textContent=`${members.length} utilizador(es) associado(s) a esta empresa.`;
+  msg.textContent=`${members.length} utilizador(es) associado(s) a esta empresa.`;filterCompanyUsers();
  }catch(e){msg.textContent='Não foi possível carregar utilizadores: '+errText(e);}
 }
+function filterCompanyUsers(){
+ const q=($('companyUsersSearch')?.value||'').trim().toLowerCase();
+ document.querySelectorAll('#usersList .user-permission-card').forEach(card=>{
+  card.style.display=(!q||(card.dataset.userSearch||'').includes(q))?'':'none';
+ });
+}
+function applyUserPermissionPreset(button){
+ const card=button.closest('.user-permission-card');if(!card)return;
+ const preset=card.querySelector('[data-user-preset]')?.value;
+ if(!preset)return toast('Seleccione primeiro um perfil rápido.');
+ const groups={
+  sales:['sales_view','sales_manage','clients_view','customer_receipts_manage'],
+  stock:['stock_view','stock_manage','product_photo_manage','product_price_manage'],
+  accounting:['sales_view','clients_view','expenses_view','reports_view','treasury_view','customer_receipts_manage'],
+  operations:['orders_view','orders_manage','services_view','services_manage','clients_view','sales_view'],
+  readonly:['stock_view','sales_view','orders_view','clients_view','services_view','expenses_view','reports_view','treasury_view']
+ };
+ const allowed=new Set(groups[preset]||[]);
+ card.querySelectorAll('[data-user-perm]').forEach(input=>{if(!input.disabled)input.checked=allowed.has(input.dataset.userPerm)});
+ toast('Perfil aplicado. Carregue em “Guardar permissões” para gravar no Supabase.');
+}
+
 async function saveUserPermissions(button){
  const panel=button.closest('.panel'),userId=panel.querySelector('[data-user-id]').value;
  button.disabled=true;button.textContent='A guardar...';
