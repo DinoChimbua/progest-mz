@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23123d70'/%3E%3Ctext x='32' y='45' font-size='43' text-anchor='middle' font-family='Arial' font-weight='bold' fill='white'%3EP%3C/text%3E%3C/svg%3E">
 
-<title>ProGest MZ V37 — Actualização PWA</title>
+<title>ProGest MZ V40 — Refresh RH e Folha Salarial</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--blue:#123d70;--blue2:#1d5b9e;--orange:#f39a27;--bg:#f3f6fa;--ink:#1d2939;--muted:#667085;--line:#e4e9f0;--white:#fff;--green:#16845b;--red:#c0392b}
@@ -59,6 +59,13 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
 .hr-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .hr-form .field{margin:0}.hr-form .wide{grid-column:1/-1}
 .hr-empty{padding:18px;border:1px dashed #cbd5e1;border-radius:10px;color:#667085;text-align:center}
+.hr-payroll-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+.hr-payroll-grid .card{min-width:0}
+.hr-payroll-note{font-size:13px;color:var(--muted);line-height:1.5}
+.hr-payroll-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.hr-payroll-table{min-width:760px}
+@media(max-width:650px){.hr-payroll-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 @media(max-width:650px){.hr-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.hr-form{grid-template-columns:1fr}.hr-form .wide{grid-column:auto}}
 </style>
 </head>
@@ -299,11 +306,12 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
      <button data-hrtab="contracts" onclick="showHRTab('contracts',this)">Contratos</button>
      <button data-hrtab="attendance" onclick="showHRTab('attendance',this)">Assiduidade</button>
      <button data-hrtab="leave" onclick="showHRTab('leave',this)">Férias e licenças</button>
+     <button data-hrtab="payroll" onclick="showHRTab('payroll',this);loadHRPayroll()">Salários, INSS e IRPS</button>
     </div>
     <div class="panel hr-section active" id="hrtab-overview">
      <h2>Área de Recursos Humanos</h2>
      <p class="muted" id="hrWelcome">Os dados são carregados directamente do Supabase e respeitam as políticas RLS da empresa.</p>
-     <div class="notice">A área de salários, INSS e IRPS será integrada numa fase seguinte, depois de validarmos os cadastros, contratos, presenças e férias.</div>
+     <div class="notice">Gestão integrada de funcionários, contratos, assiduidade, remunerações e processamento salarial.</div>
      <div id="hrOverviewDetail" class="small muted"></div>
     </div>
     <div class="panel hr-section" id="hrtab-employees">
@@ -349,6 +357,32 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
      <div class="pagehead"><div><h2>Férias e licenças</h2><div class="muted">Pedidos, aprovação e histórico.</div></div><button id="hrAddLeaveBtn" onclick="createHRLeave()">Solicitar férias/licença</button></div>
      <div class="tablewrap"><table><thead><tr><th>Funcionário</th><th>Tipo</th><th>Início</th><th>Fim</th><th>Dias</th><th>Estado</th><th>Acção</th></tr></thead><tbody id="hrLeaveBody"></tbody></table></div>
     </div>
+    <div class="panel hr-section" id="hrtab-payroll">
+     <div class="pagehead"><div><h2>Salários, INSS e IRPS</h2><div class="muted">Dados ligados às tabelas salariais já criadas no Supabase.</div></div><button class="secondary" onclick="loadHRPayroll()">Actualizar dados</button></div>
+     <div id="hrPayrollNotice" class="notice">A carregar dados de processamento salarial...</div>
+     <div class="hr-payroll-grid">
+      <div class="card"><div class="muted">Períodos salariais</div><div class="num" id="hrKPeriods">—</div></div>
+      <div class="card"><div class="muted">Folhas / funcionários</div><div class="num" id="hrKPayrollItems">—</div></div>
+      <div class="card"><div class="muted">Total líquido registado</div><div class="num" id="hrKNetPayroll">—</div></div>
+      <div class="card"><div class="muted">INSS dos trabalhadores</div><div class="num" id="hrKInssEmployee">—</div></div>
+      <div class="card"><div class="muted">INSS da empresa</div><div class="num" id="hrKInssEmployer">—</div></div>
+      <div class="card"><div class="muted">IRPS retido</div><div class="num" id="hrKIrps">—</div></div>
+     </div>
+     <div class="hr-payroll-actions"><button class="secondary" onclick="previewHRIRPS()">Simular cálculo de IRPS</button></div>
+     <h3>Períodos salariais</h3>
+     <p class="hr-payroll-note">Os períodos são lidos de <code>hr_payroll_periods</code>. A criação e o fecho dependem dos campos e estados definidos na migração instalada.</p>
+     <div class="tablewrap"><table class="hr-payroll-table"><thead><tr><th>Período</th><th>Início</th><th>Fim</th><th>Pagamento</th><th>Estado</th></tr></thead><tbody id="hrPayrollPeriodsBody"><tr><td colspan="5">A carregar...</td></tr></tbody></table></div>
+     <h3 style="margin-top:22px">Folhas salariais por funcionário</h3>
+     <div class="tablewrap"><table class="hr-payroll-table"><thead><tr><th>Funcionário</th><th>Tipo</th><th>Salário base</th><th>Rendimentos</th><th>Descontos</th><th>INSS trab.</th><th>IRPS</th><th>INSS empresa</th><th>Líquido</th><th>Estado</th></tr></thead><tbody id="hrPayrollItemsBody"><tr><td colspan="10">A carregar...</td></tr></tbody></table></div>
+     <h3 style="margin-top:22px">Componentes de remuneração</h3>
+     <p class="hr-payroll-note">Subsídios, horas extras, prémios, faltas, adiantamentos e outros componentes configurados para esta empresa.</p>
+     <div class="tablewrap"><table class="hr-payroll-table"><thead><tr><th>Componente</th><th>Tipo</th><th>Cálculo</th><th>Base IRPS</th><th>INSS</th><th>Valor padrão</th><th>Estado</th></tr></thead><tbody id="hrPayrollComponentsBody"><tr><td colspan="7">A carregar...</td></tr></tbody></table></div>
+     <h3 style="margin-top:22px">Remunerações atribuídas aos funcionários</h3>
+     <div class="tablewrap"><table class="hr-payroll-table"><thead><tr><th>Funcionário</th><th>Componente</th><th>Valor</th><th>Percentagem</th><th>Início</th><th>Fim</th><th>Recorrente</th><th>Estado</th></tr></thead><tbody id="hrEmployeeCompBody"><tr><td colspan="8">A carregar...</td></tr></tbody></table></div>
+     <h3 style="margin-top:22px">Regras legais e auditoria</h3>
+     <div class="tablewrap"><table class="hr-payroll-table"><thead><tr><th>Regra</th><th>Taxa</th><th>Valor fixo</th><th>Vigência</th><th>Estado</th></tr></thead><tbody id="hrStatutoryRulesBody"><tr><td colspan="5">A carregar...</td></tr></tbody></table></div>
+     <div class="notice" style="margin-top:14px">Esta área apresenta os valores guardados no Supabase. Não altera nem processa folhas automaticamente sem uma função de processamento salarial validada. O simulador de IRPS chama calculate_hr_irps e não lança valores numa folha.</div>
+    </div>
    </section>
    <section id="page-settings" class="page hidden">
     <div class="pagehead"><div><h1>Configuração dos módulos</h1><div class="muted">Ajuste o tipo de actividade e os módulos visíveis nesta empresa.</div></div></div>
@@ -366,6 +400,7 @@ let stockMovements=[];
 let currentCompanyRole='';
 let currentUserName='', currentUsername='';
 let hrEmployees=[],hrDepartments=[],hrPositions=[],hrContracts=[],hrAttendance=[],hrLeaveRequests=[],hrEditingEmployeeId=null,hrCanManage=false;
+let hrPayrollPeriods=[],hrPayrollItems=[],hrPayrollComponents=[],hrEmployeeCompensations=[],hrStatutoryRules=[],hrPayrollLines=[];
 let isSuperAdmin=false;
 const USER_PERMISSIONS=[['stock_view','Consultar stock'],['stock_manage','Gerir stock/produtos'],['product_photo_manage','Carregar/alterar fotografias'],['product_price_manage','Alterar preços'],['sales_view','Consultar vendas'],['sales_manage','Gerir vendas'],['orders_view','Consultar encomendas'],['orders_manage','Gerir encomendas'],['clients_view','Consultar clientes'],['clients_manage','Gerir clientes'],['services_view','Consultar serviços'],['services_manage','Gerir serviços'],['expenses_view','Consultar despesas'],['expenses_manage','Gerir despesas'],['reports_view','Consultar relatórios'],['treasury_view','Consultar tesouraria'],['treasury_manage','Gerir tesouraria'],['customer_receipts_manage','Registar recebimentos de clientes']];
 const MODULES=[['services','Serviços'],['products','Produtos e stock'],['sales','Vendas'],['purchases','Compras'],['clients','Clientes'],['suppliers','Fornecedores'],['orders','Encomendas / produção'],['expenses','Despesas'],['reports','Relatórios']];
@@ -1425,8 +1460,13 @@ function renderFinanceAnalysis(){
  const productRows=rows.filter(x=>!!x.product_id&&!x.service_id);
  const grouped={};let cogs=0,unpriced=0;
  for(const sale of productRows){
-  const p=products.find(x=>x.id===sale.product_id);const qty=Number(sale.quantity||0);const unitCost=Number(p?.purchase_price||0);const cost=qty*unitCost;
-  if(!p||!Number.isFinite(unitCost)||unitCost<=0)unpriced++;
+  const p=products.find(x=>x.id===sale.product_id);const qty=Number(sale.quantity||0);
+  // Vendas novas usam o custo histórico gravado; vendas antigas sem snapshot
+  // continuam compatíveis e usam o custo actual como estimativa.
+  const hasSnapshot=sale.unit_cost_snapshot!==null&&sale.unit_cost_snapshot!==undefined&&sale.total_cost_snapshot!==null&&sale.total_cost_snapshot!==undefined;
+  const unitCost=hasSnapshot?Number(sale.unit_cost_snapshot):Number(p?.purchase_price||0);
+  const cost=hasSnapshot?Number(sale.total_cost_snapshot):qty*unitCost;
+  if(!p||!Number.isFinite(unitCost)||unitCost<=0||!Number.isFinite(cost)||cost<0)unpriced++;
   cogs+=cost;const key=sale.product_id;
   if(!grouped[key])grouped[key]={name:p?.name||sale.description||'Produto não identificado',qty:0,sales:0,cost:0};
   grouped[key].qty+=qty;grouped[key].sales+=Number(sale.amount||0);grouped[key].cost+=cost;
@@ -1442,7 +1482,7 @@ function renderFinanceAnalysis(){
  put('finExpenses',money(expenseTotal));put('finOperating',money(operating));put('finCash',money(cashTotal));put('finServices',money(serviceRevenue));
  const body=$('finProductBody');if(body){const list=Object.values(grouped).sort((a,b)=>(b.sales-b.cost)-(a.sales-a.cost));body.innerHTML=list.length?list.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.qty)}</td><td>${money(x.sales)}</td><td>${money(x.cost)}</td><td><b>${money(x.sales-x.cost)}</b></td></tr>`).join(''):'<tr><td colspan="5">Sem vendas de produtos neste período.</td></tr>'}
  const ab=$('finAccountsBody');if(ab){ab.innerHTML=treasuryAccounts.length?treasuryAccounts.map(a=>`<tr><td>${esc(a.name)}</td><td>${esc(a.account_type||'—')}</td><td>${esc(a.currency_code||'MZN')}</td><td>${money(treasuryMovements.filter(m=>m.account_id===a.id).reduce((z,m)=>z+(m.direction==='in'?1:-1)*Number(m.amount||0),0))} ${esc(a.currency_code||'MZN')}</td></tr>`).join(''):'<tr><td colspan="4">Não existem contas financeiras cadastradas.</td></tr>'}
- const warnings=[];if(unpriced)warnings.push(`${unpriced} registo(s) de venda sem custo de compra válido; o custo estimado pode estar abaixo do real.`);if(!treasuryAccounts.length)warnings.push('Cadastre contas e movimentos na Tesouraria para consultar o saldo disponível.');warnings.push('O saldo de tesouraria é calculado pelos movimentos registados e não representa necessariamente o dinheiro físico contado.');warnings.push('Resultado operacional simples = lucro bruto estimado de produtos + vendas de serviços - despesas registadas; não inclui impostos, salários ou outros custos ainda não lançados.');if(note)note.textContent=warnings.join(' ');
+ const warnings=[];if(unpriced)warnings.push(`${unpriced} registo(s) de venda sem custo histórico válido; vendas antigas sem snapshot usam o custo actual do produto como estimativa.`);if(!treasuryAccounts.length)warnings.push('Cadastre contas e movimentos na Tesouraria para consultar o saldo disponível.');warnings.push('O saldo de tesouraria é calculado pelos movimentos registados e não representa necessariamente o dinheiro físico contado.');warnings.push('Resultado operacional simples = lucro bruto estimado de produtos + vendas de serviços - despesas registadas; não inclui impostos, salários ou outros custos ainda não lançados.');if(note)note.textContent=warnings.join(' ');
 }
 
 async function getReportLogoHtml(){
@@ -1793,7 +1833,13 @@ async function saveProductCart(){
  try{
   for(const x of cart){
    const id=makeLocalId(),amount=Number((x.quantity*x.unit_price).toFixed(2));
-   const payload={id,company_id:companyId,sale_group_id:groupId,receipt_number:receiptNumber,product_id:x.product_id,service_id:null,description:x.name,customer_id:customer?.id||null,customer_name:customer?.name||'Consumidor final',quantity:x.quantity,amount,payment_method:payment,created_by:session.user.id,status:'completed',created_at:createdAt};
+   // Congela o custo no momento da venda: alterações futuras no cadastro do produto
+   // não modificam a rentabilidade histórica desta operação.
+   const product=products.find(y=>y.id===x.product_id);
+   const unitCost=Number(product?.purchase_price??0);
+   if(!product||!Number.isFinite(unitCost)||unitCost<0)return toast('Não foi possível determinar o custo de compra de '+x.name+'. Verifique o cadastro do produto.');
+   const totalCost=Number((x.quantity*unitCost).toFixed(2));
+   const payload={id,company_id:companyId,sale_group_id:groupId,receipt_number:receiptNumber,product_id:x.product_id,service_id:null,description:x.name,customer_id:customer?.id||null,customer_name:customer?.name||'Consumidor final',quantity:x.quantity,amount,unit_cost_snapshot:unitCost,total_cost_snapshot:totalCost,payment_method:payment,created_by:session.user.id,status:'completed',created_at:createdAt};
    records.push({local_id:id,company_id:companyId,payload,status:'pendente',created_at:createdAt});
   }
   for(const record of records)await offlineSaveSale(record);
@@ -1930,11 +1976,61 @@ async function loadHR(){
   $('hrAttendanceBody').innerHTML=hrAttendance.map(a=>`<tr><td>${hrDate(a.work_date)}</td><td>${hrEsc(hrEmployees.find(e=>e.id===a.employee_id)?.full_name||'—')}</td><td>${hrEsc(a.check_in||'—')}</td><td>${hrEsc(a.check_out||'—')}</td><td>${hrEsc(a.attendance_status||'—')}</td><td>${hrEsc(a.notes||'')}</td></tr>`).join('')||'<tr><td colspan="6">Sem presenças visíveis.</td></tr>';
   $('hrLeaveBody').innerHTML=hrLeaveRequests.map(l=>`<tr><td>${hrEsc(hrEmployees.find(e=>e.id===l.employee_id)?.full_name||'Meu pedido')}</td><td>${hrEsc(l.leave_type)}</td><td>${hrDate(l.start_date)}</td><td>${hrDate(l.end_date)}</td><td>${hrEsc(l.requested_days)}</td><td>${hrEsc(l.request_status)}</td><td>${admin&&l.request_status==='pending'?`<button onclick="reviewHRLeave('${l.id}','approved')">Aprovar</button> <button class="danger" onclick="reviewHRLeave('${l.id}','rejected')">Rejeitar</button>`:'—'}</td></tr>`).join('')||'<tr><td colspan="7">Sem pedidos visíveis.</td></tr>';
   $('hreDepartment').innerHTML=hrOptions(hrDepartments,'Sem departamento');$('hrePosition').innerHTML=hrOptions(hrPositions,'Sem cargo');
+  await loadHRPayroll();
  }catch(e){
   $('hrNotice').textContent='Não foi possível carregar todos os dados de RH: '+errText(e);
   console.error('RH load:',e);
  }
 }
+
+function hrMoney(v){return money(Number(v||0))+' MZN'}
+function hrFirst(o,keys){for(const k of keys){if(o&&o[k]!==undefined&&o[k]!==null&&o[k]!=='')return o[k]}return null}
+function hrPeriodLabel(p){return hrFirst(p,['period_name','name','reference_month','period_label'])||[hrFirst(p,['year']),hrFirst(p,['month_number','month'])].filter(Boolean).join('/')}
+function hrStatusLabel(v){return String(v||'—').replaceAll('_',' ')}
+async function hrSafeCompanyRows(table,order='created_at'){
+ const r=await sb.from(table).select('*').eq('company_id',companyId).order(order,{ascending:false}).limit(500);
+ if(r.error)throw new Error(table+': '+r.error.message);
+ return r.data||[];
+}
+async function loadHRPayroll(){
+ if(!sb||!companyId)return;
+ const note=$('hrPayrollNotice');if(note)note.textContent='A consultar períodos, folhas, componentes, remunerações e regras legais...';
+ const tasks=[['hr_payroll_periods','created_at'],['hr_payroll_items','created_at'],['hr_compensation_components','display_order'],['hr_employee_compensation','created_at'],['hr_statutory_rules','rule_code'],['hr_payroll_item_lines','created_at']];
+ const results=await Promise.all(tasks.map(async ([t,o])=>{try{return await hrSafeCompanyRows(t,o)}catch(e){console.warn(e);return {__error:e.message}}}));
+ [hrPayrollPeriods,hrPayrollItems,hrPayrollComponents,hrEmployeeCompensations,hrStatutoryRules,hrPayrollLines]=results.map(x=>Array.isArray(x)?x:[]);
+ const errors=results.filter(x=>!Array.isArray(x)).map(x=>x.__error);
+ const sum=k=>hrPayrollItems.reduce((a,x)=>a+Number(x[k]||0),0);
+ const set=(id,v)=>{const el=$(id);if(el)el.textContent=v};
+ set('hrKPeriods',hrPayrollPeriods.length);set('hrKPayrollItems',hrPayrollItems.length);
+ set('hrKNetPayroll',hrMoney(sum('net_amount')));set('hrKInssEmployee',hrMoney(sum('inss_employee')));
+ set('hrKInssEmployer',hrMoney(sum('inss_employer')));set('hrKIrps',hrMoney(sum('irps_withheld')));
+ const periods=$('hrPayrollPeriodsBody');
+ if(periods)periods.innerHTML=hrPayrollPeriods.map(p=>`<tr><td>${hrEsc(hrPeriodLabel(p)||p.id?.slice(0,8))}</td><td>${hrDate(hrFirst(p,['start_date','period_start','date_from']))}</td><td>${hrDate(hrFirst(p,['end_date','period_end','date_to']))}</td><td>${hrDate(hrFirst(p,['payment_date','pay_date']))}</td><td>${hrEsc(hrStatusLabel(hrFirst(p,['period_status','status','payroll_status'])))}</td></tr>`).join('')||'<tr><td colspan="5">Ainda não existem períodos salariais registados.</td></tr>';
+ const items=$('hrPayrollItemsBody');
+ if(items)items.innerHTML=hrPayrollItems.map(x=>{const e=hrEmployees.find(z=>z.id===x.employee_id);return `<tr><td>${hrEsc(e?.full_name||'Funcionário')}</td><td>${hrEsc(x.remuneration_type)}</td><td>${hrMoney(x.base_amount)}</td><td>${hrMoney(x.earnings_total)}</td><td>${hrMoney(x.deductions_total)}</td><td>${hrMoney(x.inss_employee)}</td><td>${hrMoney(x.irps_withheld)}</td><td>${hrMoney(x.inss_employer)}</td><td><b>${hrMoney(x.net_amount)}</b></td><td>${hrEsc(hrStatusLabel(x.item_status))}</td></tr>`}).join('')||'<tr><td colspan="10">Ainda não existem folhas salariais processadas.</td></tr>';
+ const comps=$('hrPayrollComponentsBody');
+ if(comps)comps.innerHTML=hrPayrollComponents.map(c=>`<tr><td>${hrEsc(c.name)}</td><td>${hrEsc(c.component_type)}</td><td>${hrEsc(c.calculation_type)}</td><td>${c.taxable_for_irps?'Sim':'Não'}</td><td>${c.subject_to_inss?'Sim':'Não'}</td><td>${hrMoney(c.default_amount)}</td><td>${c.active?'Activo':'Inactivo'}</td></tr>`).join('')||'<tr><td colspan="7">Sem componentes configurados.</td></tr>';
+ const ec=$('hrEmployeeCompBody');
+ if(ec)ec.innerHTML=hrEmployeeCompensations.map(c=>{const e=hrEmployees.find(z=>z.id===c.employee_id),comp=hrPayrollComponents.find(z=>z.id===c.component_id);return `<tr><td>${hrEsc(e?.full_name||'—')}</td><td>${hrEsc(comp?.name||'Componente')}</td><td>${hrMoney(c.amount)}</td><td>${c.rate_percent==null?'—':hrEsc(c.rate_percent)+'%'}</td><td>${hrDate(c.effective_from)}</td><td>${hrDate(c.effective_to)}</td><td>${c.is_recurring?'Sim':'Não'}</td><td>${c.active?'Activo':'Inactivo'}</td></tr>`}).join('')||'<tr><td colspan="8">Ainda não existem remunerações atribuídas individualmente.</td></tr>';
+ const rules=$('hrStatutoryRulesBody');
+ if(rules)rules.innerHTML=hrStatutoryRules.map(r=>`<tr><td>${hrEsc(r.rule_code)}</td><td>${r.rate_percent==null?'—':hrEsc(r.rate_percent)+'%'}</td><td>${hrMoney(r.fixed_amount)}</td><td>${hrDate(r.effective_from)} – ${hrDate(r.effective_to)}</td><td>${r.active?'Activa':'Inactiva'}</td></tr>`).join('')||'<tr><td colspan="5">Sem regras legais visíveis para esta empresa.</td></tr>';
+ if(note)note.textContent=errors.length?'Algumas tabelas não puderam ser consultadas: '+errors.join(' | '):'Dados actualizados a partir do Supabase. Consulta filtrada pela empresa activa e pelas políticas RLS.';
+}
+async function previewHRIRPS(){
+ if(!hrIsAdmin())return toast('Acesso reservado à administração.');
+ const gross=Number(prompt('Informe o rendimento bruto tributável (MZN):','0'));
+ if(!Number.isFinite(gross)||gross<0)return;
+ const deps=Number(prompt('Número de dependentes:','0'));
+ if(!Number.isInteger(deps)||deps<0)return toast('Número de dependentes inválido.');
+ const ref=prompt('Data de referência (AAAA-MM-DD):',new Date().toISOString().slice(0,10))||new Date().toISOString().slice(0,10);
+ try{
+  const r=await sb.rpc('calculate_hr_irps',{p_company_id:companyId,p_gross_salary:gross,p_dependents:deps,p_reference_date:ref});
+  if(r.error)throw r.error;
+  const row=(r.data||[])[0];if(!row)return toast('A função não devolveu um escalão IRPS aplicável.');
+  alert('Pré-visualização IRPS\\nRendimento bruto: '+hrMoney(row.gross_salary)+'\\nDependentes: '+row.dependents+'\\nEscalão: '+row.bracket_order+'\\nIRPS estimado: '+hrMoney(row.irps_amount)+'\\n\\nSimulação: não foi lançado numa folha salarial.');
+ }catch(e){toast('Não foi possível calcular o IRPS: '+errText(e))}
+}
+
 async function loadHREmployeeUserOptions(selectedUserId=''){
  const sel=$('hreUserId');
  sel.innerHTML='<option value="">Sem conta associada</option>';
