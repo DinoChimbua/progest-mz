@@ -1,0 +1,19 @@
+PROGEST MZ V43.6 — UTILIZADORES POR FILIAL
+
+Inclui:
+- Associação de funcionários da empresa a uma filial.
+- Consulta de utilizadores autorizados em cada filial.
+- Activação e revogação de acesso à filial.
+- Registo de auditoria quando a acção é permitida pela tabela activity_logs.
+- Mantém a estrutura PWA, manifest, service worker, favicon e ícones herdados da V43.5.
+
+Requisitos Supabase:
+- Tabelas branches, branch_users, company_users e profiles existentes.
+- branch_users deve conter id, company_id, branch_id, user_id, active, created_at.
+- Políticas RLS devem permitir SELECT aos membros e INSERT/UPDATE apenas a administradores da empresa, conforme a migração V43.
+- A função logActivity depende da estrutura e políticas existentes de activity_logs.
+
+Importante:
+- Esta interface administra associações; não substitui as políticas RLS das tabelas operacionais.
+- A função is_branch_member da migração V43.1 é que deve ser usada nas políticas de dados para aplicar o acesso por filial.
+- Testar primeiro com contas e dados de demonstração.

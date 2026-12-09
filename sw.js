@@ -1,6 +1,6 @@
-/* ProGest MZ V43.4 — actualização automática controlada.
+/* ProGest MZ V44.0 — actualização automática controlada.
    Cache apenas do shell público; nunca guarda dados privados nem respostas Supabase. */
-const CACHE_NAME = 'progest-mz-shell-v43-4';
+const CACHE_NAME = 'progest-v47-0-2';
 const APP_SHELL = ['./', './index.html', './manifest.json', './favicon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 self.addEventListener('install', event => {
  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));

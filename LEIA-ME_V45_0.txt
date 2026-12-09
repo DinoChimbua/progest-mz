@@ -1,0 +1,23 @@
+PROGEST MZ V45.0 — CÓDIGO DE BARRAS E LEITURA
+
+- Leitura pela câmara traseira em navegadores compatíveis com BarcodeDetector.
+- Entrada manual alternativa e suporte a leitores USB/Bluetooth que funcionam como teclado.
+- Pesquisa por código/SKU na lista de produtos.
+- Preenchimento do código no formulário de produto.
+- Geração de código interno simples (PG + sequência temporal).
+- Impressão de etiqueta individual com nome, código CODE128 e preço.
+
+Notas:
+- A câmara exige HTTPS, permissão do navegador e suporte a BarcodeDetector.
+- Se não houver suporte, use leitor USB/Bluetooth ou entrada manual.
+- A biblioteca JsBarcode é carregada por CDN; imprimir barras exige internet.
+- A geração interna não consulta duplicados automaticamente. Confirme antes de guardar.
+- Usa a coluna products.barcode existente; não requer SQL.
+- Ler um código localiza o produto; não movimenta stock automaticamente.
+- Não foi activada leitura automática na finalização de vendas nesta fase.
+
+Instalação:
+1. Faça cópia de segurança da versão anterior.
+2. Publique a pasta progest_v45_0 mantendo a estrutura.
+3. Actualize/limpe a cache da PWA.
+4. Em Produtos e stock, teste leitura manual e por câmara.

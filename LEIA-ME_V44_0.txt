@@ -1,0 +1,31 @@
+PROGEST MZ V44.0 — GESTÃO FINANCEIRA AVANÇADA (FASE 1)
+
+BASE: V43.8
+
+NOVIDADES
+- Novo painel Fluxo financeiro avançado dentro da Tesouraria.
+- Filtros por período, conta, filial, movimentos sem filial e direcção (entrada/saída).
+- Indicadores de entradas, saídas e saldo líquido em MZN.
+- Detalhe dos movimentos e exportação CSV compatível com Excel.
+- A consulta de movimentos deixou de estar limitada aos 300 registos mais recentes.
+- Cache do PWA actualizado para V44.0.
+
+INSTALAÇÃO
+1. Faça cópia de segurança da versão actualmente publicada.
+2. Extraia o ZIP e publique a pasta progest_v44_0 mantendo a estrutura.
+3. Abra a aplicação online, actualize e entre novamente na empresa.
+4. Abra Tesouraria e teste os filtros e a exportação.
+
+SUPABASE / SQL
+Esta fase não adiciona tabelas nem altera políticas RLS; não é necessário executar SQL novo.
+A leitura depende das permissões já existentes em financial_transactions e financial_accounts.
+
+LIMITAÇÕES IMPORTANTES
+- O fluxo é calculado a partir dos movimentos registados em financial_transactions; não cria movimentos para vendas/despesas antigas que ainda não tenham sido integradas.
+- A equivalência MZN depende do amount_mzn e da taxa gravada no momento do movimento.
+- Não é ainda reconciliação bancária, orçamento, previsão, contas a pagar nem demonstração contabilística oficial.
+- Validar com dados reais antes de utilizar para fecho financeiro.
+
+VALIDAÇÃO TÉCNICA
+- Sintaxe JavaScript validada com Node.js.
+- Não foi possível testar operações reais contra a base Supabase do utilizador.

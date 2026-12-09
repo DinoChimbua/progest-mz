@@ -14,8 +14,12 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23123d70'/%3E%3Ctext x='32' y='45' font-size='43' text-anchor='middle' font-family='Arial' font-weight='bold' fill='white'%3EP%3C/text%3E%3C/svg%3E">
 
-<title>ProGest MZ V43.3 — Transferências e Histórico</title>
+<title>ProGest MZ V47.0.2 — Correcção de downloads</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+<script>document.addEventListener("click",e=>{const b=e.target.closest('.navbtn[data-page="data-portability"]');if(b)setTimeout(()=>{if(typeof loadPortabilityInfo==="function")loadPortabilityInfo();},0);});</script>
 <style>
 :root{--blue:#123d70;--blue2:#1d5b9e;--orange:#f39a27;--bg:#f3f6fa;--ink:#1d2939;--muted:#667085;--line:#e4e9f0;--white:#fff;--green:#16845b;--red:#c0392b}
 *{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink)}
@@ -112,6 +116,7 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
    <button class="navbtn" data-page="purchases">▧ Compras</button>
    <button class="navbtn" data-page="clients">♙ Clientes</button>
    <button class="navbtn" data-page="suppliers">♧ Fornecedores</button>
+   <button class="navbtn" id="navPayables" data-page="payables">💳 Contas a pagar</button>
    <button class="navbtn" id="navOrders" data-page="orders">☷ Encomendas</button>
    <button class="navbtn" data-page="expenses">↘ Despesas</button>
    <button class="navbtn hidden" id="navTreasury" data-page="treasury">💰 Tesouraria</button>
@@ -122,6 +127,7 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
    <button class="navbtn hidden" id="navHR" data-page="hr">♙ Recursos Humanos</button>
    <button class="navbtn" id="navBranches" data-page="branches">🏢 Filiais</button>
    <button class="navbtn" data-page="settings">⚙ Módulos da empresa</button>
+   <button class="navbtn" data-page="data-portability">⇩ Os meus dados</button>
    <button class="navbtn hidden" id="navUsers" data-page="users">♙ Utilizadores e permissões</button>
    <button class="navbtn hidden" id="navAudit" data-page="audit">▤ Histórico de actividades</button>
    <button class="navbtn hidden" id="navSuperAdmin" data-page="superadmin">⚙ Administração global</button>
@@ -161,7 +167,7 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
    </section>
    <section id="page-products" class="page hidden">
     <div class="pagehead"><div><h1>Produtos e stock</h1><div class="muted">Fotografias, preços, entradas, saídas e ajustes por contagem física</div></div><button onclick="openProduct()">+ Novo produto</button></div>
-    <div class="panel"><input id="productSearch" placeholder="Pesquisar produto por nome, código ou categoria..." oninput="renderProducts()"></div>
+    <div class="panel"><div class="grid2"><div class="field"><label>Pesquisar produto</label><input id="productSearch" placeholder="Nome, SKU ou código de barras..." oninput="renderProducts()"></div><div class="field" style="align-self:end"><button type="button" onclick="openBarcodeScanner('products')">📷 Ler código com câmara</button></div></div><div class="small muted">Também pode usar um leitor USB/Bluetooth: leia o código no campo de pesquisa.</div><div class="actions" style="margin-top:12px"><button type="button" class="secondary" onclick="exportProductsExcel()">⬇ Exportar Excel</button><button type="button" class="secondary" onclick="$('productsExcelInput').click()">⬆ Importar Excel</button><button type="button" class="secondary" onclick="downloadProductsTemplate()">Modelo Excel</button><input id="productsExcelInput" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importProductsExcel(this.files[0]);this.value=''"></div><small class="muted">Importação actualiza produtos pelo ID ou SKU; produtos sem correspondência são criados. Faça cópia de segurança antes de importar.</small></div>
     <div class="panel tablewrap"><table><thead><tr><th>Foto</th><th>Produto</th><th>Código</th><th>Compra</th><th>Venda</th><th>Stock</th><th>Validade</th><th>Estado</th><th>Acção</th></tr></thead><tbody id="productsBody"></tbody></table></div>
    </section>
 
@@ -185,6 +191,13 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
     <div class="panel tablewrap"><table><thead><tr><th>Nome</th><th>Telefone</th><th>E-mail</th><th>NUIT</th></tr></thead><tbody id="suppliersBody"></tbody></table></div>
    </section>
 
+   <section id="page-payables" class="page hidden">
+    <div class="pagehead"><div><h1>Contas a pagar</h1><div class="muted">Dívidas, pagamentos parciais e obrigações aos fornecedores.</div></div><div class="actions"><button onclick="openPayableForm()">+ Registar dívida</button><button class="secondary" onclick="loadPayables()">Actualizar</button></div></div>
+    <div class="cards"><div class="card"><div class="muted">Total em dívida</div><div class="num" id="payableTotal">—</div></div><div class="card"><div class="muted">Dívidas vencidas</div><div class="num" id="payableOverdue">—</div></div><div class="card"><div class="muted">Registos pendentes</div><div class="num" id="payableCount">—</div></div></div>
+    <div class="panel"><div class="grid3"><div class="field"><label>Fornecedor</label><select id="payableFilterSupplier" onchange="renderPayables()"><option value="">Todos</option></select></div><div class="field"><label>Estado</label><select id="payableFilterStatus" onchange="renderPayables()"><option value="">Todos</option><option value="pending">Pendente</option><option value="partial">Parcial</option><option value="overdue">Vencida</option><option value="paid">Paga</option></select></div><div class="field"><label>Pesquisar factura/descrição</label><input id="payableSearch" oninput="renderPayables()" placeholder="Pesquisar..."></div></div></div>
+    <div class="panel tablewrap"><table><thead><tr><th>Vencimento</th><th>Fornecedor</th><th>Factura</th><th>Total</th><th>Pago</th><th>Saldo</th><th>Estado</th><th>Acção</th></tr></thead><tbody id="payablesBody"><tr><td colspan="8">Carregue os registos.</td></tr></tbody></table></div>
+    <div class="notice" id="payablesNotice">Os pagamentos são processados pela função segura pay_supplier_payable. Esta interface requer ligação à Supabase.</div>
+   </section>
    <section id="page-orders" class="page hidden">
     <div class="pagehead"><div><h1 id="ordersTitle">Encomendas</h1><div id="ordersSub" class="muted">Acompanhar pedidos de clientes</div></div><button onclick="openOrder()">+ Nova encomenda</button></div>
     <div class="panel tablewrap"><table><thead><tr><th>Número</th><th>Filial</th><th>Cliente</th><th>Descrição</th><th>Prazo</th><th>Total</th><th>Estado</th></tr></thead><tbody id="ordersBody"></tbody></table></div>
@@ -209,6 +222,25 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
      <div class="pagehead"><h2>Movimentos</h2><div class="actions"><button id="trAddMovement" onclick="openTreasuryMovement()">+ Entrada / saída</button><button id="trTransfer" class="secondary" onclick="openTreasuryTransfer()">Transferir</button></div></div>
      <div class="tablewrap"><table><thead><tr><th>Data</th><th>Conta</th><th>Descrição</th><th>Tipo</th><th>Valor</th><th>Equivalente MZN</th><th>Acção</th></tr></thead><tbody id="trMovementsBody"></tbody></table></div>
      <p class="small muted">Os saldos são calculados pelos movimentos registados. Contas sem saldo inicial confirmado não recebem saldos inventados.</p>
+    </div>
+    <div class="panel" id="trCashFlowPanel">
+     <div class="pagehead"><div><h2>Fluxo financeiro avançado</h2><div class="small muted">Entradas, saídas e saldo líquido calculados a partir dos movimentos da tesouraria.</div></div><button class="secondary" onclick="renderTreasuryCashFlow()">Actualizar análise</button></div>
+     <div class="grid3">
+      <div class="field"><label>Data inicial</label><input type="date" id="trFlowFrom" onchange="renderTreasuryCashFlow()"></div>
+      <div class="field"><label>Data final</label><input type="date" id="trFlowTo" onchange="renderTreasuryCashFlow()"></div>
+      <div class="field"><label>Conta</label><select id="trFlowAccount" onchange="renderTreasuryCashFlow()"><option value="">Todas as contas</option></select></div>
+      <div class="field"><label>Filial</label><select id="trFlowBranch" onchange="renderTreasuryCashFlow()"><option value="">Todas as filiais</option><option value="__none__">Sem filial atribuída</option></select></div>
+      <div class="field"><label>Tipo de movimento</label><select id="trFlowDirection" onchange="renderTreasuryCashFlow()"><option value="">Entradas e saídas</option><option value="in">Entradas</option><option value="out">Saídas</option></select></div>
+      <div class="field" style="align-self:end"><button class="secondary" onclick="clearTreasuryCashFlowFilters()">Limpar filtros</button></div>
+     </div>
+     <div class="cards">
+      <div class="card"><div class="muted">Total de entradas (MZN)</div><div class="num" id="trFlowIn">0,00</div></div>
+      <div class="card"><div class="muted">Total de saídas (MZN)</div><div class="num" id="trFlowOut">0,00</div></div>
+      <div class="card"><div class="muted">Saldo líquido (MZN)</div><div class="num" id="trFlowNet">0,00</div></div>
+     </div>
+     <div class="actions"><button onclick="exportTreasuryCashFlowCSV()">Exportar fluxo CSV (Excel)</button></div>
+     <div class="tablewrap"><table><thead><tr><th>Data</th><th>Conta</th><th>Filial</th><th>Descrição</th><th>Tipo</th><th>Entrada (MZN)</th><th>Saída (MZN)</th></tr></thead><tbody id="trFlowBody"><tr><td colspan="7">A carregar movimentos...</td></tr></tbody></table></div>
+     <p class="small muted" id="trFlowNote">O relatório considera apenas movimentos registados na Tesouraria. Não substitui reconciliação bancária nem contabilidade oficial.</p>
     </div>
     <div id="trMessage" class="small muted"></div>
    </section>
@@ -241,7 +273,8 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
    </section>
    <section id="page-reports" class="page hidden">
     <div class="pagehead"><div><h1>Relatórios</h1><div class="muted">Resumo financeiro operacional e controlo de inventário</div></div><button onclick="loadReports()">Actualizar</button></div>
-    <div class="panel"><h2>Relatório financeiro</h2><div class="grid2"><div class="field"><label>Data inicial</label><input type="date" id="revenueFrom" onchange="loadReports()"></div><div class="field"><label>Data final</label><input type="date" id="revenueTo" onchange="loadReports()"></div></div><div class="actions"><button onclick="exportFinancialPDF()">Exportar PDF</button><button class="secondary" onclick="exportFinancialCSV()">Exportar Excel (CSV)</button><button class="secondary" onclick="clearRevenueDates()">Limpar datas</button></div></div>
+    <div class="panel"><h2>Relatório financeiro</h2><div class="grid3"><div class="field"><label>Data inicial</label><input type="date" id="revenueFrom" onchange="loadReports()"></div><div class="field"><label>Data final</label><input type="date" id="revenueTo" onchange="loadReports()"></div><div class="field" id="reportBranchFilterWrap"><label>Filial</label><select id="reportBranchFilter" onchange="loadReports()"><option value="">Todas as filiais</option></select></div></div><div class="actions"><button onclick="exportFinancialPDF()">Exportar PDF</button><button class="secondary" onclick="exportFinancialCSV()">Exportar Excel (CSV)</button><button class="secondary" onclick="clearRevenueDates()">Limpar filtros</button></div></div>
+    <div class="panel" id="branchPerformancePanel"><h2>Desempenho por filial</h2><div class="muted small">Resumo calculado com vendas e despesas registadas no período. Registos sem filial aparecem como “Geral / não atribuída”.</div><div class="tablewrap"><table><thead><tr><th>Filial</th><th>Vendas</th><th>Despesas</th><th>Saldo simples</th><th>N.º vendas</th><th>N.º despesas</th></tr></thead><tbody id="branchReportBody"><tr><td colspan="6">A carregar...</td></tr></tbody></table></div></div>
     <div class="cards"><div class="card"><div class="muted">Vendas concluídas</div><div class="num" id="rSales">—</div></div><div class="card"><div class="muted">Despesas registadas</div><div class="num" id="rExpenses">—</div></div><div class="card"><div class="muted">Saldo simples</div><div class="num" id="rBalance">—</div></div><div class="card" id="rLowCard"><div class="muted">Produtos com stock baixo</div><div class="num" id="rLow">—</div></div></div>
     <div class="notice">Este resumo é operacional e não substitui demonstrações financeiras ou apuramento fiscal oficial.</div>
     <div class="pagehead" style="margin-top:24px"><div><h2>Histórico de movimentos de stock</h2><div class="muted">Entradas, saídas e ajustes registados nesta empresa.</div></div><div class="actions"><button class="secondary" onclick="loadStockHistory()">Actualizar histórico</button><button onclick="exportStockHistoryPDF()">Exportar PDF</button><button class="secondary" onclick="exportStockHistoryCSV()">Exportar Excel (CSV)</button></div></div>
@@ -287,7 +320,7 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
    <section id="page-superadmin" class="page hidden">
     <div class="pagehead"><div><h1>Administração global</h1><div class="muted">Gestão de empresas, estado e validade das licenças.</div></div><button onclick="loadGlobalCompanies()">Actualizar lista</button></div>
     <div class="notice">Área exclusiva do superadministrador. Criar uma empresa não associa automaticamente utilizadores nem concede acesso aos dados.</div>
-    <div class="panel"><h2>Registar empresa</h2><div class="grid2"><div class="field"><label>Nome da empresa *</label><input id="gaName"></div><div class="field"><label>NUIT</label><input id="gaNuit"></div><div class="field"><label>Tipo de actividade</label><input id="gaType" placeholder="Comércio, serviços, gráfica..."></div><div class="field"><label>Validade da licença</label><input id="gaExpiry" type="date"></div><div class="field"><label>Logótipo da empresa</label><input id="gaLogo" type="file" accept="image/png,image/jpeg,image/webp"></div></div><button onclick="createGlobalCompany()">Registar empresa</button><div id="gaMessage" class="small muted"></div></div>
+    <div class="panel"><h2>Registar empresa</h2><div class="grid2"><div class="field"><label>Nome da empresa *</label><input id="gaName"></div><div class="field"><label>NUIT</label><input id="gaNuit"></div><div class="field"><label>Tipo de actividade</label><input id="gaType" placeholder="Comércio, serviços, gráfica..."></div><div class="field"><label>Modo de funcionamento *</label><select id="gaBranchMode"><option value="single">Sede única</option><option value="multi">Multifiliais</option></select><small class="muted">Pode alterar esta configuração posteriormente na gestão da empresa.</small></div><div class="field"><label>Validade da licença</label><input id="gaExpiry" type="date"></div><div class="field"><label>Logótipo da empresa</label><input id="gaLogo" type="file" accept="image/png,image/jpeg,image/webp"></div></div><button onclick="createGlobalCompany()">Registar empresa</button><div id="gaMessage" class="small muted"></div></div>
     <div class="panel tablewrap"><h2>Empresas registadas</h2><table><thead><tr><th>Empresa</th><th>NUIT</th><th>Actividade</th><th>Estado</th><th>Validade</th><th>Utilizadores</th><th>Acção</th></tr></thead><tbody id="globalCompaniesBody"><tr><td colspan="7">Carregue a lista.</td></tr></tbody></table></div>
    </section>
 
@@ -393,6 +426,16 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
     <div class="pagehead"><div><h1>Gestão de filiais</h1><div class="muted">Cadastre estabelecimentos, consulte stock e associe operações às respectivas filiais.</div></div><div class="actions"><button class="secondary" onclick="loadBranches()">Actualizar</button><button onclick="openBranchForm()">+ Nova filial</button></div></div>
     <div class="notice" id="branchNotice">A carregar filiais...</div>
     <div class="panel"><h2>Filiais da empresa</h2><div class="tablewrap"><table><thead><tr><th>Nome</th><th>Endereço</th><th>Telefone</th><th>Stock associado</th><th>Acções</th></tr></thead><tbody id="branchesBody"><tr><td colspan="5">A carregar...</td></tr></tbody></table></div></div>
+    <div class="panel"><h2>Utilizadores autorizados por filial</h2>
+     <div class="muted small">Associe funcionários às filiais onde podem operar. Esta gestão exige permissões de administrador da empresa.</div>
+     <div class="grid2">
+      <div class="field"><label>Filial</label><select id="branchUsersBranch" onchange="loadBranchUsers()"><option value="">Seleccione uma filial</option></select></div>
+      <div class="field"><label>Funcionário</label><select id="branchUsersMember"><option value="">Seleccione um funcionário</option></select></div>
+     </div>
+     <div class="actions"><button onclick="assignUserToBranch()">Autorizar funcionário nesta filial</button><button class="secondary" onclick="loadBranchUsers()">Actualizar lista</button></div>
+     <div class="notice" id="branchUsersNotice">Seleccione uma filial para consultar os utilizadores autorizados.</div>
+     <div class="tablewrap"><table><thead><tr><th>Funcionário</th><th>Utilizador</th><th>Estado</th><th>Acções</th></tr></thead><tbody id="branchUsersBody"><tr><td colspan="4">Seleccione uma filial.</td></tr></tbody></table></div>
+    </div>
     <div class="panel"><h2>Stock por filial</h2><div class="grid2"><div class="field"><label>Filial</label><select id="branchStockSelect" onchange="loadBranchStock()"><option value="">Seleccione uma filial</option></select></div><div class="field"><label>Pesquisar produto</label><input id="branchStockSearch" oninput="renderBranchStock()" placeholder="Nome do produto ou código"></div></div><div class="tablewrap"><table><thead><tr><th>Produto</th><th>Código</th><th>Quantidade nesta filial</th><th>Preço de venda</th></tr></thead><tbody id="branchStockBody"><tr><td colspan="4">Seleccione uma filial.</td></tr></tbody></table></div></div>
     <div class="panel">
      <div class="pagehead"><div><h2>Transferências entre filiais</h2><div class="muted">Envie produtos para outra filial e confirme a recepção no destino.</div></div><button onclick="openBranchTransferForm()">+ Nova transferência</button></div>
@@ -401,6 +444,22 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
      <div id="branchTransferNotice" class="small muted" aria-live="polite"></div>
     </div>
     <div class="notice">As operações passam a guardar a filial responsável. O stock por filial continua separado do stock global legado; valide saldos antes de utilizar em produção.</div>
+   </section>
+   <section id="page-data-portability" class="page hidden">
+    <div class="pagehead"><div><h1>Exportação e portabilidade dos dados</h1><div class="muted">Descarregue uma cópia dos dados da empresa actualmente seleccionada.</div></div><button class="secondary" onclick="loadPortabilityInfo()">Actualizar</button></div>
+    <div class="notice"><strong>Os seus dados pertencem à sua empresa.</strong> A exportação cria uma cópia e não elimina nem altera os registos originais. Proteja os ficheiros descarregados, pois podem conter informação comercial e pessoal.</div>
+    <div class="panel">
+     <h2>Exportar dados da empresa</h2>
+     <p id="portabilityCompany" class="muted">Empresa: a carregar...</p>
+     <div class="grid2">
+      <div class="field"><label>Conteúdo</label><select id="portabilityScope"><option value="all">Todos os módulos disponíveis</option><option value="operations">Operações e cadastros</option><option value="finance">Dados financeiros</option><option value="people">Clientes, fornecedores e funcionários</option></select></div>
+      <div class="field"><label>Formato</label><select id="portabilityFormat"><option value="xlsx">Excel (.xlsx) — várias folhas</option><option value="json">JSON — pacote de dados estruturado</option><option value="csv">CSV — pacote ZIP com ficheiros separados</option></select></div>
+     </div>
+     <div class="actions"><button onclick="exportCompanyData()">Preparar exportação</button></div>
+     <div id="portabilityStatus" class="small muted" aria-live="polite"></div>
+    </div>
+    <div class="panel"><h2>O que será incluído</h2><div id="portabilityTables" class="small muted">A exportação consulta apenas registos associados à empresa seleccionada e inclui apenas tabelas acessíveis à sua conta.</div></div>
+    <div class="notice">Para encerrar um contrato, solicite a exportação antes da suspensão da conta. A exportação não elimina os dados; a retenção e eventual eliminação devem seguir o contrato e as obrigações legais aplicáveis.</div>
    </section>
    <section id="page-settings" class="page hidden">
     <div class="pagehead"><div><h1>Configuração dos módulos</h1><div class="muted">Ajuste o tipo de actividade e os módulos visíveis nesta empresa.</div></div></div>
@@ -417,6 +476,7 @@ let offlinePendingSales=[], syncingPendingSales=false, syncingPendingRecords=fal
 let stockMovements=[];
 let branches=[],branchStockRows=[];
 let currentCompanyRole='';
+let companyBranchMode='single', companyBranchSettings=null;
 let currentUserName='', currentUsername='';
 let hrEmployees=[],hrDepartments=[],hrPositions=[],hrContracts=[],hrAttendance=[],hrLeaveRequests=[],hrEditingEmployeeId=null,hrCanManage=false;
 let hrPayrollPeriods=[],hrPayrollItems=[],hrPayrollComponents=[],hrEmployeeCompensations=[],hrStatutoryRules=[],hrPayrollLines=[];
@@ -914,6 +974,7 @@ async function startApp(){
   const cached=JSON.parse(localStorage.getItem('progest_offline_context')||'null');
   if(!cached?.company?.id)throw new Error('Não existe empresa guardada para acesso offline.');
   currentUserName=cached.user?.name||cached.user?.email||'Utilizador';currentCompanyRole=cached.user?.role||'';
+  if(cached.branchSettings)localStorage.setItem('progest_branch_mode_'+cached.company.id,JSON.stringify(cached.branchSettings));
   await setCompany(cached.company);hide($('login'));show($('app'));return;
  }
  $('loginmsg').textContent='A carregar o perfil da conta...';
@@ -975,7 +1036,20 @@ async function setCompany(c){
  companyId=c.id;companyName=c.name;
  await loadActiveCompanyLogo();
  currentCompanyRole='';
- if(navigator.onLine&&sb){try{const rr=await sb.from('company_users').select('role').eq('company_id',companyId).eq('user_id',session.user.id).eq('active',true).maybeSingle();if(!rr.error)currentCompanyRole=rr.data?.role||'';}catch(e){console.warn('Não foi possível determinar o papel:',e)}}$('companyLabel').textContent=c.name;$('dashboardCompany').textContent=c.name;
+ if(navigator.onLine&&sb){try{const rr=await sb.from('company_users').select('role').eq('company_id',companyId).eq('user_id',session.user.id).eq('active',true).maybeSingle();if(!rr.error)currentCompanyRole=rr.data?.role||'';}catch(e){console.warn('Não foi possível determinar o papel:',e)}}
+ // Cada empresa lê a sua própria configuração de sede única ou multifiliais.
+ companyBranchMode='single';companyBranchSettings=null;
+ if(navigator.onLine&&sb){
+  try{
+   const br=await sb.from('company_branch_settings').select('branch_mode,default_branch_id,allow_branch_management').eq('company_id',companyId).maybeSingle();
+   if(!br.error&&br.data){companyBranchSettings=br.data;companyBranchMode=br.data.branch_mode==='multi'?'multi':'single';}
+   else if(br.error)console.warn('Configuração de filiais indisponível; a gestão ficará oculta por segurança:',br.error);
+  }catch(e){console.warn('Não foi possível consultar o modo de filiais:',e)}
+ }else{
+  const cachedBranch=JSON.parse(localStorage.getItem('progest_branch_mode_'+companyId)||'null');
+  if(cachedBranch){companyBranchSettings=cachedBranch;companyBranchMode=cachedBranch.branch_mode==='multi'?'multi':'single';}
+ }
+ $('companyLabel').textContent=c.name;$('dashboardCompany').textContent=c.name;
  $('userLabel').textContent=currentUserName||session?.user?.email||'Utilizador';
  $('userRoleLabel').textContent=isSuperAdmin?'Super Administrador':({owner:'Proprietário',admin:'Administrador',employee:'Funcionário'}[currentCompanyRole]||'Utilizador');
  companyType=classifyCompany(c);
@@ -993,8 +1067,9 @@ async function setCompany(c){
  localStorage.setItem('progest_offline_context',JSON.stringify({
   user:{id:session.user.id,email:session.user.email||'',name:currentUserName||session.user.email||'Utilizador',role:currentCompanyRole||''},
   company:{id:companyId,name:companyName,business_type:c.business_type||''},
-  companyType,enabledModules
+  branchSettings:companyBranchSettings,companyType,enabledModules
  }));
+ if(companyBranchSettings)localStorage.setItem('progest_branch_mode_'+companyId,JSON.stringify(companyBranchSettings));
  applyCompanyModules();
  $('navUsers').classList.toggle('hidden',!['owner','admin'].includes(currentCompanyRole)&&!isSuperAdmin);
  $('navAudit').classList.toggle('hidden',!['owner','admin'].includes(currentCompanyRole)&&!isSuperAdmin);
@@ -1019,7 +1094,11 @@ function defaultModules(t){
 }
 function typeLabel(t){return t==='services'?'Prestação de serviços':t==='trade'?'Comércio / produtos':'Actividade mista'}
 function applyCompanyModules(){
- document.querySelectorAll('.navbtn[data-page]').forEach(b=>{const k=b.dataset.page;const alwaysVisible=['dashboard','settings','quotes','branches','users','audit','superadmin'];const hide=k==='superadmin'?!isSuperAdmin:(!alwaysVisible.includes(k)&&k!=='receivables'&&!enabledModules[k]);b.classList.toggle('hidden',hide)});
+ const branchNav=$('navBranches'),branchPage=$('page-branches');
+ const canManageBranches=companyBranchMode==='multi'&&companyBranchSettings?.allow_branch_management===true;
+ if(branchNav)branchNav.classList.toggle('hidden',!canManageBranches);
+ if(branchPage&&!canManageBranches){hide(branchPage);if(branchNav?.classList.contains('active')){branchNav.classList.remove('active');const dashNav=document.querySelector('.navbtn[data-page="dashboard"]');if(dashNav)dashNav.classList.add('active');show($('page-dashboard'));}}
+ document.querySelectorAll('.navbtn[data-page]').forEach(b=>{const k=b.dataset.page;const alwaysVisible=['dashboard','settings','quotes','users','audit','superadmin','data-portability'];const hide=k==='superadmin'?!isSuperAdmin:(k==='branches'?!canManageBranches:(!alwaysVisible.includes(k)&&k!=='receivables'&&!enabledModules[k]));b.classList.toggle('hidden',hide)});
  $('dashboardType').textContent=typeLabel(companyType);$('companyTypeSelect').value=companyType;renderModuleChecks();$('rLowCard').classList.toggle('hidden',!enabledModules.products);
  $('kMainLabel').textContent=companyType==='services'?'Serviços activos':'Produtos activos';
  $('kThirdLabel').textContent=companyType==='services'?'Encomendas / trabalhos':'Vendas registadas';
@@ -1049,11 +1128,12 @@ document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',async
  if(required&&!await hasCompanyPermission(required)){toast('Não tem permissão para consultar este módulo.');return;}
  document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');
  document.querySelectorAll('.page').forEach(x=>hide(x));show($('page-'+b.dataset.page));
- if(b.dataset.page==='dashboard')loadDashboard();if(b.dataset.page==='reports'){loadReports();loadStockHistory()}if(b.dataset.page==='users'){prepareUserInviteForm();loadCompanyUsers();}if(b.dataset.page==='audit')loadActivityHistory();if(b.dataset.page==='superadmin')loadGlobalCompanies();if(b.dataset.page==='treasury')loadTreasury();if(b.dataset.page==='finance')loadFinanceAnalysis();if(b.dataset.page==='receivables')loadReceivables();if(b.dataset.page==='quotes')loadQuotations();if(b.dataset.page==='hr')loadHR();if(b.dataset.page==='branches')loadBranches()
+ if(b.dataset.page==='dashboard')loadDashboard();if(b.dataset.page==='reports'){loadReports();loadStockHistory()}if(b.dataset.page==='users'){prepareUserInviteForm();loadCompanyUsers();}if(b.dataset.page==='audit')loadActivityHistory();if(b.dataset.page==='superadmin')loadGlobalCompanies();if(b.dataset.page==='treasury')loadTreasury();if(b.dataset.page==='finance')loadFinanceAnalysis();if(b.dataset.page==='receivables')loadReceivables();if(b.dataset.page==='quotes')loadQuotations();if(b.dataset.page==='hr')loadHR();if(b.dataset.page==='branches')loadBranches();if(b.dataset.page==='payables')loadPayables()
 }));
 
 async function loadBranches(){
  const body=$('branchesBody'),notice=$('branchNotice');if(!body||!companyId)return;
+ if(companyBranchMode!=='multi'||companyBranchSettings?.allow_branch_management!==true){notice.textContent='Esta empresa está configurada para funcionar apenas com a sede. A gestão de filiais está desactivada.';return;}
  if(!navigator.onLine||!sb){notice.textContent='A consulta e gestão de filiais requerem ligação ao Supabase.';return;}
  body.innerHTML='<tr><td colspan="5">A carregar...</td></tr>';
  const r=await sb.from('branches').select('*').eq('company_id',companyId).order('created_at',{ascending:true});
@@ -1061,7 +1141,56 @@ async function loadBranches(){
  branches=r.data||[];notice.textContent=branches.length+' filial(is) encontrada(s).';
   await loadBranchTransfers();
  $('branchStockSelect').innerHTML='<option value="">Seleccione uma filial</option>'+branches.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('');
+ const branchOptions='<option value="">Seleccione uma filial</option>'+branches.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('');
+ if($('branchUsersBranch')){$('branchUsersBranch').innerHTML=branchOptions;}
+ if($('branchUsersBranch')?.value)await loadBranchUsers();
+ else if($('branchUsersBody'))$('branchUsersBody').innerHTML='<tr><td colspan="4">Seleccione uma filial.</td></tr>';
+ await loadBranchUserCandidates();
  body.innerHTML=branches.map(b=>`<tr><td><b>${esc(b.name)}</b></td><td>${esc(b.address||'—')}</td><td>${esc(b.phone||'—')}</td><td>Consultar abaixo</td><td><button class="secondary" onclick="openBranchForm('${b.id}')">Editar</button></td></tr>`).join('')||'<tr><td colspan="5">Ainda não existem filiais.</td></tr>';
+}
+async function loadBranchUserCandidates(){
+ const sel=$('branchUsersMember');if(!sel)return;
+ if(!navigator.onLine||!sb||!companyId){sel.innerHTML='<option value="">Indisponível offline</option>';return;}
+ const r=await sb.from('company_users').select('user_id,role,active').eq('company_id',companyId).eq('active',true).order('created_at',{ascending:true});
+ if(r.error){sel.innerHTML='<option value="">Erro ao carregar funcionários</option>';return;}
+ const members=r.data||[],ids=members.map(x=>x.user_id);
+ let profiles=[];if(ids.length){const p=await sb.from('profiles').select('id,full_name').in('id',ids);if(!p.error)profiles=p.data||[];}
+ const names=new Map(profiles.map(x=>[x.id,x.full_name||'']));
+ sel.innerHTML='<option value="">Seleccione um funcionário</option>'+members.map(m=>`<option value="${m.user_id}">${esc(names.get(m.user_id)||('Utilizador '+m.user_id.slice(0,8)))} · ${esc(m.role||'employee')}</option>`).join('');
+}
+async function loadBranchUsers(){
+ const branchId=val('branchUsersBranch'),body=$('branchUsersBody'),notice=$('branchUsersNotice');if(!body||!notice)return;
+ if(!branchId){body.innerHTML='<tr><td colspan="4">Seleccione uma filial.</td></tr>';notice.textContent='Seleccione uma filial para consultar os utilizadores autorizados.';return;}
+ if(!navigator.onLine||!sb){notice.textContent='A gestão de acessos por filial requer ligação ao Supabase.';return;}
+ const r=await sb.from('branch_users').select('id,user_id,active,created_at').eq('company_id',companyId).eq('branch_id',branchId).order('created_at',{ascending:true});
+ if(r.error){notice.textContent='Erro ao consultar acessos: '+errText(r.error);body.innerHTML='<tr><td colspan="4">Não foi possível carregar.</td></tr>';return;}
+ const rows=r.data||[],ids=rows.map(x=>x.user_id);let profiles=[];
+ if(ids.length){const p=await sb.from('profiles').select('id,full_name').in('id',ids);if(!p.error)profiles=p.data||[];}
+ const names=new Map(profiles.map(x=>[x.id,x.full_name||'']));
+ body.innerHTML=rows.map(x=>`<tr><td>${esc(names.get(x.user_id)||'Funcionário')}</td><td><small>${esc(x.user_id)}</small></td><td>${x.active?'Activo':'Inactivo'}</td><td><button class="secondary" onclick="toggleBranchUser('${x.id}',${!x.active})">${x.active?'Revogar acesso':'Reactivar acesso'}</button></td></tr>`).join('')||'<tr><td colspan="4">Ainda não existem funcionários associados a esta filial.</td></tr>';
+ notice.textContent=rows.length+' associação(ões) encontrada(s).';
+}
+async function assignUserToBranch(){
+ if(!navigator.onLine||!sb)return toast('Ligue-se à internet para gerir acessos por filial.');
+ if(!['owner','admin'].includes(currentCompanyRole)&&!isSuperAdmin&&!await hasCompanyPermission('company_manage'))return toast('Sem autorização para gerir acessos por filial.');
+ const branchId=val('branchUsersBranch'),userId=val('branchUsersMember');
+ if(!branchId||!userId)return toast('Seleccione a filial e o funcionário.');
+ const existing=await sb.from('branch_users').select('id,active').eq('company_id',companyId).eq('branch_id',branchId).eq('user_id',userId).maybeSingle();
+ if(existing.error)return toast('Erro ao verificar associação: '+errText(existing.error));
+ let result;
+ if(existing.data)result=await sb.from('branch_users').update({active:true}).eq('id',existing.data.id).eq('company_id',companyId);
+ else result=await sb.from('branch_users').insert({company_id:companyId,branch_id:branchId,user_id:userId,active:true});
+ if(result.error)return toast('Não foi possível autorizar funcionário: '+errText(result.error));
+ await loadBranchUsers();await logActivity('branch_user_assigned','branches',userId,'Funcionário autorizado numa filial',{branch_id:branchId});
+ toast('Funcionário autorizado nesta filial.');
+}
+async function toggleBranchUser(id,active){
+ if(!navigator.onLine||!sb)return toast('Ligue-se à internet para alterar acessos.');
+ if(!['owner','admin'].includes(currentCompanyRole)&&!isSuperAdmin&&!await hasCompanyPermission('company_manage'))return toast('Sem autorização para gerir acessos por filial.');
+ const r=await sb.from('branch_users').update({active}).eq('id',id).eq('company_id',companyId);
+ if(r.error)return toast('Erro ao actualizar acesso: '+errText(r.error));
+ await loadBranchUsers();await logActivity(active?'branch_user_reactivated':'branch_user_revoked','branches',id,active?'Acesso à filial reactivado':'Acesso à filial revogado');
+ toast(active?'Acesso reactivado.':'Acesso revogado.');
 }
 function openBranchForm(id=''){
  const b=branches.find(x=>x.id===id)||{};
@@ -1165,16 +1294,29 @@ async function uploadCompanyLogo(companyIdValue,file){
 async function createGlobalCompany(){
  if(!isSuperAdmin)return toast('Acesso reservado ao superadministrador.');
  const name=val('gaName');if(!name)return toast('Informe o nome da empresa.');
+ const selectedMode=val('gaBranchMode')==='multi'?'multi':'single';
  const r=await sb.rpc('superadmin_create_company',{p_name:name,p_nuit:val('gaNuit')||null,p_business_type:val('gaType')||null,p_license_expires_at:val('gaExpiry')||null});
  if(r.error){$('gaMessage').textContent='Erro: '+errText(r.error);return}
  const raw=r.data, newId=typeof raw==='string'?raw:(raw?.id||raw?.company_id||raw?.[0]?.id);
- if(newId)await logActivityForCompany(newId,'create','companies',newId,'Registou a empresa '+name,{nuit:val('gaNuit')||null,business_type:val('gaType')||null});
+ if(!newId){$('gaMessage').textContent='A empresa foi submetida, mas a função não devolveu o ID. A configuração automática ficou em sede única; confirme o registo antes de repetir.';await loadGlobalCompanies();return}
+ // O trigger da V43.7 cria a configuração inicial single. Aqui actualizamos
+ // a mesma linha conforme a escolha feita no formulário, sem tocar em dados antigos.
+ const branchCfg=await sb.from('company_branch_settings').upsert({
+  company_id:newId,
+  branch_mode:selectedMode,
+  default_branch_id:null,
+  allow_branch_management:selectedMode==='multi',
+  updated_at:new Date().toISOString()
+ },{onConflict:'company_id'});
+ if(branchCfg.error){
+  $('gaMessage').textContent='Empresa registada, mas não foi possível aplicar o modo de filiais: '+errText(branchCfg.error)+'. A configuração automática da empresa permanece em sede única até corrigirmos.';
+  await loadGlobalCompanies();return;
+ }
+ await logActivityForCompany(newId,'create','companies',newId,'Registou a empresa '+name,{nuit:val('gaNuit')||null,business_type:val('gaType')||null,branch_mode:selectedMode});
  const file=$('gaLogo')?.files?.[0];
- if(file){
-  if(!newId){$('gaMessage').textContent='Empresa criada, mas a função de registo não devolveu o ID. Edite a empresa para associar o logótipo.';}
-  else{try{await uploadCompanyLogo(newId,file);$('gaMessage').textContent='Empresa e logótipo registados.';}catch(e){$('gaMessage').textContent='Empresa registada, mas falhou o logótipo: '+errText(e);}}
- }else $('gaMessage').textContent='Empresa registada. Associe os utilizadores através do processo de gestão de utilizadores.';
- ['gaName','gaNuit','gaType','gaExpiry','gaLogo'].forEach(id=>{if($(id))$(id).value='';});await loadGlobalCompanies();
+ if(file){try{await uploadCompanyLogo(newId,file);$('gaMessage').textContent='Empresa, modo '+(selectedMode==='multi'?'multifiliais':'sede única')+' e logótipo registados.';}catch(e){$('gaMessage').textContent='Empresa e modo de funcionamento registados, mas falhou o logótipo: '+errText(e);}}
+ else $('gaMessage').textContent='Empresa registada no modo '+(selectedMode==='multi'?'multifiliais':'sede única')+'. Associe os utilizadores através do processo de gestão de utilizadores.';
+ ['gaName','gaNuit','gaType','gaExpiry','gaLogo'].forEach(id=>{if($(id))$(id).value='';});if($('gaBranchMode'))$('gaBranchMode').value='single';await loadGlobalCompanies();
 }
 function editGlobalCompany(id,name,nuit,type,status,expiry){
  modal('Editar empresa',`<div class="field"><label>Nome</label><input id="geName" value="${escapeHtml(name)}"></div><div class="field"><label>NUIT</label><input id="geNuit" value="${escapeHtml(nuit)}"></div><div class="field"><label>Tipo de actividade</label><input id="geType" value="${escapeHtml(type)}"></div><div class="field"><label>Estado</label><select id="geStatus"><option value="active" ${status==='active'?'selected':''}>Activa</option><option value="suspended" ${status==='suspended'?'selected':''}>Suspensa</option></select></div><div class="field"><label>Validade da licença</label><input id="geExpiry" type="date" value="${expiry||''}"></div><div class="field"><label>Carregar / substituir logótipo</label><input id="geLogo" type="file" accept="image/png,image/jpeg,image/webp"><small>PNG, JPG ou WEBP — máximo 3 MB.</small></div><button onclick="saveGlobalCompany('${id}')">Guardar alterações</button><div id="geMessage" class="error"></div>`);
@@ -1288,10 +1430,39 @@ async function loadActivityHistory(append=false){
   msg.textContent=`${auditRowsCache.length} actividade(s) carregada(s)${auditHasMore?' — existem mais registos disponíveis.':''}`;
  }catch(e){msg.textContent='Não foi possível consultar a auditoria: '+errText(e)+'. Confirme as permissões SELECT da tabela activity_logs no Supabase.';if(!append)body.innerHTML='<tr><td colspan="7">Consulta não autorizada ou indisponível.</td></tr>';}
 }
+function auditActionLabel(value){
+ const labels={create:'Criação',update:'Actualização',delete:'Eliminação',invite:'Convite',receive:'Recepção',stock_movement:'Movimento de stock',branch_user_assigned:'Atribuição de funcionário à filial',branch_user_reactivated:'Reactivação de acesso à filial',branch_user_revoked:'Revogação de acesso à filial',activity:'Actividade'};
+ return labels[value]||String(value||'—').replace(/_/g,' ').replace(/^\w/,c=>c.toUpperCase());
+}
+function auditModuleLabel(value){
+ const labels={branches:'Filiais',sales:'Vendas',purchases:'Compras',expenses:'Despesas',stock:'Stock',users:'Utilizadores',companies:'Empresas',treasury:'Tesouraria',clients:'Clientes',suppliers:'Fornecedores',orders:'Encomendas',services:'Serviços',products:'Produtos'};
+ return labels[value]||String(value||'—').replace(/_/g,' ').replace(/^\w/,c=>c.toUpperCase());
+}
 function showAuditDetails(index){
- const x=auditRowsCache[index];if(!x)return;
- const details={empresa:auditCompanyNames[x.company_id]||x.company_id,utilizador:x.actor_name||x.user_id,operacao:x.action_type,modulo:x.module_name,registo:x.record_id,descricao:x.description,metadata:x.metadata||{}};
- modal('Detalhes da actividade',`<pre style="white-space:pre-wrap;word-break:break-word;background:#f8fafc;padding:12px;border-radius:8px;max-height:55vh;overflow:auto">${esc(JSON.stringify(details,null,2))}</pre><button class="secondary" onclick="closeModal()">Fechar</button>`);
+ const x=auditRowsCache[index];
+ if(!x){toast('Não foi possível localizar esta actividade. Actualize a lista e tente novamente.');return;}
+ const company=auditCompanyNames[x.company_id]||(x.company_id===companyId?companyName:x.company_id||'—');
+ const meta=x.metadata&&typeof x.metadata==='object'?x.metadata:{};
+ const metaRows=Object.entries(meta).map(([k,v])=>`<div style="display:grid;grid-template-columns:minmax(105px,.8fr) minmax(0,1.5fr);gap:10px;padding:10px 0;border-bottom:1px solid #e5e7eb"><strong style="overflow-wrap:anywhere">${esc(String(k).replace(/_/g,' '))}</strong><span style="overflow-wrap:anywhere">${esc(typeof v==='object'&&v!==null?JSON.stringify(v):String(v??'—'))}</span></div>`).join('');
+ const when=x.created_at?new Date(x.created_at).toLocaleString('pt-MZ'):'—';
+ const detailsHtml=`
+ <div style="display:grid;gap:12px">
+  <div style="background:#f1f5f9;border-radius:12px;padding:14px">
+   <div style="font-size:13px;color:#64748b;margin-bottom:5px">Descrição</div>
+   <div style="font-weight:600;overflow-wrap:anywhere">${esc(x.description||'Sem descrição disponível.')}</div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+   <div><small style="color:#64748b">Data e hora</small><div style="font-weight:600">${esc(when)}</div></div>
+   <div><small style="color:#64748b">Utilizador</small><div style="font-weight:600;overflow-wrap:anywhere">${esc(x.actor_name||x.user_id||'Utilizador')}</div></div>
+   <div><small style="color:#64748b">Empresa</small><div style="font-weight:600;overflow-wrap:anywhere">${esc(company)}</div></div>
+   <div><small style="color:#64748b">Operação</small><div style="font-weight:600">${esc(auditActionLabel(x.action_type))}</div></div>
+   <div><small style="color:#64748b">Módulo</small><div style="font-weight:600">${esc(auditModuleLabel(x.module_name))}</div></div>
+   <div><small style="color:#64748b">ID do registo</small><div style="font-size:12px;overflow-wrap:anywhere">${esc(x.record_id||'—')}</div></div>
+  </div>
+  ${Object.keys(meta).length?`<section><h3 style="margin:8px 0">Informações adicionais</h3><div style="background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:0 12px">${metaRows}</div></section>`:'<p style="color:#64748b">Esta actividade não contém informações adicionais.</p>'}
+  <button class="secondary" type="button" onclick="closeModal()">Fechar detalhes</button>
+ </div>`;
+ modal('Detalhes da actividade',detailsHtml);
 }
 function exportActivityHistoryCSV(){
  if(!auditRowsCache.length)return toast('Carregue primeiro os registos da auditoria.');
@@ -1457,7 +1628,7 @@ async function hasCompanyPermission(code){
  }catch(e){console.warn('Falha ao verificar permissão '+code+':',e);return false;}
 }
 async function hasTreasuryPermission(code){return hasCompanyPermission(code)}
-const PAGE_PERMISSION_CODES={products:'stock_view',sales:'sales_view',orders:'orders_view',clients:'clients_view',services:'services_view',expenses:'expenses_view',reports:'reports_view',treasury:'treasury_view',finance:'reports_view',receivables:'sales_view'};
+const PAGE_PERMISSION_CODES={products:'stock_view',sales:'sales_view',orders:'orders_view',clients:'clients_view',services:'services_view',expenses:'expenses_view',reports:'reports_view',treasury:'treasury_view',finance:'reports_view',receivables:'sales_view',payables:'treasury_view'};
 async function applyPermissionVisibility(){
  for(const [page,code] of Object.entries(PAGE_PERMISSION_CODES)){
   const button=document.querySelector('.navbtn[data-page="'+page+'"]');
@@ -1473,11 +1644,12 @@ async function loadTreasury(){
  try{
   const [a,t]=await Promise.all([
    sb.from('financial_accounts').select('*').eq('company_id',companyId).order('name'),
-   sb.from('financial_transactions').select('*').eq('company_id',companyId).order('occurred_at',{ascending:false}).limit(300)
+   sb.from('financial_transactions').select('*').eq('company_id',companyId).order('occurred_at',{ascending:false})
   ]);
   if(a.error)throw a.error;if(t.error)throw t.error;
   treasuryAccounts=a.data||[];treasuryMovements=t.data||[];
   renderTreasury();
+  renderTreasuryCashFlow(true);
   const canManage=await hasCompanyPermission('treasury_manage');
   $('trAddAccount').classList.toggle('hidden',!canManage);
   $('trAddMovement').classList.toggle('hidden',!canManage);
@@ -1492,6 +1664,27 @@ function renderTreasury(){
  $('trTotalMzn').textContent=money(Object.values(balances).reduce((x,y)=>x+y,0));
  $('trAccountsBody').innerHTML=treasuryAccounts.map(a=>`<tr><td>${esc(a.name)}</td><td>${esc(a.account_type)}</td><td>${esc(a.currency_code)}</td><td>${money(treasuryMovements.filter(m=>m.account_id===a.id).reduce((s,m)=>s+(m.direction==='in'?1:-1)*Number(m.amount||0),0))} ${esc(a.currency_code)}</td><td>${a.is_active?'Activa':'Inactiva'}</td></tr>`).join('')||'<tr><td colspan="5">Ainda não existem contas.</td></tr>';
  $('trMovementsBody').innerHTML=treasuryMovements.map(m=>`<tr><td>${new Date(m.occurred_at).toLocaleString('pt-MZ')}</td><td>${esc(treasuryAccounts.find(a=>a.id===m.account_id)?.name||'—')}</td><td>${esc(m.description||'')}</td><td>${esc(m.transaction_type)} · ${m.direction==='in'?'Entrada':'Saída'}</td><td>${money(m.amount)} ${esc(m.currency_code)}</td><td>${money(m.amount_mzn)} MZN</td><td>${m.reverses_transaction_id?'Estorno':m.transfer_id?'Transferência':m.transaction_type==='reversal'?'Reversão': '—'}</td></tr>`).join('')||'<tr><td colspan="7">Ainda não existem movimentos.</td></tr>';
+}
+function renderTreasuryCashFlow(initial=false){
+ const accountSel=$('trFlowAccount'),branchSel=$('trFlowBranch');
+ if(!accountSel||!branchSel)return;
+ const oldAccount=accountSel.value,oldBranch=branchSel.value;
+ accountSel.innerHTML='<option value="">Todas as contas</option>'+treasuryAccounts.map(a=>`<option value="${a.id}">${esc(a.name)} (${esc(a.currency_code||'MZN')})</option>`).join('');
+ branchSel.innerHTML='<option value="">Todas as filiais / geral</option>'+branches.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('');
+ if(oldAccount)accountSel.value=oldAccount;if(oldBranch)branchSel.value=oldBranch;
+ if(initial){const today=financeLocalISO();if(!$('trFlowFrom').value)$('trFlowFrom').value=today.slice(0,8)+'01';if(!$('trFlowTo').value)$('trFlowTo').value=today;}
+ const from=val('trFlowFrom'),to=val('trFlowTo'),account=val('trFlowAccount'),branch=val('trFlowBranch'),direction=val('trFlowDirection');
+ const rows=treasuryMovements.filter(m=>{const day=String(m.occurred_at||'').slice(0,10);return(!from||day>=from)&&(!to||day<=to)&&(!account||m.account_id===account)&&(!branch||(branch==='__none__'?!m.branch_id:m.branch_id===branch))&&(!direction||m.direction===direction);});
+ const incoming=rows.filter(m=>m.direction==='in').reduce((n,m)=>n+Number(m.amount_mzn||0),0),outgoing=rows.filter(m=>m.direction==='out').reduce((n,m)=>n+Number(m.amount_mzn||0),0);
+ $('trFlowIn').textContent=money(incoming);$('trFlowOut').textContent=money(outgoing);$('trFlowNet').textContent=money(incoming-outgoing);
+ $('trFlowBody').innerHTML=rows.map(m=>{const a=treasuryAccounts.find(x=>x.id===m.account_id),b=branches.find(x=>x.id===m.branch_id);const amount=Number(m.amount_mzn||0);return `<tr><td>${m.occurred_at?new Date(m.occurred_at).toLocaleDateString('pt-MZ'):'—'}</td><td>${esc(a?.name||'—')}</td><td>${esc(b?.name||(m.branch_id?'Filial não identificada':'Geral / não atribuída'))}</td><td>${esc(m.description||'')}</td><td>${esc(m.transaction_type||'')} · ${m.direction==='in'?'Entrada':'Saída'}</td><td>${m.direction==='in'?money(amount):'—'}</td><td>${m.direction==='out'?money(amount):'—'}</td></tr>`}).join('')||'<tr><td colspan="7">Não existem movimentos para os filtros seleccionados.</td></tr>';
+ window.treasuryCashFlowFiltered=rows;
+}
+function clearTreasuryCashFlowFilters(){['trFlowAccount','trFlowBranch','trFlowDirection'].forEach(id=>{if($(id))$(id).value=''});const today=financeLocalISO();$('trFlowFrom').value=today.slice(0,8)+'01';$('trFlowTo').value=today;renderTreasuryCashFlow();}
+function exportTreasuryCashFlowCSV(){
+ const rows=window.treasuryCashFlowFiltered||[];if(!rows.length){toast('Não existem movimentos para exportar.');return;}
+ const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const data=[['Data','Conta','Filial','Descrição','Tipo','Direcção','Valor','Moeda','Equivalente MZN'],...rows.map(m=>[m.occurred_at||'',treasuryAccounts.find(a=>a.id===m.account_id)?.name||'',branches.find(b=>b.id===m.branch_id)?.name||(m.branch_id?'Filial não identificada':'Geral / não atribuída'),m.description||'',m.transaction_type||'',m.direction||'',Number(m.amount||0),m.currency_code||'MZN',Number(m.amount_mzn||0)])];
+ const csv='\ufeff'+data.map(row=>row.map(quote).join(';')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='fluxo_financeiro_progest_mz.csv';a.click();URL.revokeObjectURL(url);
 }
 function openTreasuryAccount(){
  modal('Nova conta financeira',`<div class="field"><label>Nome da conta</label><input id="taName" placeholder="Ex.: Caixa Principal"></div><div class="field"><label>Tipo</label><select id="taType"><option value="cash">Caixa</option><option value="bank">Banco</option><option value="mpesa">M-Pesa</option><option value="emola">e-Mola</option><option value="mkesh">M-Kesh</option><option value="pos">POS</option><option value="other">Outra</option></select></div><div class="field"><label>Moeda</label><select id="taCurrency"><option>MZN</option><option>USD</option><option>ZAR</option><option>EUR</option></select></div><div class="field"><label>Referência (opcional)</label><input id="taRef"></div><div class="field"><label>Notas</label><textarea id="taNotes"></textarea></div><button onclick="saveTreasuryAccount()">Guardar conta</button><div id="taMsg" class="error"></div>`);
@@ -1676,12 +1869,46 @@ function getReportExpenses(){
  const from=val('revenueFrom'),to=val('revenueTo');
  return expenses.filter(x=>{const d=String(x.created_at||'').slice(0,10);return(!from||d>=from)&&(!to||d<=to)});
 }
+function isBranchReportingEnabled(){
+ return companyBranchMode==='multi'&&companyBranchSettings?.allow_branch_management===true;
+}
+function applyBranchReportVisibility(){
+ const enabled=isBranchReportingEnabled();
+ const filterWrap=$('reportBranchFilterWrap');
+ const performancePanel=$('branchPerformancePanel');
+ if(filterWrap)filterWrap.style.display=enabled?'':'none';
+ if(performancePanel)performancePanel.style.display=enabled?'':'none';
+ if(!enabled&&$('reportBranchFilter'))$('reportBranchFilter').value='';
+}
+function getReportBranchId(){return isBranchReportingEnabled()?(val('reportBranchFilter')||''):''}
+function fillReportBranchFilter(){
+ const sel=$('reportBranchFilter');if(!sel)return;
+ const current=sel.value;
+ sel.innerHTML='<option value="">Todas as filiais</option>'+branches.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('');
+ if([...sel.options].some(o=>o.value===current))sel.value=current;
+}
+function renderBranchPerformanceReport(rows, expenseRows){
+ const body=$('branchReportBody');if(!body)return;
+ const selected=getReportBranchId();
+ const ids=[...new Set([...rows.map(x=>x.branch_id||''),...expenseRows.map(x=>x.branch_id||'')])];
+ const allIds=selected?[selected]:[...new Set([...branches.map(b=>b.id),...ids])];
+ const list=allIds.map(id=>{
+  const sr=rows.filter(x=>(x.branch_id||'')===id), er=expenseRows.filter(x=>(x.branch_id||'')===id);
+  const s=sr.reduce((a,x)=>a+Number(x.amount||0),0), e=er.reduce((a,x)=>a+Number(x.amount||0),0);
+  return {id,name:id?(branches.find(b=>b.id===id)?.name||'Filial não identificada'):'Geral / não atribuída',sales:s,expenses:e,balance:s-e,salesCount:sr.length,expenseCount:er.length};
+ }).filter(x=>selected||x.salesCount||x.expenseCount||x.id);
+ body.innerHTML=list.length?list.sort((a,b)=>b.balance-a.balance).map(x=>`<tr><td>${esc(x.name)}</td><td>${money(x.sales)}</td><td>${money(x.expenses)}</td><td><b>${money(x.balance)}</b></td><td>${x.salesCount}</td><td>${x.expenseCount}</td></tr>`).join(''):'<tr><td colspan="6">Não existem operações por filial no período seleccionado.</td></tr>';
+}
 function loadReports(){
- const rows=getReportSales(), expenseRows=getReportExpenses();
+ applyBranchReportVisibility();
+ fillReportBranchFilter();
+ const branchId=getReportBranchId();
+ const rows=getReportSales().filter(x=>!branchId||x.branch_id===branchId), expenseRows=getReportExpenses().filter(x=>!branchId||x.branch_id===branchId);
  const total=rows.reduce((a,x)=>a+Number(x.amount||0),0);
  const expenseTotal=expenseRows.reduce((a,x)=>a+Number(x.amount||0),0);
  $('rSales').textContent=money(total);$('rExpenses').textContent=money(expenseTotal);$('rBalance').textContent=money(total-expenseTotal);
  $('rLow').textContent=products.filter(p=>Number(p.stock_quantity||0)<=Number(p.minimum_stock||0)).length;
+ renderBranchPerformanceReport(getReportSales(),getReportExpenses());
  renderLowStockReport();
 }
 
@@ -1782,10 +2009,214 @@ async function saveService(id){
  const r=id?await sb.from('services').update(payload).eq('id',id).eq('company_id',companyId):await sb.from('services').insert({...payload,created_by:session.user.id});
  if(r.error)return toast(errText(r.error));await logActivity(id?'update':'create','services',id||null,(id?'Actualizou':'Criou')+' o serviço '+payload.name,{price:payload.price});closeModal();toast('Serviço guardado.');await loadAll();
 }
-async function renderProducts(){
+
+let activeBarcodeStream=null, activeBarcodeTimer=null, activeBarcodeTarget='products';
+function stopBarcodeScanner(){
+ if(activeBarcodeTimer){clearTimeout(activeBarcodeTimer);activeBarcodeTimer=null;}
+ if(activeBarcodeStream){activeBarcodeStream.getTracks().forEach(t=>t.stop());activeBarcodeStream=null;}
+}
+function openBarcodeScanner(target='products'){
+ activeBarcodeTarget=target;
+ if(!navigator.mediaDevices?.getUserMedia)return toast('A câmara requer HTTPS e permissões do navegador. Pode introduzir o código manualmente ou usar leitor USB/Bluetooth.');
+ if(!('BarcodeDetector' in window)){
+  modal('Leitura de código de barras',`<div class="notice">Este navegador não disponibiliza leitura nativa. Use um leitor USB/Bluetooth ou introduza o código manualmente.</div><div class="field"><label>Código de barras</label><input id="manualBarcode" autocomplete="off"></div><button onclick="applyScannedBarcode(val('manualBarcode'))">Usar código</button>`);
+  return;
+ }
+ modal('Ler código de barras',`<div class="notice">Aponte a câmara para o código e mantenha-o dentro da área de leitura.</div><video id="barcodeVideo" playsinline autoplay muted style="width:100%;max-height:45vh;background:#111;border-radius:12px;object-fit:cover"></video><p id="barcodeScanStatus" class="small muted">A solicitar acesso à câmara...</p><button type="button" class="secondary" onclick="closeModal()">Cancelar leitura</button><div class="field"><label>Ou introduza o código manualmente</label><input id="manualBarcode" autocomplete="off"></div><button type="button" onclick="applyScannedBarcode(val('manualBarcode'))">Usar código manual</button>`);
+ startBarcodeScanner();
+}
+async function startBarcodeScanner(){
+ try{
+  const detector=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','codabar','qr_code']});
+  activeBarcodeStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  const video=$('barcodeVideo');if(!video){stopBarcodeScanner();return;}
+  video.srcObject=activeBarcodeStream;await video.play();
+  const scan=async()=>{
+   if(!activeBarcodeStream||!$('barcodeVideo'))return;
+   try{const codes=await detector.detect(video);if(codes.length&&codes[0].rawValue){const value=codes[0].rawValue;stopBarcodeScanner();applyScannedBarcode(value);return;}}catch(e){}
+   activeBarcodeTimer=setTimeout(scan,250);
+  };
+  $('barcodeScanStatus').textContent='Câmara activa. A procurar código...';scan();
+ }catch(e){stopBarcodeScanner();const status=$('barcodeScanStatus');if(status)status.textContent='Não foi possível abrir a câmara. Verifique a permissão e use a entrada manual.';}
+}
+function applyScannedBarcode(value){
+ const code=String(value||'').trim();if(!code)return toast('Nenhum código foi informado.');
+ stopBarcodeScanner();
+ if(activeBarcodeTarget==='product-form'){const input=$('pbarcode');if(input)input.value=code;closeModal();toast('Código preenchido. Guarde o produto para confirmar.');return;}
+ const search=$('productSearch');if(search){search.value=code;renderProducts();}
+ const found=products.find(p=>String(p.barcode||'').toLowerCase()===code.toLowerCase()||String(p.sku||'').toLowerCase()===code.toLowerCase());
+ closeModal();if(found){openProduct(found.id);toast('Produto encontrado: '+found.name);}else toast('Código lido. Não existe produto com este código nesta empresa.');
+}
+function generateProductBarcode(){
+ const input=$('pbarcode');if(!input)return;
+ input.value='PG'+Date.now().toString().slice(-10);
+ toast('Código interno gerado. Confirme que não está atribuído a outro produto antes de guardar.');
+}
+function printProductBarcode(id){
+ const p=products.find(x=>x.id===id);if(!p)return;
+ const code=String(p.barcode||p.sku||'').trim();if(!code)return toast('Este produto ainda não tem código de barras ou SKU.');
+ const w=window.open('','_blank');if(!w)return toast('Permita janelas pop-up para imprimir etiquetas.');
+ const safeName=String(p.name||'Produto').replace(/[<>&"]/g,' ');
+ w.document.write(`<!doctype html><html lang="pt"><meta charset="utf-8"><title>Etiqueta ${safeName}</title><style>body{font:14px Arial;padding:15px}.label{width:65mm;min-height:32mm;border:1px dashed #aaa;padding:5mm;margin:0 auto 8mm;text-align:center;break-inside:avoid}.name{font-weight:bold;font-size:12px;margin-bottom:5px}.price{font-size:13px;margin-top:4px}svg{max-width:100%;height:48px}@media print{body{padding:0}.label{margin:0 auto 5mm}}</style><div class="label"><div class="name">${safeName}</div><svg id="barcode"></svg><div>${code}</div><div class="price">${Number(p.sale_price||0).toLocaleString('pt-MZ')} MZN</div></div><script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"><\\/script><script>if(window.JsBarcode){JsBarcode('#barcode',${JSON.stringify(code)},{format:'CODE128',displayValue:false,margin:2});}window.onload=()=>setTimeout(()=>window.print(),300)<\\/script></html>`);
+ w.document.close();
+}
+
+async 
+function downloadProductsTemplate(){
+ if(!window.XLSX)return toast('Biblioteca Excel indisponível. Verifique a ligação à internet.');
+ const rows=[{nome:'Exemplo de produto',sku:'PROD-001',codigo_barras:'6001234567890',categoria:'Geral',unidade:'unidade',preco_compra:100,preco_venda:150,stock:10,stock_minimo:2,data_validade:''}];
+ const ws=XLSX.utils.json_to_sheet(rows);
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Produtos');
+ XLSX.writeFile(wb,'Modelo_Importacao_Produtos_ProGest.xlsx');
+}
+
+const PORTABILITY_TABLES={
+ products:{label:'Produtos e stock',group:'operations'},
+ services:{label:'Serviços',group:'operations'},
+ clients:{label:'Clientes',group:'people'},
+ suppliers:{label:'Fornecedores',group:'people'},
+ sales:{label:'Vendas',group:'operations'},
+ purchases:{label:'Compras',group:'operations'},
+ expenses:{label:'Despesas',group:'finance'},
+ orders:{label:'Encomendas',group:'operations'},
+ stock_movements:{label:'Movimentos de stock',group:'operations'},
+ financial_accounts:{label:'Contas financeiras',group:'finance'},
+ financial_transactions:{label:'Movimentos financeiros',group:'finance'},
+ branches:{label:'Filiais',group:'operations'},
+ branch_stock:{label:'Stock por filial',group:'operations'},
+ branch_users:{label:'Utilizadores por filial',group:'people'},
+ branch_transfers:{label:'Transferências entre filiais',group:'operations'},
+ branch_transfer_items:{label:'Itens de transferências',group:'operations'},
+ activity_logs:{label:'Histórico de actividades',group:'operations'},
+ accounts_payable:{label:'Contas a pagar',group:'finance'},
+ supplier_payables:{label:'Dívidas a fornecedores',group:'finance'}
+};
+function loadPortabilityInfo(){
+ const el=$('portabilityCompany');if(el)el.textContent='Empresa: '+(companyName||'—')+' | ID: '+(companyId||'—');
+ const box=$('portabilityTables');if(box)box.innerHTML=Object.entries(PORTABILITY_TABLES).map(([k,v])=>'<div>• '+esc(v.label)+'</div>').join('');
+}
+function portabilityTablesForScope(scope){
+ return Object.entries(PORTABILITY_TABLES).filter(([k,v])=>scope==='all'||v.group===scope).map(([k,v])=>({table:k,label:v.label}));
+}
+async function fetchCompanyTable(table){
+ const result=await sb.from(table).select('*').eq('company_id',companyId);
+ if(result.error)throw new Error(result.error.message||String(result.error));
+ return result.data||[];
+}
+function showPortabilityDownload(blob,filename){
+ const status=$('portabilityStatus');
+ const old=$('portabilityDownloadUrl');if(old)URL.revokeObjectURL(old);
+ const url=URL.createObjectURL(blob);
+ status.innerHTML='Ficheiro preparado. Toque no botão abaixo para guardar no dispositivo:<br><a id="portabilityDownloadLink" href="'+url+'" download="'+filename+'" style="display:inline-block;margin:10px 0;padding:12px 16px;background:#1d5b9e;color:white;border-radius:9px;text-decoration:none;font-weight:bold">⬇ Descarregar '+filename+'</a><br><span class="muted">Se não iniciar, toque e mantenha o botão premido e escolha “Transferir link” ou “Descarregar”.</span>';
+ window.portabilityDownloadUrl=url;
+}
+async function exportCompanyData(){
+ const status=$('portabilityStatus');
+ if(!sb||!session?.user?.id||!companyId)return toast('Inicie sessão e seleccione uma empresa.');
+ if(!navigator.onLine)return toast('A exportação requer ligação à internet.');
+ if(!window.XLSX)return toast('Biblioteca Excel indisponível. Verifique a ligação à internet.');
+ const scope=val('portabilityScope')||'all',format=val('portabilityFormat')||'xlsx';
+ const selected=portabilityTablesForScope(scope);
+ status.textContent='A consultar os dados da empresa. Não feche esta página...';
+ const payload={},skipped=[];
+ for(const item of selected){try{payload[item.table]=await fetchCompanyTable(item.table);}catch(e){skipped.push({table:item.table,reason:String(e.message||e)});}}
+ try{const c=await sb.from('companies').select('id,name,nuit,business_type,status,created_at').eq('id',companyId).maybeSingle();if(!c.error&&c.data)payload.company=[c.data];}catch(e){}
+ try{const b=await sb.from('company_branch_settings').select('*').eq('company_id',companyId);if(!b.error)payload.company_branch_settings=b.data||[];}catch(e){}
+ const exportedAt=new Date().toISOString();
+ const manifest={application:'ProGest MZ',version:'V47.0.2',company_id:companyId,company_name:companyName,exported_at:exportedAt,requested_by:session.user.id,format,scope,tables:Object.keys(payload),row_counts:Object.fromEntries(Object.entries(payload).map(([k,v])=>[k,Array.isArray(v)?v.length:0])),not_exported:skipped};
+ try{
+  const stamp=exportedAt.slice(0,10);let blob,filename;
+  if(format==='xlsx'){
+   const wb=XLSX.utils.book_new();
+   for(const [table,rows] of Object.entries(payload)){const ws=XLSX.utils.json_to_sheet(rows.length?rows:[{informacao:'Sem registos ou tabela vazia'}]);XLSX.utils.book_append_sheet(wb,ws,table.slice(0,31));}
+   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet([{empresa:companyName,company_id:companyId,exportado_em:exportedAt,versao:'V47.0.2'},...manifest.not_exported.map(x=>({tabela_nao_exportada:x.table,motivo:x.reason}))]),'Manifesto');
+   blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});filename='ProGest_MZ_Exportacao_'+stamp+'.xlsx';
+  }else if(format==='json'){
+   blob=new Blob([JSON.stringify({manifest,data:payload},null,2)],{type:'application/json;charset=utf-8'});filename='ProGest_MZ_Exportacao_'+stamp+'.json';
+  }else{
+   if(!window.JSZip)throw new Error('Biblioteca ZIP indisponível. Verifique a ligação à internet e tente novamente.');
+   const zip=new JSZip();
+   for(const [table,rows] of Object.entries(payload)){const ws=XLSX.utils.json_to_sheet(rows);zip.file(table+'_'+stamp+'.csv','\ufeff'+XLSX.utils.sheet_to_csv(ws));}
+   zip.file('manifesto_exportacao_'+stamp+'.json',JSON.stringify(manifest,null,2));
+   blob=await zip.generateAsync({type:'blob'});filename='ProGest_MZ_Exportacao_CSV_'+stamp+'.zip';
+  }
+  showPortabilityDownload(blob,filename);
+  await logActivity('export','data_portability',null,'Preparou exportação de dados da empresa '+companyName,{format,scope,tables:manifest.tables,row_counts:manifest.row_counts,not_exported:skipped.length});
+  toast('Ficheiro preparado. Toque em Descarregar para guardar no dispositivo.');
+ }catch(e){console.error(e);status.textContent='Falha na geração: '+(e.message||e);toast('Não foi possível preparar a exportação.');}
+}
+
+function exportProductsExcel(){
+ if(!products.length)return toast('Não existem produtos carregados para exportar.');
+ if(!window.XLSX)return toast('Biblioteca Excel indisponível. Verifique a ligação à internet.');
+ const rows=products.map(p=>({id:p.id,nome:p.name||'',sku:p.sku||'',codigo_barras:p.barcode||'',categoria:p.category||'',unidade:p.unit||'unidade',preco_compra:Number(p.purchase_price||0),preco_venda:Number(p.sale_price||0),stock:Number(p.stock_quantity||0),stock_minimo:Number(p.minimum_stock||0),data_validade:p.expiry_date||'',activo:p.active!==false}));
+ const ws=XLSX.utils.json_to_sheet(rows);
+ ws['!cols']=[{wch:38},{wch:32},{wch:18},{wch:22},{wch:20},{wch:14},{wch:16},{wch:16},{wch:12},{wch:15},{wch:16},{wch:12}];
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Produtos');
+ XLSX.writeFile(wb,'ProGest_MZ_Produtos_'+new Date().toISOString().slice(0,10)+'.xlsx');
+}
+function excelCell(row,...keys){
+ for(const k of keys){if(row[k]!==undefined&&row[k]!==null&&String(row[k]).trim()!=='')return row[k];}
+ return '';
+}
+async function importProductsExcel(file){
+ if(!file)return;
+ if(!window.XLSX)return toast('Biblioteca Excel indisponível. Verifique a ligação à internet.');
+ if(!companyId||!session?.user?.id)return toast('Seleccione uma empresa e inicie sessão antes de importar.');
+ try{
+  const buffer=await file.arrayBuffer();
+  const wb=XLSX.read(buffer,{type:'array',cellDates:true});
+  const sheet=wb.Sheets[wb.SheetNames[0]];
+  const raw=XLSX.utils.sheet_to_json(sheet,{defval:'',raw:false});
+  if(!raw.length)return toast('O ficheiro não contém linhas de produtos.');
+  const normalized=raw.map((r,i)=>({
+   line:i+2,
+   id:String(excelCell(r,'id','ID')||'').trim()||null,
+   name:String(excelCell(r,'nome','Nome','name','produto','Produto')||'').trim(),
+   sku:String(excelCell(r,'sku','SKU','codigo','Código')||'').trim()||null,
+   barcode:String(excelCell(r,'codigo_barras','Código de barras','barcode','Barcode')||'').trim()||null,
+   category:String(excelCell(r,'categoria','Categoria','category')||'').trim()||null,
+   unit:String(excelCell(r,'unidade','Unidade','unit')||'unidade').trim(),
+   purchase_price:Number(String(excelCell(r,'preco_compra','Preço de compra','purchase_price')||0).replace(',','.')),
+   sale_price:Number(String(excelCell(r,'preco_venda','Preço de venda','sale_price')||0).replace(',','.')),
+   stock_quantity:Number(String(excelCell(r,'stock','Stock','stock_quantity','quantidade')||0).replace(',','.')),
+   minimum_stock:Number(String(excelCell(r,'stock_minimo','Stock mínimo','minimum_stock')||0).replace(',','.')),
+   expiry_date:String(excelCell(r,'data_validade','Data de validade','expiry_date')||'').trim()||null,
+   active:true,company_id:companyId
+  }));
+  const errors=normalized.filter(x=>!x.name||![x.purchase_price,x.sale_price,x.stock_quantity,x.minimum_stock].every(Number.isFinite)||[x.purchase_price,x.sale_price,x.stock_quantity,x.minimum_stock].some(n=>n<0));
+  if(errors.length)return modal('Erros na importação',`<div class="notice">Existem ${errors.length} linha(s) inválida(s). Corrija nome vazio, valores não numéricos ou negativos.</div><p>Linhas: ${errors.slice(0,20).map(x=>x.line).join(', ')}</p><button class="secondary" onclick="closeModal()">Fechar</button>`);
+  const existingById=new Map(products.map(p=>[String(p.id),p]));
+  const existingBySku=new Map(products.filter(p=>p.sku).map(p=>[String(p.sku).toLowerCase(),p]));
+  const payload=normalized.map(x=>{
+   const old=(x.id&&existingById.get(x.id))||(x.sku&&existingBySku.get(x.sku.toLowerCase()));
+   const item={company_id:companyId,name:x.name,sku:x.sku,barcode:x.barcode,category:x.category,unit:x.unit,purchase_price:x.purchase_price,sale_price:x.sale_price,minimum_stock:x.minimum_stock,expiry_date:x.expiry_date,active:true};
+   if(old){item.id=old.id;item.stock_quantity=old.stock_quantity;}
+   else {item.id=makeLocalId();item.stock_quantity=x.stock_quantity;item.created_by=session.user.id;item.created_at=new Date().toISOString();}
+   return item;
+  });
+  const creates=payload.filter(x=>!products.some(p=>p.id===x.id)).length;
+  const updates=payload.length-creates;
+  modal('Confirmar importação Excel',`<div class="notice">Ficheiro: ${esc(file.name)}<br>Linhas válidas: ${payload.length}<br>Novos produtos: ${creates}<br>Produtos a actualizar: ${updates}</div><p>Para produtos existentes, o stock actual será preservado. A importação actualiza os dados do produto, mas não cria movimentos de stock.</p><button onclick="confirmProductsExcelImport()">Confirmar importação</button> <button class="secondary" onclick="closeModal()">Cancelar</button>`);
+  window._pendingProductsExcel=payload;
+ }catch(e){console.error(e);toast('Não foi possível ler o ficheiro Excel: '+(e.message||e));}
+}
+async function confirmProductsExcelImport(){
+ const rows=window._pendingProductsExcel||[];
+ if(!rows.length)return toast('Não há produtos para importar.');
+ try{
+  if(!navigator.onLine)return toast('A importação Excel requer ligação à internet nesta versão. Os dados não foram alterados.');
+  const {data,error}=await sb.from('products').upsert(rows,{onConflict:'id'}).select();
+  if(error)throw error;
+  rows.forEach(row=>{const i=products.findIndex(p=>p.id===row.id);if(i>=0)products[i]={...products[i],...row};else products.push(row);});
+  window._pendingProductsExcel=null;closeModal();renderProducts();toast(`${rows.length} produto(s) importado(s) com sucesso.`);
+ }catch(e){console.error(e);toast('Falha na importação. Nenhum sucesso foi confirmado: '+(e.message||e));}
+}
+
+function renderProducts(){
  const q=($('productSearch')?.value||'').toLowerCase();
  const rows=products.filter(p=>[p.name,p.sku,p.barcode,p.category].join(' ').toLowerCase().includes(q));
- $('productsBody').innerHTML=rows.map(p=>`<tr><td><img class="productimg" id="img-${p.id}" src="" alt=""></td><td><b>${esc(p.name)}</b>${p.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}<br><span class="small muted">${esc(p.category||'')}</span></td><td>${esc(p.sku||p.barcode||'—')}</td><td>${money(p.purchase_price)}</td><td>${money(p.sale_price)}</td><td>${esc(p.stock_quantity)} ${esc(p.unit||'')}</td><td>${p.expiry_date?`${esc(p.expiry_date)} ${p.expiry_date<new Date().toISOString().slice(0,10)?'<b style="color:#b42318">Vencido</b>':p.expiry_date<=new Date(Date.now()+30*86400000).toISOString().slice(0,10)?'<b style="color:#a65b00">A vencer</b>':''}`:'—'}</td><td>${Number(p.stock_quantity||0)<=0?'<span style="color:#b42318;font-weight:700">Esgotado</span>':Number(p.stock_quantity||0)<=Number(p.minimum_stock||0)?'<span style="color:#a65b00;font-weight:700">Stock baixo</span>':'<span style="color:#167647;font-weight:700">Disponível</span>'}</td><td><button class="secondary" onclick="openProduct('${p.id}')">Editar</button> <button onclick="openStockMovement('${p.id}')">Movimentar</button></td></tr>`).join('');
+ $('productsBody').innerHTML=rows.map(p=>`<tr><td><img class="productimg" id="img-${p.id}" src="" alt=""></td><td><b>${esc(p.name)}</b>${p.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}<br><span class="small muted">${esc(p.category||'')}</span></td><td>${esc(p.sku||p.barcode||'—')}</td><td>${money(p.purchase_price)}</td><td>${money(p.sale_price)}</td><td>${esc(p.stock_quantity)} ${esc(p.unit||'')}</td><td>${p.expiry_date?`${esc(p.expiry_date)} ${p.expiry_date<new Date().toISOString().slice(0,10)?'<b style="color:#b42318">Vencido</b>':p.expiry_date<=new Date(Date.now()+30*86400000).toISOString().slice(0,10)?'<b style="color:#a65b00">A vencer</b>':''}`:'—'}</td><td>${Number(p.stock_quantity||0)<=0?'<span style="color:#b42318;font-weight:700">Esgotado</span>':Number(p.stock_quantity||0)<=Number(p.minimum_stock||0)?'<span style="color:#a65b00;font-weight:700">Stock baixo</span>':'<span style="color:#167647;font-weight:700">Disponível</span>'}</td><td><button class="secondary" onclick="openProduct('${p.id}')">Editar</button> <button class="secondary" onclick="printProductBarcode('${p.id}')">Etiqueta</button> <button onclick="openStockMovement('${p.id}')">Movimentar</button></td></tr>`).join('');
  rows.forEach(async p=>{
   let u='';
   if(p.photo_asset_id){try{const blob=await offlineAssetGet(p.photo_asset_id);if(blob){if(productPhotoUrls[p.id])URL.revokeObjectURL(productPhotoUrls[p.id]);productPhotoUrls[p.id]=URL.createObjectURL(blob);u=productPhotoUrls[p.id]}}catch(e){}}
@@ -1835,7 +2266,7 @@ async function updateOrderStatus(id,status){
 }
 function renderExpenses(){$('expensesBody').innerHTML=expenses.map(e=>`<tr><td>${new Date(e.created_at).toLocaleDateString('pt-MZ')}</td><td>${esc(branchName(e.branch_id))}</td><td>${esc(e.description)}${e.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}</td><td>${esc(e.category||'—')}</td><td>${esc(e.payment_method||'—')}</td><td>${money(e.amount)}</td></tr>`).join('')}
 function modal(title,body){$('modalHost').innerHTML=`<div class="modalback" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="pagehead"><h2>${title}</h2><button class="secondary" onclick="closeModal()">Fechar</button></div>${body}</div></div>`}
-function closeModal(){$('modalHost').innerHTML=''}
+function closeModal(){stopBarcodeScanner();$('modalHost').innerHTML=''}
 function val(id){return $(id)?.value?.trim()||''}
 function productOptions(){return products.map(p=>`<option value="${p.id}">${esc(p.name)} — stock ${p.stock_quantity}</option>`).join('')}
 function clientOptions(){return '<option value="">Consumidor final</option>'+clients.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}
@@ -1845,7 +2276,7 @@ function openProduct(id=''){
  modal(id?'Editar produto':'Novo produto',`<form id="productForm" class="grid2">
  <div class="field"><label>Nome do produto *</label><input id="pname" required value="${esc(p.name||'')}"></div>
  <div class="field"><label>Código / SKU</label><input id="psku" value="${esc(p.sku||'')}"></div>
- <div class="field"><label>Código de barras</label><input id="pbarcode" value="${esc(p.barcode||'')}"></div>
+ <div class="field"><label>Código de barras</label><input id="pbarcode" value="${esc(p.barcode||'')}" autocomplete="off"><div class="actions"><button type="button" class="secondary" onclick="openBarcodeScanner('product-form')">📷 Ler código</button><button type="button" class="secondary" onclick="generateProductBarcode()">Gerar código interno</button></div></div>
  <div class="field"><label>Categoria</label><input id="pcat" value="${esc(p.category||'')}"></div>
  <div class="field"><label>Unidade</label><input id="punit" value="${esc(p.unit||'unidade')}"></div>
  <div class="field"><label>Preço de compra (MZN)</label><input id="pcost" type="number" min="0" step=".01" value="${p.purchase_price??0}"></div>
@@ -1917,6 +2348,56 @@ async function saveClient(){
  if(!navigator.onLine){const rec=await offlineQueueRecord('clients',payload);addPendingLocalRow('clients',rec.payload,rec.created_at);await offlineSaveAppCache();closeModal();return toast('Cliente guardado offline. Será sincronizado quando a internet voltar.');}
  const r=await sb.from('clients').insert(payload).select('id').maybeSingle();if(r.error)return toast(errText(r.error));await logActivity('create','clients',r.data?.id||payload.id,'Registou o cliente '+payload.name);closeModal();toast('Cliente guardado.');await loadAll();
 }
+let payableRows=[];
+function payableMoney(v,c='MZN'){return new Intl.NumberFormat('pt-MZ',{style:'currency',currency:c,maximumFractionDigits:2}).format(Number(v||0));}
+function payableSupplierName(id){return suppliers.find(s=>s.id===id)?.name||'Fornecedor';}
+async function loadPayables(){
+ const body=$('payablesBody');if(!body||!companyId||!sb)return;
+ if(!navigator.onLine){body.innerHTML='<tr><td colspan="8">Ligue-se à internet para consultar contas a pagar.</td></tr>';return;}
+ body.innerHTML='<tr><td colspan="8">A carregar...</td></tr>';
+ try{
+  const [p,s]=await Promise.all([sb.from('supplier_payables').select('*').eq('company_id',companyId).order('due_date',{ascending:true}),sb.from('suppliers').select('*').eq('company_id',companyId)]);
+  if(p.error)throw p.error;if(s.error)throw s.error;
+  payableRows=p.data||[];suppliers=s.data||suppliers;
+  const sel=$('payableFilterSupplier');if(sel){const old=sel.value;sel.innerHTML='<option value="">Todos</option>'+suppliers.map(x=>`<option value="${x.id}">${escapeHtml(x.name||x.company_name||'Fornecedor')}</option>`).join('');sel.value=old;}
+  renderPayables();
+ }catch(e){body.innerHTML=`<tr><td colspan="8">Não foi possível carregar: ${escapeHtml(errText(e))}</td></tr>`;}
+}
+function renderPayables(){
+ const body=$('payablesBody');if(!body)return;
+ const supplier=val('payableFilterSupplier'),status=val('payableFilterStatus'),q=val('payableSearch').toLowerCase();
+ const rows=payableRows.filter(x=>(!supplier||x.supplier_id===supplier)&&(!status||x.status===status)&&(!q||String(x.invoice_number||'').toLowerCase().includes(q)||String(x.description||'').toLowerCase().includes(q)));
+ const total=payableRows.filter(x=>x.status!=='paid').reduce((a,x)=>a+Number(x.balance||0),0),overdue=payableRows.filter(x=>x.status==='overdue').reduce((a,x)=>a+Number(x.balance||0),0);
+ $('payableTotal').textContent=payableMoney(total);$('payableOverdue').textContent=payableMoney(overdue);$('payableCount').textContent=String(payableRows.filter(x=>x.status!=='paid').length);
+ body.innerHTML=rows.length?rows.map(x=>`<tr><td>${escapeHtml(x.due_date||'—')}</td><td>${escapeHtml(payableSupplierName(x.supplier_id))}</td><td>${escapeHtml(x.invoice_number||'—')}</td><td>${payableMoney(x.total_amount,x.currency_code)}</td><td>${payableMoney(x.paid_amount,x.currency_code)}</td><td><strong>${payableMoney(x.balance,x.currency_code)}</strong></td><td>${escapeHtml(x.status||'pending')}</td><td>${Number(x.balance)>0?`<button class="smallbtn" onclick="openSupplierPayment('${x.id}')">Pagar</button>`:'Liquidada'}</td></tr>`).join(''):'<tr><td colspan="8">Nenhuma dívida encontrada.</td></tr>';
+}
+async function openPayableForm(){
+ if(!await hasCompanyPermission('treasury_manage')){toast('Não tem permissão para registar dívidas.');return;}
+ if(!suppliers.length){toast('Cadastre primeiro um fornecedor.');return;}
+ let branches=[];try{const b=await sb.from('branches').select('id,name').eq('company_id',companyId);if(!b.error)branches=b.data||[];}catch{}
+ modal('Registar dívida a fornecedor',`<div class="field"><label>Fornecedor *</label><select id="spSupplier">${suppliers.map(x=>`<option value="${x.id}">${escapeHtml(x.name||x.company_name||'Fornecedor')}</option>`).join('')}</select></div><div class="grid2"><div class="field"><label>Factura / referência</label><input id="spInvoice"></div><div class="field"><label>Moeda</label><select id="spCurrency"><option>MZN</option><option>USD</option><option>ZAR</option><option>EUR</option></select></div><div class="field"><label>Data de emissão *</label><input type="date" id="spIssue" value="${financeLocalISO()}"></div><div class="field"><label>Data de vencimento *</label><input type="date" id="spDue" value="${financeLocalISO()}"></div><div class="field"><label>Valor total *</label><input type="number" min="0.01" step="0.01" id="spTotal"></div><div class="field"><label>Filial</label><select id="spBranch"><option value="">Sede / não atribuída</option>${branches.map(b=>`<option value="${b.id}">${escapeHtml(b.name)}</option>`).join('')}</select></div></div><div class="field"><label>Descrição</label><textarea id="spDesc"></textarea></div><div class="field"><label>Notas</label><textarea id="spNotes"></textarea></div><button onclick="savePayable()">Guardar dívida</button><div id="spMsg" class="error"></div>`);
+}
+async function savePayable(){
+ const msg=$('spMsg'),amount=Number(val('spTotal')),due=val('spDue'),issue=val('spIssue');msg.textContent='';
+ if(!val('spSupplier')||!amount||amount<=0||!due||!issue){msg.textContent='Preencha fornecedor, datas e valor válido.';return;}
+ if(due<issue){msg.textContent='A data de vencimento não pode anteceder a emissão.';return;}
+ const payload={company_id:companyId,branch_id:val('spBranch')||null,supplier_id:val('spSupplier'),invoice_number:val('spInvoice')||null,description:val('spDesc')||null,issue_date:issue,due_date:due,total_amount:amount,paid_amount:0,balance:amount,currency_code:val('spCurrency'),status:due<financeLocalISO()?'overdue':'pending',notes:val('spNotes')||null,created_by:session.user.id};
+ const r=await sb.from('supplier_payables').insert(payload);if(r.error){msg.textContent=errText(r.error);return;}closeModal();toast('Dívida registada.');await loadPayables();
+}
+async function openSupplierPayment(id){
+ const debt=payableRows.find(x=>x.id===id);if(!debt)return;
+ if(!await hasCompanyPermission('treasury_manage')){toast('Não tem permissão para efectuar pagamentos.');return;}
+ let accounts=[];const a=await sb.from('financial_accounts').select('id,name,currency_code,branch_id').eq('company_id',companyId).eq('is_active',true);if(a.error){toast(errText(a.error));return;}accounts=a.data||[];accounts=accounts.filter(x=>x.currency_code===debt.currency_code&&(!x.branch_id||x.branch_id===debt.branch_id));
+ if(!accounts.length){toast('Não existe conta activa compatível com a moeda e filial desta dívida.');return;}
+ modal('Pagar fornecedor',`<p>Fornecedor: <strong>${escapeHtml(payableSupplierName(debt.supplier_id))}</strong></p><p>Saldo pendente: <strong>${payableMoney(debt.balance,debt.currency_code)}</strong></p><div class="field"><label>Conta financeira *</label><select id="sppAccount">${accounts.map(x=>`<option value="${x.id}">${escapeHtml(x.name)} (${x.currency_code})</option>`).join('')}</select></div><div class="field"><label>Valor a pagar *</label><input type="number" id="sppAmount" min="0.01" max="${Number(debt.balance)}" step="0.01" value="${Number(debt.balance)}"></div><div class="field"><label>Método de pagamento *</label><select id="sppMethod"><option value="numerario">Numerário</option><option value="bank">Transferência bancária</option><option value="mpesa">M-Pesa</option><option value="emola">e-Mola</option><option value="mkesh">M-Kesh</option><option value="pos">POS</option></select></div><div class="field"><label>Referência</label><input id="sppRef"></div><div class="field"><label>Notas</label><textarea id="sppNotes"></textarea></div><button onclick="submitSupplierPayment('${id}')">Confirmar pagamento</button><div id="sppMsg" class="error"></div><p class="small muted">A operação será registada na dívida e na Tesouraria pela função segura da Supabase.</p>`);
+}
+async function submitSupplierPayment(id){
+ const msg=$('sppMsg'),amount=Number(val('sppAmount'));msg.textContent='';const debt=payableRows.find(x=>x.id===id);if(!debt||!amount||amount<=0||amount>Number(debt.balance)){msg.textContent='Valor inválido ou superior ao saldo pendente.';return;}
+ const account=val('sppAccount');const key=crypto.randomUUID();msg.textContent='A processar pagamento...';
+ const r=await sb.rpc('pay_supplier_payable',{p_payable_id:id,p_account_id:account,p_amount:amount,p_payment_method:val('sppMethod'),p_idempotency_key:key,p_exchange_rate_to_mzn:1,p_reference:val('sppRef')||null,p_notes:val('sppNotes')||null});
+ if(r.error){msg.textContent=errText(r.error);return;}closeModal();toast('Pagamento registado na dívida e na Tesouraria.');await loadPayables();if(await hasCompanyPermission('treasury_view'))await loadTreasury();
+}
+
 function openSupplier(){modal('Novo fornecedor',`<div class="field"><label>Nome *</label><input id="sname"></div><div class="grid2"><div class="field"><label>Telefone</label><input id="sphone"></div><div class="field"><label>NUIT</label><input id="snuit"></div><div class="field"><label>E-mail</label><input id="semail"></div><div class="field"><label>Endereço</label><input id="saddress"></div></div><button onclick="saveSupplier()">Guardar fornecedor</button>`)}
 async function saveSupplier(){
  if(!val('sname'))return toast('Informe o nome.');

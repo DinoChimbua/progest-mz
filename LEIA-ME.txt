@@ -1,22 +1,21 @@
-PROGEST MZ V43.4 — OPERAÇÕES POR FILIAL
+PROGEST MZ V43.5 — RELATÓRIOS POR FILIAL
 
-Conteúdo do pacote:
-- index.html: aplicação actualizada.
-- manifest.json e sw.js: configuração PWA com cache V43.4.
-- favicon.svg e pasta icons/: ícones da aplicação.
-- ProGest_MZ_V43_MIGRACAO_SUPABASE.sql: referência da migração anterior.
+Novidades:
+- Filtro de filial no relatório financeiro.
+- Resumo comparativo de vendas, despesas e saldo simples por filial.
+- Contagem de vendas e despesas por filial.
+- Registos antigos/sem branch_id apresentados como Geral / não atribuída.
+- Mantém a base PWA, manifest, service worker, favicon e ícones da V43.4.
 
-Novidades V43.4:
-- Selecção opcional da filial em vendas de serviços e produtos, compras, despesas e encomendas.
-- Gravação do branch_id nos registos destas operações, incluindo fila offline.
-- Identificação da filial nas listas de vendas, compras, despesas e encomendas.
-
-IMPORTANTE:
-As colunas branch_id foram adicionadas na migração V43.0 já executada. Não execute novamente migrações antigas.
-Esta versão associa operações a filiais, mas não implementa ainda isolamento completo de escrita por filial nem movimentação automática de branch_stock nas vendas/compras normais. Teste primeiro com dados de demonstração.
+Limitações:
+- O resumo usa os registos de vendas e despesas já carregados pelo sistema.
+- Não calcula lucro contabilístico, impostos, saldos bancários nem fluxo de caixa.
+- Não corrige automaticamente operações antigas sem filial.
+- Não altera stock nem políticas RLS.
+- Testar com dados de demonstração antes de uso operacional.
 
 Instalação:
-1. Extraia o ZIP.
-2. Envie todos os ficheiros e a pasta icons para a raiz do repositório GitHub Pages.
-3. Não renomeie manifest.json, sw.js ou a pasta icons.
-4. Reabra/actualize a aplicação para receber o cache V43.4.
+1. Extrair o ZIP.
+2. Publicar o conteúdo da pasta progest_v43_5 na raiz do repositório GitHub Pages.
+3. Manter icons/, manifest.json, sw.js e favicon.svg.
+4. Actualizar a aplicação no telemóvel.
