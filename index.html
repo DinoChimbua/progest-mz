@@ -14,11 +14,12 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23123d70'/%3E%3Ctext x='32' y='45' font-size='43' text-anchor='middle' font-family='Arial' font-weight='bold' fill='white'%3EP%3C/text%3E%3C/svg%3E">
 
-<title>ProGest MZ V47.0.2 — Correcção de downloads</title>
+<title>ProGest MZ V47.6.4 — Correcção de Contas a Pagar</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>document.addEventListener("click",e=>{const b=e.target.closest('.navbtn[data-page="data-portability"]');if(b)setTimeout(()=>{if(typeof loadPortabilityInfo==="function")loadPortabilityInfo();},0);});</script>
 <style>
 :root{--blue:#123d70;--blue2:#1d5b9e;--orange:#f39a27;--bg:#f3f6fa;--ink:#1d2939;--muted:#667085;--line:#e4e9f0;--white:#fff;--green:#16845b;--red:#c0392b}
@@ -71,6 +72,18 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
 @media(max-width:650px){.hr-payroll-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 @media(max-width:650px){.hr-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.hr-form{grid-template-columns:1fr}.hr-form .wide{grid-column:auto}}
+</style>
+
+<style>
+.cash-report-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.cash-report-kpis .card{padding:13px}
+.cash-report-kpis .num{font-size:20px}
+.cash-diff-positive{color:#16845b;font-weight:800}
+.cash-diff-negative{color:#c0392b;font-weight:800}
+.cash-session-detail{background:#f8fafc;border:1px solid #e4e9f0;border-radius:10px;padding:13px;margin:10px 0}
+.cash-session-detail h3{margin-bottom:8px}
+@media(max-width:650px){.cash-report-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{.no-print{display:none!important}.cash-print{color:#111!important}.cash-print table{min-width:0;width:100%}.cash-print th,.cash-print td{font-size:10px;padding:6px}}
 </style>
 </head>
 <body>
@@ -242,6 +255,20 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
      <div class="tablewrap"><table><thead><tr><th>Data</th><th>Conta</th><th>Filial</th><th>Descrição</th><th>Tipo</th><th>Entrada (MZN)</th><th>Saída (MZN)</th></tr></thead><tbody id="trFlowBody"><tr><td colspan="7">A carregar movimentos...</td></tr></tbody></table></div>
      <p class="small muted" id="trFlowNote">O relatório considera apenas movimentos registados na Tesouraria. Não substitui reconciliação bancária nem contabilidade oficial.</p>
     </div>
+    <div class="panel" id="trCashControlPanel">
+     <div class="pagehead"><div><h2>Fecho diário de caixa</h2><div class="small muted">Conferência física, diferença, histórico e relatório de cada sessão para contas Caixa em MZN.</div></div><div class="actions no-print"><button class="secondary" onclick="loadTreasuryCashSessions()">Actualizar sessões</button><button class="secondary" onclick="exportTreasuryCashSessionsCSV()">Exportar CSV</button><button class="secondary" onclick="exportTreasuryCashSessionsExcel()">Exportar Excel</button><button onclick="printTreasuryCashSessions()">Relatório PDF / Imprimir</button></div></div>
+     <div class="notice"><b>Importante:</b> informe na abertura o dinheiro contado fisicamente. O sistema não utiliza automaticamente o saldo histórico de movimentos como saldo inicial e não cria movimentos de ajuste.</div>
+     <div class="grid3 no-print"><div class="field"><label>Conta de caixa (MZN)</label><select id="trCashAccount"></select></div><div class="field"><label>Dinheiro contado na abertura (MZN)</label><input id="trCashOpening" type="number" min="0" step="0.01" value="0"></div><div class="field" style="align-self:end"><button id="trCashOpenBtn" onclick="openTreasuryCashSession()">Abrir caixa do dia</button></div></div>
+     <div class="cash-report-kpis">
+      <div class="card"><div class="muted">Sessões abertas</div><div class="num" id="trCashOpenCount">0</div></div>
+      <div class="card"><div class="muted">Sessões fechadas</div><div class="num" id="trCashClosedCount">0</div></div>
+      <div class="card"><div class="muted">Diferenças positivas</div><div class="num" id="trCashPositiveTotal">0,00</div></div>
+      <div class="card"><div class="muted">Diferenças negativas</div><div class="num" id="trCashNegativeTotal">0,00</div></div>
+     </div>
+     <div class="tablewrap"><table><thead><tr><th>Data</th><th>Conta</th><th>Abertura</th><th>Entradas</th><th>Saídas</th><th>Esperado</th><th>Contado</th><th>Diferença</th><th>Estado / acção</th></tr></thead><tbody id="trCashSessionsBody"><tr><td colspan="9">A carregar sessões...</td></tr></tbody></table></div>
+     <div id="trCashSessionDetail" class="cash-session-detail"><div class="muted small">Seleccione uma sessão no histórico para consultar os detalhes do fecho.</div></div>
+     <p class="small muted">O saldo esperado = abertura contada + entradas − saídas registadas desde a abertura. Diferença = dinheiro contado no fecho − saldo esperado. Uma diferença não altera automaticamente a tesouraria.</p>
+    </div>
     <div id="trMessage" class="small muted"></div>
    </section>
    <section id="page-finance" class="page hidden">
@@ -396,7 +423,7 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
      <div class="tablewrap"><table><thead><tr><th>Funcionário</th><th>Tipo</th><th>Início</th><th>Fim</th><th>Dias</th><th>Estado</th><th>Acção</th></tr></thead><tbody id="hrLeaveBody"></tbody></table></div>
     </div>
     <div class="panel hr-section" id="hrtab-payroll">
-     <div class="pagehead"><div><h2>Salários, INSS e IRPS</h2><div class="muted">Dados ligados às tabelas salariais já criadas no Supabase.</div></div><button class="secondary" onclick="loadHRPayroll()">Actualizar dados</button></div>
+     <div class="pagehead"><div><h2>Salários, INSS e IRPS</h2><div class="muted">Dados ligados ao Supabase. Os recibos salariais podem ser descarregados em PDF no telemóvel, tablet ou computador.</div></div><button class="secondary" onclick="loadHRPayroll()">Actualizar dados</button></div>
      <div id="hrPayrollNotice" class="notice">A carregar dados de processamento salarial...</div>
      <div class="hr-payroll-grid">
       <div class="card"><div class="muted">Períodos salariais</div><div class="num" id="hrKPeriods">—</div></div>
@@ -407,11 +434,26 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
       <div class="card"><div class="muted">IRPS retido</div><div class="num" id="hrKIrps">—</div></div>
      </div>
      <div class="hr-payroll-actions"><button class="secondary" onclick="previewHRIRPS()">Simular cálculo de IRPS</button></div>
-     <h3>Períodos salariais</h3>
-     <p class="hr-payroll-note">Os períodos são lidos de <code>hr_payroll_periods</code>. A criação e o fecho dependem dos campos e estados definidos na migração instalada.</p>
-     <div class="tablewrap"><table class="hr-payroll-table"><thead><tr><th>Período</th><th>Início</th><th>Fim</th><th>Pagamento</th><th>Estado</th></tr></thead><tbody id="hrPayrollPeriodsBody"><tr><td colspan="5">A carregar...</td></tr></tbody></table></div>
+     <div class="pagehead" style="margin-top:18px"><div><h3>Períodos salariais</h3><p class="hr-payroll-note">Crie um período por empresa e mês. Em períodos em rascunho, pode iniciar o cálculo dos salários com base nos contratos, componentes e regras fiscais configurados.</p></div><button id="hrNewPayrollPeriodBtn" onclick="openHRPayrollPeriodForm()">Novo período</button></div>
+     <div id="hrPayrollPeriodForm" class="panel hidden">
+      <h3>Novo período salarial</h3>
+      <div class="grid2">
+       <div class="field"><label>Ano *</label><input id="hrPeriodYear" type="number" min="2000" max="2100"></div>
+       <div class="field"><label>Mês *</label><select id="hrPeriodMonth"><option value="1">Janeiro</option><option value="2">Fevereiro</option><option value="3">Março</option><option value="4">Abril</option><option value="5">Maio</option><option value="6">Junho</option><option value="7">Julho</option><option value="8">Agosto</option><option value="9">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option></select></div>
+       <div class="field"><label>Data de início *</label><input id="hrPeriodStart" type="date"></div>
+       <div class="field"><label>Data de fim *</label><input id="hrPeriodEnd" type="date"></div>
+       <div class="field"><label>Data prevista de pagamento</label><input id="hrPeriodPayDate" type="date"></div>
+       <div class="field wide"><label>Observações</label><input id="hrPeriodNotes" maxlength="500" placeholder="Observações do período (opcional)"></div>
+      </div>
+      <div class="actions"><button onclick="createHRPayrollPeriod()">Guardar período</button><button class="secondary" onclick="closeHRPayrollPeriodForm()">Cancelar</button></div><div id="hrPayrollPeriodMsg" class="small muted"></div>
+     </div>
+     <div class="tablewrap"><table class="hr-payroll-table"><thead><tr><th>Período</th><th>Início</th><th>Fim</th><th>Pagamento</th><th>Estado</th><th>Acção</th></tr></thead><tbody id="hrPayrollPeriodsBody"><tr><td colspan="6">A carregar...</td></tr></tbody></table></div>
      <h3 style="margin-top:22px">Folhas salariais por funcionário</h3>
-     <div class="tablewrap"><table class="hr-payroll-table"><thead><tr><th>Funcionário</th><th>Tipo</th><th>Salário base</th><th>Rendimentos</th><th>Descontos</th><th>INSS trab.</th><th>IRPS</th><th>INSS empresa</th><th>Líquido</th><th>Estado</th></tr></thead><tbody id="hrPayrollItemsBody"><tr><td colspan="10">A carregar...</td></tr></tbody></table></div>
+     <div class="hr-payroll-actions"><select id="hrPayrollZipPeriod" aria-label="Período para descarregar recibos" style="max-width:230px"><option value="">Seleccionar período</option></select><button class="secondary" onclick="downloadHRPayslipsZIP()">⬇ Baixar todos os recibos do período (ZIP)</button></div>
+     <div class="hr-payroll-actions"><button id="hrPayrollBulkOpen" onclick="openHRPayrollBulkPayment()">Pagar salários seleccionados</button><button class="secondary" onclick="toggleHRPayrollSelection(true)">Seleccionar todos os elegíveis</button><button class="secondary" onclick="toggleHRPayrollSelection(false)">Limpar selecção</button></div>
+     <div class="tablewrap"><table class="hr-payroll-table"><thead><tr><th>Seleccionar</th><th>Funcionário</th><th>Tipo</th><th>Salário base</th><th>Rendimentos</th><th>Descontos</th><th>INSS trab.</th><th>IRPS</th><th>INSS empresa</th><th>Líquido</th><th>Estado</th><th>Recibo</th></tr></thead><tbody id="hrPayrollItemsBody"><tr><td colspan="12">A carregar...</td></tr></tbody></table></div>
+     <div id="hrPayrollBulkBox" class="panel hidden" style="margin-top:12px"><h3>Pagamento em lote</h3><p id="hrPayrollBulkSummary" class="small muted"></p><div class="grid2"><div class="field"><label>Conta financeira *</label><select id="hrPayrollBulkAccount"></select></div><div class="field"><label>Método de pagamento *</label><select id="hrPayrollBulkMethod"><option value="numerario">Numerário</option><option value="mpesa">M-Pesa</option><option value="emola">e-Mola</option><option value="mkesh">mKesh</option><option value="pos">POS</option><option value="bank_transfer">Transferência bancária</option></select></div><div class="field"><label>Taxa de câmbio para MZN</label><input id="hrPayrollBulkRate" type="number" min="0.000001" step="0.000001" value="1"></div></div><div class="actions"><button id="hrPayrollBulkConfirm" onclick="confirmHRPayrollBulkPayment()">Confirmar pagamentos</button><button class="secondary" onclick="closeHRPayrollBulkPayment()">Cancelar</button></div><div id="hrPayrollBulkMsg" class="small muted"></div></div>
+     <div id="hrPayrollPaymentBox" class="panel hidden" style="margin-top:12px"><h3>Registar pagamento salarial</h3><p id="hrPayrollPaymentSummary" class="small muted"></p><div class="grid2"><div class="field"><label>Conta financeira *</label><select id="hrPayrollPaymentAccount"></select></div><div class="field"><label>Método de pagamento *</label><select id="hrPayrollPaymentMethod"><option value="numerario">Numerário</option><option value="mpesa">M-Pesa</option><option value="emola">e-Mola</option><option value="mkesh">mKesh</option><option value="pos">POS</option><option value="bank_transfer">Transferência bancária</option></select></div><div class="field"><label>Taxa de câmbio para MZN</label><input id="hrPayrollPaymentRate" type="number" min="0.000001" step="0.000001" value="1"></div></div><div class="actions"><button id="hrPayrollPaymentConfirm" onclick="confirmHRPayrollPayment()">Confirmar pagamento</button><button class="secondary" onclick="closeHRPayrollPayment()">Cancelar</button></div><div id="hrPayrollPaymentMsg" class="small muted"></div></div>
      <h3 style="margin-top:22px">Componentes de remuneração</h3>
      <p class="hr-payroll-note">Subsídios, horas extras, prémios, faltas, adiantamentos e outros componentes configurados para esta empresa.</p>
      <div class="tablewrap"><table class="hr-payroll-table"><thead><tr><th>Componente</th><th>Tipo</th><th>Cálculo</th><th>Base IRPS</th><th>INSS</th><th>Valor padrão</th><th>Estado</th></tr></thead><tbody id="hrPayrollComponentsBody"><tr><td colspan="7">A carregar...</td></tr></tbody></table></div>
@@ -472,6 +514,38 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
 
 <script>
 let sb=null, session=null, companyId=null, companyName='', companyLogoPath='', companyLogoUrl='', companyType='mixed', enabledModules={}, services=[], products=[], clients=[], suppliers=[], sales=[], purchases=[], orders=[], expenses=[];
+let currentCompanyData={};
+let payableRows=[];
+
+// Inicializada junto do estado global, antes de qualquer arranque/autenticação.
+const PORTABILITY_TABLES={
+ products:{label:'Produtos e stock',group:'operations'},
+ services:{label:'Serviços',group:'operations'},
+ clients:{label:'Clientes',group:'people'},
+ suppliers:{label:'Fornecedores',group:'people'},
+ hr_employees:{label:'Funcionários',group:'people'},
+ hr_employment_contracts:{label:'Contratos de trabalho',group:'people'},
+ hr_attendance:{label:'Presenças',group:'people'},
+ hr_compensation_components:{label:'Componentes salariais',group:'finance'},
+ hr_payroll_periods:{label:'Períodos salariais',group:'finance'},
+ hr_payroll_items:{label:'Folhas salariais por funcionário',group:'finance'},
+ hr_payroll_item_lines:{label:'Linhas das folhas salariais',group:'finance'},
+ sales:{label:'Vendas',group:'operations'},
+ purchases:{label:'Compras',group:'operations'},
+ expenses:{label:'Despesas',group:'finance'},
+ orders:{label:'Encomendas',group:'operations'},
+ stock_movements:{label:'Movimentos de stock',group:'operations'},
+ financial_accounts:{label:'Contas financeiras',group:'finance'},
+ financial_transactions:{label:'Movimentos financeiros',group:'finance'},
+ branches:{label:'Filiais',group:'operations'},
+ branch_stock:{label:'Stock por filial',group:'operations'},
+ branch_users:{label:'Utilizadores por filial',group:'people'},
+ branch_transfers:{label:'Transferências entre filiais',group:'operations'},
+ branch_transfer_items:{label:'Itens de transferências',group:'operations'},
+ activity_logs:{label:'Histórico de actividades',group:'operations'},
+ accounts_payable:{label:'Contas a pagar',group:'finance'},
+ supplier_payables:{label:'Dívidas a fornecedores',group:'finance'}
+};
 let offlinePendingSales=[], syncingPendingSales=false, syncingPendingRecords=false;
 let stockMovements=[];
 let branches=[],branchStockRows=[];
@@ -1033,6 +1107,7 @@ async function loadActiveCompanyLogo(){
  if(companyLogoUrl&&img&&wrap){img.src=companyLogoUrl;wrap.style.display='block';}
 }
 async function setCompany(c){
+ currentCompanyData=(c&&typeof c==='object')?{...c}:{};
  companyId=c.id;companyName=c.name;
  await loadActiveCompanyLogo();
  currentCompanyRole='';
@@ -1617,7 +1692,7 @@ async function saveCustomerPayment(saleId){
  }catch(e){msg.textContent='Não foi possível registar o pagamento: '+errText(e);btn.disabled=false;}
 }
 
-let treasuryAccounts=[], treasuryMovements=[];
+let treasuryAccounts=[], treasuryMovements=[], treasuryCashSessions=[], treasuryCanManage=false;
 async function hasCompanyPermission(code){
  if(['owner','admin'].includes(currentCompanyRole)||isSuperAdmin)return true;
  if(!sb||!companyId||!session?.user?.id||!navigator.onLine)return false;
@@ -1642,19 +1717,21 @@ async function loadTreasury(){
  if(!companyId||!sb)return;
  const msg=$('trMessage');msg.textContent='A carregar tesouraria...';
  try{
-  const [a,t]=await Promise.all([
+  const [a,t,c]=await Promise.all([
    sb.from('financial_accounts').select('*').eq('company_id',companyId).order('name'),
-   sb.from('financial_transactions').select('*').eq('company_id',companyId).order('occurred_at',{ascending:false})
+   sb.from('financial_transactions').select('*').eq('company_id',companyId).order('occurred_at',{ascending:false}),
+   sb.from('treasury_cash_sessions').select('*').eq('company_id',companyId).order('session_date',{ascending:false}).limit(50)
   ]);
-  if(a.error)throw a.error;if(t.error)throw t.error;
-  treasuryAccounts=a.data||[];treasuryMovements=t.data||[];
-  renderTreasury();
-  renderTreasuryCashFlow(true);
-  const canManage=await hasCompanyPermission('treasury_manage');
-  $('trAddAccount').classList.toggle('hidden',!canManage);
-  $('trAddMovement').classList.toggle('hidden',!canManage);
-  $('trTransfer').classList.toggle('hidden',!canManage);
-  msg.textContent=`${treasuryAccounts.length} conta(s) e ${treasuryMovements.length} movimento(s) carregados.`;
+  if(a.error)throw a.error;if(t.error)throw t.error;if(c.error)throw c.error;
+  treasuryAccounts=a.data||[];treasuryMovements=t.data||[];treasuryCashSessions=c.data||[];
+  treasuryCanManage=await hasCompanyPermission('treasury_manage');
+  renderTreasury();renderTreasuryCashFlow(true);renderTreasuryCashSessions();
+  $('trAddAccount').classList.toggle('hidden',!treasuryCanManage);
+  $('trAddMovement').classList.toggle('hidden',!treasuryCanManage);
+  $('trTransfer').classList.toggle('hidden',!treasuryCanManage);
+  $('trCashOpenBtn').classList.toggle('hidden',!treasuryCanManage);
+  $('trCashAccount').disabled=!treasuryCanManage;$('trCashOpening').disabled=!treasuryCanManage;
+  msg.textContent=`${treasuryAccounts.length} conta(s), ${treasuryMovements.length} movimento(s) e ${treasuryCashSessions.length} sessão(ões) de caixa carregados.`;
  }catch(e){msg.textContent='Não foi possível carregar a tesouraria: '+errText(e);}
 }
 function renderTreasury(){
@@ -1663,7 +1740,135 @@ function renderTreasury(){
  $('trAccountCount').textContent=treasuryAccounts.filter(a=>a.is_active).length;
  $('trTotalMzn').textContent=money(Object.values(balances).reduce((x,y)=>x+y,0));
  $('trAccountsBody').innerHTML=treasuryAccounts.map(a=>`<tr><td>${esc(a.name)}</td><td>${esc(a.account_type)}</td><td>${esc(a.currency_code)}</td><td>${money(treasuryMovements.filter(m=>m.account_id===a.id).reduce((s,m)=>s+(m.direction==='in'?1:-1)*Number(m.amount||0),0))} ${esc(a.currency_code)}</td><td>${a.is_active?'Activa':'Inactiva'}</td></tr>`).join('')||'<tr><td colspan="5">Ainda não existem contas.</td></tr>';
- $('trMovementsBody').innerHTML=treasuryMovements.map(m=>`<tr><td>${new Date(m.occurred_at).toLocaleString('pt-MZ')}</td><td>${esc(treasuryAccounts.find(a=>a.id===m.account_id)?.name||'—')}</td><td>${esc(m.description||'')}</td><td>${esc(m.transaction_type)} · ${m.direction==='in'?'Entrada':'Saída'}</td><td>${money(m.amount)} ${esc(m.currency_code)}</td><td>${money(m.amount_mzn)} MZN</td><td>${m.reverses_transaction_id?'Estorno':m.transfer_id?'Transferência':m.transaction_type==='reversal'?'Reversão': '—'}</td></tr>`).join('')||'<tr><td colspan="7">Ainda não existem movimentos.</td></tr>';
+ $('trMovementsBody').innerHTML=treasuryMovements.map(m=>`<tr><td>${new Date(m.occurred_at).toLocaleString('pt-MZ')}</td><td>${esc(treasuryAccounts.find(a=>a.id===m.account_id)?.name||'—')}</td><td>${esc(m.description||'')}</td><td>${esc(m.transaction_type)} · ${m.direction==='in'?'Entrada':'Saída'}</td><td>${money(m.amount)} ${esc(m.currency_code)}</td><td>${money(m.amount_mzn)} MZN</td><td>${m.reconciled_at?'Conciliado':(m.reverses_transaction_id?'Estorno':m.transfer_id?'Transferência':m.transaction_type==='reversal'?'Reversão':'—')} ${treasuryCanManage&&!m.reconciled_at?`<button class="small secondary" onclick="openTreasuryReconciliation('${m.id}')">Conciliar</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7">Ainda não existem movimentos.</td></tr>';
+}
+async function loadTreasuryCashSessions(){
+ if(!companyId||!sb)return;
+ const r=await sb.from('treasury_cash_sessions').select('*').eq('company_id',companyId).order('session_date',{ascending:false}).limit(50);
+ if(r.error){$('trCashSessionsBody').innerHTML=`<tr><td colspan="7">${esc(errText(r.error))}</td></tr>`;return;}
+ treasuryCashSessions=r.data||[];renderTreasuryCashSessions();
+}
+function treasurySessionMovements(x){
+ const endAt=x.closed_at||new Date().toISOString();
+ return treasuryMovements.filter(m=>m.account_id===x.account_id&&m.occurred_at&&new Date(m.occurred_at)>=new Date(x.opened_at)&&new Date(m.occurred_at)<=new Date(endAt));
+}
+function treasurySessionTotals(x){
+ const rows=treasurySessionMovements(x);
+ const incoming=rows.filter(m=>m.direction==='in').reduce((s,m)=>s+Number(m.amount_mzn||0),0);
+ const outgoing=rows.filter(m=>m.direction==='out').reduce((s,m)=>s+Number(m.amount_mzn||0),0);
+ return {rows,incoming,outgoing,net:incoming-outgoing};
+}
+function renderTreasuryCashSessions(){
+ const sel=$('trCashAccount');if(!sel)return;
+ const eligible=treasuryAccounts.filter(a=>a.is_active&&a.account_type==='cash'&&a.currency_code==='MZN');
+ const previous=sel.value;
+ sel.innerHTML='<option value="">Seleccione uma conta Caixa</option>'+eligible.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
+ if(previous&&eligible.some(a=>a.id===previous))sel.value=previous;
+ const open=treasuryCashSessions.filter(x=>x.status==='open'),closed=treasuryCashSessions.filter(x=>x.status==='closed');
+ $('trCashOpenCount').textContent=open.length;$('trCashClosedCount').textContent=closed.length;
+ $('trCashPositiveTotal').textContent=money(closed.filter(x=>Number(x.difference_mzn)>0).reduce((s,x)=>s+Number(x.difference_mzn),0));
+ $('trCashNegativeTotal').textContent=money(Math.abs(closed.filter(x=>Number(x.difference_mzn)<0).reduce((s,x)=>s+Number(x.difference_mzn),0)));
+ const body=$('trCashSessionsBody');if(!body)return;
+ body.innerHTML=treasuryCashSessions.map(x=>{
+  const a=treasuryAccounts.find(z=>z.id===x.account_id),t=treasurySessionTotals(x);
+  const expected=x.expected_closing_balance_mzn==null?Number(x.opening_balance_mzn)+t.net:Number(x.expected_closing_balance_mzn);
+  const diff=x.difference_mzn==null?null:Number(x.difference_mzn);
+  const diffHtml=diff==null?'—':`<span class="${diff>0?'cash-diff-positive':diff<0?'cash-diff-negative':''}">${money(diff)} MZN</span>`;
+  const closeBtn=x.status==='open'&&treasuryCanManage?`<button class="small" onclick="closeTreasuryCashSession('${x.id}')">Contar e fechar</button>`:'';
+  return `<tr><td>${esc(x.session_date)}</td><td>${esc(a?.name||'Conta')}</td><td>${money(x.opening_balance_mzn)}</td><td>${money(t.incoming)}</td><td>${money(t.outgoing)}</td><td>${money(expected)}</td><td>${x.counted_closing_balance_mzn==null?'—':money(x.counted_closing_balance_mzn)}</td><td>${diffHtml}</td><td>${x.status==='open'?'Aberto':'Fechado'} <button class="small secondary" onclick="showTreasuryCashSession('${x.id}')">Detalhes</button> ${closeBtn}</td></tr>`;
+ }).join('')||'<tr><td colspan="9">Ainda não existem sessões de caixa.</td></tr>';
+}
+function showTreasuryCashSession(id){
+ const x=treasuryCashSessions.find(z=>z.id===id);if(!x)return;
+ const a=treasuryAccounts.find(z=>z.id===x.account_id),t=treasurySessionTotals(x);
+ const expected=x.expected_closing_balance_mzn==null?Number(x.opening_balance_mzn)+t.net:Number(x.expected_closing_balance_mzn);
+ const diff=x.difference_mzn==null?null:Number(x.difference_mzn);
+ const fmtDate=v=>v?new Date(v).toLocaleString('pt-MZ'):'—';
+ const rows=t.rows.map(m=>`<tr><td>${fmtDate(m.occurred_at)}</td><td>${m.direction==='in'?'Entrada':'Saída'}</td><td>${esc(m.description||m.transaction_type||'Movimento')}</td><td>${money(m.amount_mzn)} MZN</td></tr>`).join('');
+ $('trCashSessionDetail').innerHTML=`<h3>Detalhes da sessão — ${esc(a?.name||'Caixa')}</h3>
+ <div class="grid2"><div><b>Data:</b> ${esc(x.session_date)}</div><div><b>Estado:</b> ${x.status==='open'?'Aberto':'Fechado'}</div>
+ <div><b>Abertura:</b> ${fmtDate(x.opened_at)}</div><div><b>Fecho:</b> ${fmtDate(x.closed_at)}</div>
+ <div><b>Responsável abertura (ID):</b> ${esc(x.opened_by||'—')}</div><div><b>Responsável fecho (ID):</b> ${esc(x.closed_by||'—')}</div>
+ <div><b>Saldo de abertura:</b> ${money(x.opening_balance_mzn)} MZN</div><div><b>Entradas:</b> ${money(t.incoming)} MZN</div>
+ <div><b>Saídas:</b> ${money(t.outgoing)} MZN</div><div><b>Saldo esperado:</b> ${money(expected)} MZN</div>
+ <div><b>Dinheiro contado:</b> ${x.counted_closing_balance_mzn==null?'Ainda não fechado':money(x.counted_closing_balance_mzn)+' MZN'}</div>
+ <div><b>Diferença:</b> ${diff==null?'Ainda não calculada':money(diff)+' MZN'}</div></div>
+ <p><b>Observações:</b> ${esc(x.notes||'Sem observações.')}</p>
+ <h3>Movimentos durante a sessão (${t.rows.length})</h3>
+ <div class="tablewrap"><table><thead><tr><th>Data/hora</th><th>Tipo</th><th>Descrição</th><th>Valor MZN</th></tr></thead><tbody>${rows||'<tr><td colspan="4">Sem movimentos registados durante esta sessão.</td></tr>'}</tbody></table></div>
+ <div class="actions no-print"><button onclick="printTreasuryCashSession('${x.id}')">Imprimir esta sessão / PDF</button></div>`;
+}
+async function openTreasuryCashSession(){
+ if(!treasuryCanManage){toast('Não tem permissão para gerir a tesouraria.');return;}
+ const accountId=val('trCashAccount'),opening=Number(val('trCashOpening'));
+ if(!accountId){toast('Seleccione uma conta Caixa em MZN.');return;}
+ if(!Number.isFinite(opening)||opening<0){toast('Informe um saldo inicial válido.');return;}
+ const btn=$('trCashOpenBtn');btn.disabled=true;
+ try{
+  const r=await sb.rpc('treasury_open_cash_session',{p_company_id:companyId,p_account_id:accountId,p_opening_balance_mzn:opening,p_notes:null});
+  if(r.error)throw r.error;toast('Caixa aberto com sucesso.');$('trCashOpening').value='0';await loadTreasury();
+ }catch(e){toast('Não foi possível abrir o caixa: '+errText(e));}
+ finally{btn.disabled=false;}
+}
+async function closeTreasuryCashSession(id){
+ if(!treasuryCanManage){toast('Não tem permissão para gerir a tesouraria.');return;}
+ const session=treasuryCashSessions.find(x=>x.id===id);if(!session)return;
+ const count=prompt('Introduza o valor contado fisicamente no caixa (MZN):');
+ if(count===null)return;
+ const amount=Number(String(count).replace(',','.'));
+ if(!Number.isFinite(amount)||amount<0){toast('Valor contado inválido.');return;}
+ const notes=prompt('Observações sobre diferenças (opcional):')||null;
+ if(!confirm(`Confirma o fecho? Valor contado: ${money(amount)} MZN. O sistema calculará a diferença face ao saldo esperado.`))return;
+ try{
+  const r=await sb.rpc('treasury_close_cash_session',{p_session_id:id,p_counted_closing_balance_mzn:amount,p_notes:notes});
+  if(r.error)throw r.error;toast('Caixa fechado. Consulte a diferença no relatório.');await loadTreasury();
+ }catch(e){toast('Não foi possível fechar o caixa: '+errText(e));}
+}
+function openTreasuryReconciliation(id){
+ if(!treasuryCanManage){toast('Não tem permissão para conciliar movimentos.');return;}
+ const m=treasuryMovements.find(x=>x.id===id);if(!m||m.reconciled_at)return;
+ modal('Conciliar movimento financeiro',`<p>Movimento: <strong>${esc(m.description||m.transaction_type||'Movimento')}</strong></p><p>Valor: <strong>${money(m.amount)} ${esc(m.currency_code||'MZN')}</strong></p><div class="field"><label>Referência do extracto / comprovativo (opcional)</label><input id="trReconRef" maxlength="120" placeholder="Referência bancária ou número do comprovativo"></div><p class="small muted">Ao confirmar, o movimento ficará marcado como conciliado. Esta marcação não altera o valor nem o saldo da conta.</p><button onclick="saveTreasuryReconciliation('${id}')">Confirmar conciliação</button><div id="trReconMsg" class="error"></div>`);
+}
+async function saveTreasuryReconciliation(id){
+ const r=await sb.rpc('treasury_reconcile_transaction',{p_transaction_id:id,p_reference:val('trReconRef')||null});
+ if(r.error){$('trReconMsg').textContent=errText(r.error);return;}
+ closeModal();toast('Movimento conciliado.');await loadTreasury();
+}
+function treasuryCashReportRows(){
+ return treasuryCashSessions.map(x=>{const a=treasuryAccounts.find(z=>z.id===x.account_id),t=treasurySessionTotals(x);
+ const expected=x.expected_closing_balance_mzn==null?Number(x.opening_balance_mzn)+t.net:Number(x.expected_closing_balance_mzn);
+ return {session:x,account:a?.name||'',totals:t,expected,difference:x.difference_mzn==null?'':Number(x.difference_mzn)};});
+}
+function exportTreasuryCashSessionsCSV(){
+ if(!treasuryCashSessions.length){toast('Não existem sessões para exportar.');return;}
+ const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const rows=[['Data','Conta','Estado','Abertura MZN','Entradas MZN','Saídas MZN','Esperado MZN','Contado MZN','Diferença MZN','Aberto em','Fechado em','Responsável abertura ID','Responsável fecho ID','Observações'],
+ ...treasuryCashReportRows().map(o=>[o.session.session_date,o.account,o.session.status,o.session.opening_balance_mzn,o.totals.incoming,o.totals.outgoing,o.expected,o.session.counted_closing_balance_mzn,o.difference,o.session.opened_at,o.session.closed_at,o.session.opened_by,o.session.closed_by,o.session.notes||''])];
+ const blob=new Blob(['\ufeff'+rows.map(r=>r.map(quote).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='ProGest_MZ_Relatorio_Fecho_Caixa.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function exportTreasuryCashSessionsExcel(){
+ if(!treasuryCashSessions.length){toast('Não existem sessões para exportar.');return;}
+ if(!window.XLSX){exportTreasuryCashSessionsCSV();toast('Biblioteca Excel indisponível; foi exportado CSV compatível com Excel.');return;}
+ const rows=treasuryCashReportRows().map(o=>({'Data':o.session.session_date,'Conta':o.account,'Estado':o.session.status==='open'?'Aberto':'Fechado','Abertura MZN':Number(o.session.opening_balance_mzn),'Entradas MZN':o.totals.incoming,'Saídas MZN':o.totals.outgoing,'Saldo esperado MZN':o.expected,'Dinheiro contado MZN':o.session.counted_closing_balance_mzn,'Diferença MZN':o.difference,'Aberto em':o.session.opened_at,'Fechado em':o.session.closed_at,'Responsável abertura ID':o.session.opened_by,'Responsável fecho ID':o.session.closed_by,'Observações':o.session.notes||''}));
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Fecho de caixa');
+ XLSX.writeFile(wb,'ProGest_MZ_Relatorio_Fecho_Caixa.xlsx');
+}
+function treasuryCashPrintHtml(rows,title){
+ const escp=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const body=rows.map(o=>`<tr><td>${escp(o.session.session_date)}</td><td>${escp(o.account)}</td><td>${money(o.session.opening_balance_mzn)}</td><td>${money(o.totals.incoming)}</td><td>${money(o.totals.outgoing)}</td><td>${money(o.expected)}</td><td>${o.session.counted_closing_balance_mzn==null?'—':money(o.session.counted_closing_balance_mzn)}</td><td>${o.difference===''?'—':money(o.difference)}</td><td>${o.session.status==='open'?'Aberto':'Fechado'}</td></tr>`).join('');
+ return `<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>${title}</title><style>body{font:12px Arial;margin:22px;color:#172b4d}h1{color:#123d70}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccd3dd;padding:7px;text-align:left}th{background:#edf3fa}.meta{margin:12px 0 20px;color:#555}@media print{button{display:none}}</style></head><body><h1>ProGest MZ — ${title}</h1><div class="meta"><b>${escp(companyName||'Empresa')}</b><br>Emitido: ${new Date().toLocaleString('pt-MZ')}<br>Os totais consideram movimentos registados entre a abertura e o fecho de cada sessão.</div><table><thead><tr><th>Data</th><th>Conta</th><th>Abertura</th><th>Entradas</th><th>Saídas</th><th>Esperado</th><th>Contado</th><th>Diferença</th><th>Estado</th></tr></thead><tbody>${body||'<tr><td colspan="9">Sem sessões.</td></tr>'}</tbody></table><p>Diferença = dinheiro contado − saldo esperado. Este relatório não cria movimentos de ajuste.</p><script>window.onload=()=>setTimeout(()=>window.print(),300)<\\/script></body></html>`;
+}
+function printTreasuryCashSessions(){
+ if(!treasuryCashSessions.length){toast('Não existem sessões para imprimir.');return;}
+ const w=window.open('','_blank');if(!w)return toast('Permita janelas pop-up para gerar o PDF.');w.document.open();w.document.write(treasuryCashPrintHtml(treasuryCashReportRows(),'Relatório de Fecho de Caixa'));w.document.close();
+}
+function printTreasuryCashSession(id){
+ const o=treasuryCashReportRows().find(z=>z.session.id===id);if(!o)return;
+ const x=o.session,t=o.totals,a=o.account;
+ const detail=`<h2>Detalhe da sessão</h2><p><b>Conta:</b> ${a}<br><b>Data:</b> ${x.session_date}<br><b>Aberto em:</b> ${x.opened_at||'—'}<br><b>Fechado em:</b> ${x.closed_at||'—'}<br><b>Responsável abertura (ID):</b> ${x.opened_by||'—'}<br><b>Responsável fecho (ID):</b> ${x.closed_by||'—'}<br><b>Observações:</b> ${x.notes||'—'}</p><p><b>Abertura:</b> ${money(x.opening_balance_mzn)} MZN | <b>Entradas:</b> ${money(t.incoming)} MZN | <b>Saídas:</b> ${money(t.outgoing)} MZN | <b>Esperado:</b> ${money(o.expected)} MZN | <b>Contado:</b> ${x.counted_closing_balance_mzn==null?'—':money(x.counted_closing_balance_mzn)+' MZN'} | <b>Diferença:</b> ${o.difference===''?'—':money(o.difference)+' MZN'}</p>`;
+ const movements=t.rows.map(m=>`<tr><td>${new Date(m.occurred_at).toLocaleString('pt-MZ')}</td><td>${m.direction==='in'?'Entrada':'Saída'}</td><td>${m.description||m.transaction_type||''}</td><td>${money(m.amount_mzn)}</td></tr>`).join('');
+ const w=window.open('','_blank');if(!w)return toast('Permita janelas pop-up para gerar o PDF.');
+ w.document.open();w.document.write(`<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Fecho de caixa ${x.session_date}</title><style>body{font:12px Arial;margin:22px;color:#172b4d}h1{color:#123d70}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccd3dd;padding:7px;text-align:left}th{background:#edf3fa}</style></head><body><h1>ProGest MZ — Fecho de Caixa</h1><p><b>${companyName||'Empresa'}</b></p>${detail}<h2>Movimentos da sessão (${t.rows.length})</h2><table><thead><tr><th>Data/hora</th><th>Tipo</th><th>Descrição</th><th>Valor MZN</th></tr></thead><tbody>${movements||'<tr><td colspan="4">Sem movimentos registados.</td></tr>'}</tbody></table><p>Documento gerado em ${new Date().toLocaleString('pt-MZ')}.</p><script>window.onload=()=>setTimeout(()=>window.print(),300)<\\/script></body></html>`);w.document.close();
 }
 function renderTreasuryCashFlow(initial=false){
  const accountSel=$('trFlowAccount'),branchSel=$('trFlowBranch');
@@ -2070,27 +2275,7 @@ function downloadProductsTemplate(){
  XLSX.writeFile(wb,'Modelo_Importacao_Produtos_ProGest.xlsx');
 }
 
-const PORTABILITY_TABLES={
- products:{label:'Produtos e stock',group:'operations'},
- services:{label:'Serviços',group:'operations'},
- clients:{label:'Clientes',group:'people'},
- suppliers:{label:'Fornecedores',group:'people'},
- sales:{label:'Vendas',group:'operations'},
- purchases:{label:'Compras',group:'operations'},
- expenses:{label:'Despesas',group:'finance'},
- orders:{label:'Encomendas',group:'operations'},
- stock_movements:{label:'Movimentos de stock',group:'operations'},
- financial_accounts:{label:'Contas financeiras',group:'finance'},
- financial_transactions:{label:'Movimentos financeiros',group:'finance'},
- branches:{label:'Filiais',group:'operations'},
- branch_stock:{label:'Stock por filial',group:'operations'},
- branch_users:{label:'Utilizadores por filial',group:'people'},
- branch_transfers:{label:'Transferências entre filiais',group:'operations'},
- branch_transfer_items:{label:'Itens de transferências',group:'operations'},
- activity_logs:{label:'Histórico de actividades',group:'operations'},
- accounts_payable:{label:'Contas a pagar',group:'finance'},
- supplier_payables:{label:'Dívidas a fornecedores',group:'finance'}
-};
+
 function loadPortabilityInfo(){
  const el=$('portabilityCompany');if(el)el.textContent='Empresa: '+(companyName||'—')+' | ID: '+(companyId||'—');
  const box=$('portabilityTables');if(box)box.innerHTML=Object.entries(PORTABILITY_TABLES).map(([k,v])=>'<div>• '+esc(v.label)+'</div>').join('');
@@ -2105,45 +2290,67 @@ async function fetchCompanyTable(table){
 }
 function showPortabilityDownload(blob,filename){
  const status=$('portabilityStatus');
- const old=$('portabilityDownloadUrl');if(old)URL.revokeObjectURL(old);
- const url=URL.createObjectURL(blob);
- status.innerHTML='Ficheiro preparado. Toque no botão abaixo para guardar no dispositivo:<br><a id="portabilityDownloadLink" href="'+url+'" download="'+filename+'" style="display:inline-block;margin:10px 0;padding:12px 16px;background:#1d5b9e;color:white;border-radius:9px;text-decoration:none;font-weight:bold">⬇ Descarregar '+filename+'</a><br><span class="muted">Se não iniciar, toque e mantenha o botão premido e escolha “Transferir link” ou “Descarregar”.</span>';
- window.portabilityDownloadUrl=url;
+ if(!status)throw new Error('Área de estado da exportação não encontrada.');
+ if(window.portabilityDownloadUrl)URL.revokeObjectURL(window.portabilityDownloadUrl);
+ const url=URL.createObjectURL(blob);window.portabilityDownloadUrl=url;
+ status.innerHTML='';
+ const msg=document.createElement('div');msg.className='success';msg.textContent='Ficheiro preparado com sucesso.';status.appendChild(msg);
+ const link=document.createElement('a');link.id='portabilityDownloadLink';link.href=url;link.download=filename;link.textContent='⬇ Descarregar '+filename;
+ link.style.cssText='display:inline-block;margin:12px 0;padding:14px 18px;background:#1d5b9e;color:white;border-radius:9px;text-decoration:none;font-weight:bold;';
+ status.appendChild(link);
+ const hint=document.createElement('div');hint.className='muted';hint.textContent='Se o download não iniciar, toque no botão acima. No Android, verifique também a pasta Downloads.';status.appendChild(hint);
+ status.scrollIntoView({behavior:'smooth',block:'center'});
+}
+function makeCombinedCsv(payload){
+ const sections=[];
+ for(const [table,rows] of Object.entries(payload)){
+  sections.push('TABELA: '+table);
+  if(!rows.length){sections.push('Sem registos');sections.push('');continue;}
+  const headers=[...new Set(rows.flatMap(r=>Object.keys(r)))];
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  sections.push(headers.map(q).join(';'));
+  for(const row of rows)sections.push(headers.map(k=>q(typeof row[k]==='object'?JSON.stringify(row[k]):row[k])).join(';'));
+  sections.push('');
+ }
+ return '\ufeff'+sections.join('\r\n');
 }
 async function exportCompanyData(){
- const status=$('portabilityStatus');
- if(!sb||!session?.user?.id||!companyId)return toast('Inicie sessão e seleccione uma empresa.');
- if(!navigator.onLine)return toast('A exportação requer ligação à internet.');
- if(!window.XLSX)return toast('Biblioteca Excel indisponível. Verifique a ligação à internet.');
+ const status=$('portabilityStatus'),button=document.querySelector('#page-data-portability button[onclick="exportCompanyData()"]');
+ if(!sb||!session?.user?.id||!companyId){toast('Inicie sessão e seleccione uma empresa.');return;}
+ if(!navigator.onLine){toast('A exportação requer ligação à internet.');return;}
  const scope=val('portabilityScope')||'all',format=val('portabilityFormat')||'xlsx';
- const selected=portabilityTablesForScope(scope);
- status.textContent='A consultar os dados da empresa. Não feche esta página...';
- const payload={},skipped=[];
- for(const item of selected){try{payload[item.table]=await fetchCompanyTable(item.table);}catch(e){skipped.push({table:item.table,reason:String(e.message||e)});}}
- try{const c=await sb.from('companies').select('id,name,nuit,business_type,status,created_at').eq('id',companyId).maybeSingle();if(!c.error&&c.data)payload.company=[c.data];}catch(e){}
- try{const b=await sb.from('company_branch_settings').select('*').eq('company_id',companyId);if(!b.error)payload.company_branch_settings=b.data||[];}catch(e){}
- const exportedAt=new Date().toISOString();
- const manifest={application:'ProGest MZ',version:'V47.0.2',company_id:companyId,company_name:companyName,exported_at:exportedAt,requested_by:session.user.id,format,scope,tables:Object.keys(payload),row_counts:Object.fromEntries(Object.entries(payload).map(([k,v])=>[k,Array.isArray(v)?v.length:0])),not_exported:skipped};
+ if(format==='xlsx'&&!window.XLSX){toast('A biblioteca Excel não carregou. Escolha JSON ou CSV, ou tente novamente com internet estável.');return;}
+ if(button){button.disabled=true;button.textContent='A preparar...';}
+ if(status){status.className='small muted';status.textContent='A consultar os dados da empresa. Aguarde...';status.scrollIntoView({behavior:'smooth',block:'center'});}
  try{
+  const selected=portabilityTablesForScope(scope),payload={},skipped=[];
+  for(let i=0;i<selected.length;i++){
+   const item=selected[i];
+   if(status)status.textContent=`A consultar ${item.label} (${i+1}/${selected.length})...`;
+   try{payload[item.table]=await fetchCompanyTable(item.table);}catch(e){skipped.push({table:item.table,reason:String(e.message||e)});}
+  }
+  try{const c=await sb.from('companies').select('id,name,nuit,business_type,status,created_at').eq('id',companyId).maybeSingle();if(!c.error&&c.data)payload.company=[c.data];}catch(e){}
+  try{const b=await sb.from('company_branch_settings').select('*').eq('company_id',companyId);if(!b.error)payload.company_branch_settings=b.data||[];}catch(e){}
+  const exportedAt=new Date().toISOString();
+  const manifest={application:'ProGest MZ',version:'V47.2.0',company_id:companyId,company_name:companyName,exported_at:exportedAt,requested_by:session.user.id,format,scope,tables:Object.keys(payload),row_counts:Object.fromEntries(Object.entries(payload).map(([k,v])=>[k,Array.isArray(v)?v.length:0])),not_exported:skipped};
   const stamp=exportedAt.slice(0,10);let blob,filename;
   if(format==='xlsx'){
    const wb=XLSX.utils.book_new();
    for(const [table,rows] of Object.entries(payload)){const ws=XLSX.utils.json_to_sheet(rows.length?rows:[{informacao:'Sem registos ou tabela vazia'}]);XLSX.utils.book_append_sheet(wb,ws,table.slice(0,31));}
-   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet([{empresa:companyName,company_id:companyId,exportado_em:exportedAt,versao:'V47.0.2'},...manifest.not_exported.map(x=>({tabela_nao_exportada:x.table,motivo:x.reason}))]),'Manifesto');
+   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet([{empresa:companyName,company_id:companyId,exportado_em:exportedAt,versao:'V47.2.0'},...manifest.not_exported.map(x=>({tabela_nao_exportada:x.table,motivo:x.reason}))]),'Manifesto');
    blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});filename='ProGest_MZ_Exportacao_'+stamp+'.xlsx';
   }else if(format==='json'){
    blob=new Blob([JSON.stringify({manifest,data:payload},null,2)],{type:'application/json;charset=utf-8'});filename='ProGest_MZ_Exportacao_'+stamp+'.json';
   }else{
-   if(!window.JSZip)throw new Error('Biblioteca ZIP indisponível. Verifique a ligação à internet e tente novamente.');
-   const zip=new JSZip();
-   for(const [table,rows] of Object.entries(payload)){const ws=XLSX.utils.json_to_sheet(rows);zip.file(table+'_'+stamp+'.csv','\ufeff'+XLSX.utils.sheet_to_csv(ws));}
-   zip.file('manifesto_exportacao_'+stamp+'.json',JSON.stringify(manifest,null,2));
-   blob=await zip.generateAsync({type:'blob'});filename='ProGest_MZ_Exportacao_CSV_'+stamp+'.zip';
+   // CSV é gerado nativamente: não depende de XLSX nem de JSZip/CDN.
+   blob=new Blob([makeCombinedCsv(payload)],{type:'text/csv;charset=utf-8'});filename='ProGest_MZ_Exportacao_'+stamp+'.csv';
   }
   showPortabilityDownload(blob,filename);
-  await logActivity('export','data_portability',null,'Preparou exportação de dados da empresa '+companyName,{format,scope,tables:manifest.tables,row_counts:manifest.row_counts,not_exported:skipped.length});
-  toast('Ficheiro preparado. Toque em Descarregar para guardar no dispositivo.');
- }catch(e){console.error(e);status.textContent='Falha na geração: '+(e.message||e);toast('Não foi possível preparar a exportação.');}
+  try{await logActivity('export','data_portability',null,'Preparou exportação de dados da empresa '+companyName,{format,scope,tables:manifest.tables,row_counts:manifest.row_counts,not_exported:skipped.length});}catch(logErr){console.warn('Auditoria da exportação não foi gravada:',logErr);}
+  if(skipped.length)toast(`Exportação preparada. ${skipped.length} tabela(s) ficaram de fora; consulte o manifesto.`);
+  else toast('Ficheiro preparado. Toque em Descarregar.');
+ }catch(e){console.error(e);if(status){status.className='small error';status.textContent='Falha na exportação: '+(e.message||e);}toast('Não foi possível preparar a exportação: '+(e.message||e));}
+ finally{if(button){button.disabled=false;button.textContent='Preparar exportação';}}
 }
 
 function exportProductsExcel(){
@@ -2348,7 +2555,6 @@ async function saveClient(){
  if(!navigator.onLine){const rec=await offlineQueueRecord('clients',payload);addPendingLocalRow('clients',rec.payload,rec.created_at);await offlineSaveAppCache();closeModal();return toast('Cliente guardado offline. Será sincronizado quando a internet voltar.');}
  const r=await sb.from('clients').insert(payload).select('id').maybeSingle();if(r.error)return toast(errText(r.error));await logActivity('create','clients',r.data?.id||payload.id,'Registou o cliente '+payload.name);closeModal();toast('Cliente guardado.');await loadAll();
 }
-let payableRows=[];
 function payableMoney(v,c='MZN'){return new Intl.NumberFormat('pt-MZ',{style:'currency',currency:c,maximumFractionDigits:2}).format(Number(v||0));}
 function payableSupplierName(id){return suppliers.find(s=>s.id===id)?.name||'Fornecedor';}
 async function loadPayables(){
@@ -2668,9 +2874,10 @@ async function loadHRPayroll(){
  set('hrKNetPayroll',hrMoney(sum('net_amount')));set('hrKInssEmployee',hrMoney(sum('inss_employee')));
  set('hrKInssEmployer',hrMoney(sum('inss_employer')));set('hrKIrps',hrMoney(sum('irps_withheld')));
  const periods=$('hrPayrollPeriodsBody');
- if(periods)periods.innerHTML=hrPayrollPeriods.map(p=>`<tr><td>${hrEsc(hrPeriodLabel(p)||p.id?.slice(0,8))}</td><td>${hrDate(hrFirst(p,['start_date','period_start','date_from']))}</td><td>${hrDate(hrFirst(p,['end_date','period_end','date_to']))}</td><td>${hrDate(hrFirst(p,['payment_date','pay_date']))}</td><td>${hrEsc(hrStatusLabel(hrFirst(p,['period_status','status','payroll_status'])))}</td></tr>`).join('')||'<tr><td colspan="5">Ainda não existem períodos salariais registados.</td></tr>';
+ if(periods)periods.innerHTML=hrPayrollPeriods.map(p=>{const st=p.payroll_status||'draft';const act=st==='draft'?`<button class="small" onclick="calculateHRPayrollPeriod('${p.id}')">Calcular folha</button>`:(st==='calculated'&&!p.approved_at?`<button class="small" onclick="approveHRPayrollPeriod('${p.id}')">Aprovar folha</button>`:(p.approved_at?'<span class="small">Aprovada</span>':'—'));return `<tr><td>${hrEsc(hrPeriodLabel(p)||p.id?.slice(0,8))}</td><td>${hrDate(p.period_start)}</td><td>${hrDate(p.period_end)}</td><td>${hrDate(p.payment_date)}</td><td>${hrEsc(hrStatusLabel(st))}${p.approved_at?' · aprovada':''}</td><td>${act}</td></tr>`}).join('')||'<tr><td colspan="6">Ainda não existem períodos salariais registados.</td></tr>';
+ const zipSelect=$('hrPayrollZipPeriod');if(zipSelect){const selected=zipSelect.value;zipSelect.innerHTML='<option value="">Seleccionar período</option>'+hrPayrollPeriods.map(p=>`<option value="${p.id}">${hrEsc(hrPeriodLabel(p)||p.id?.slice(0,8))}</option>`).join('');if(selected&&hrPayrollPeriods.some(p=>p.id===selected))zipSelect.value=selected;}
  const items=$('hrPayrollItemsBody');
- if(items)items.innerHTML=hrPayrollItems.map(x=>{const e=hrEmployees.find(z=>z.id===x.employee_id);return `<tr><td>${hrEsc(e?.full_name||'Funcionário')}</td><td>${hrEsc(x.remuneration_type)}</td><td>${hrMoney(x.base_amount)}</td><td>${hrMoney(x.earnings_total)}</td><td>${hrMoney(x.deductions_total)}</td><td>${hrMoney(x.inss_employee)}</td><td>${hrMoney(x.irps_withheld)}</td><td>${hrMoney(x.inss_employer)}</td><td><b>${hrMoney(x.net_amount)}</b></td><td>${hrEsc(hrStatusLabel(x.item_status))}</td></tr>`}).join('')||'<tr><td colspan="10">Ainda não existem folhas salariais processadas.</td></tr>';
+ if(items)items.innerHTML=hrPayrollItems.map(x=>{const e=hrEmployees.find(z=>z.id===x.employee_id);const eligible=x.item_status==='approved'&&!x.financial_transaction_id;const pick=eligible?`<input type="checkbox" class="hr-payroll-pick" value="${x.id}" aria-label="Seleccionar ${hrEsc(e?.full_name||'funcionário')}">`:'—';const pay=eligible?`<button class="small" onclick="openHRPayrollPayment('${x.id}')">Registar pagamento</button>`:(x.item_status==='paid'?'<span class="small">Pago</span>':'');return `<tr><td>${pick}</td><td>${hrEsc(e?.full_name||'Funcionário')}</td><td>${hrEsc(x.remuneration_type)}</td><td>${hrMoney(x.base_amount)}</td><td>${hrMoney(x.earnings_total)}</td><td>${hrMoney(x.deductions_total)}</td><td>${hrMoney(x.inss_employee)}</td><td>${hrMoney(x.irps_withheld)}</td><td>${hrMoney(x.inss_employer)}</td><td><b>${hrMoney(x.net_amount)}</b></td><td>${hrEsc(hrStatusLabel(x.item_status))}</td><td><button class="small secondary" onclick="downloadHRPayslipPDF('${x.id}')">⬇ Baixar recibo PDF</button> ${pay}</td></tr>`}).join('')||'<tr><td colspan="11">Ainda não existem folhas salariais processadas.</td></tr>';
  const comps=$('hrPayrollComponentsBody');
  if(comps)comps.innerHTML=hrPayrollComponents.map(c=>`<tr><td>${hrEsc(c.name)}</td><td>${hrEsc(c.component_type)}</td><td>${hrEsc(c.calculation_type)}</td><td>${c.taxable_for_irps?'Sim':'Não'}</td><td>${c.subject_to_inss?'Sim':'Não'}</td><td>${hrMoney(c.default_amount)}</td><td>${c.active?'Activo':'Inactivo'}</td></tr>`).join('')||'<tr><td colspan="7">Sem componentes configurados.</td></tr>';
  const ec=$('hrEmployeeCompBody');
@@ -2679,6 +2886,312 @@ async function loadHRPayroll(){
  if(rules)rules.innerHTML=hrStatutoryRules.map(r=>`<tr><td>${hrEsc(r.rule_code)}</td><td>${r.rate_percent==null?'—':hrEsc(r.rate_percent)+'%'}</td><td>${hrMoney(r.fixed_amount)}</td><td>${hrDate(r.effective_from)} – ${hrDate(r.effective_to)}</td><td>${r.active?'Activa':'Inactiva'}</td></tr>`).join('')||'<tr><td colspan="5">Sem regras legais visíveis para esta empresa.</td></tr>';
  if(note)note.textContent=errors.length?'Algumas tabelas não puderam ser consultadas: '+errors.join(' | '):'Dados actualizados a partir do Supabase. Consulta filtrada pela empresa activa e pelas políticas RLS.';
 }
+
+function openHRPayrollPeriodForm(){
+ if(!hrIsAdmin())return toast('Acesso reservado à administração.');
+ const now=new Date(),y=now.getFullYear(),m=now.getMonth()+1,last=new Date(y,m,0).getDate();
+ $('hrPeriodYear').value=y;$('hrPeriodMonth').value=String(m);
+ $('hrPeriodStart').value=`${y}-${String(m).padStart(2,'0')}-01`;
+ $('hrPeriodEnd').value=`${y}-${String(m).padStart(2,'0')}-${String(last).padStart(2,'0')}`;
+ $('hrPeriodPayDate').value='';$('hrPeriodNotes').value='';$('hrPayrollPeriodMsg').textContent='';
+ $('hrPayrollPeriodForm').classList.remove('hidden');
+}
+function closeHRPayrollPeriodForm(){ $('hrPayrollPeriodForm').classList.add('hidden'); }
+async function createHRPayrollPeriod(){
+ if(!hrIsAdmin())return toast('Acesso reservado à administração.');
+ const year=Number($('hrPeriodYear').value),month=Number($('hrPeriodMonth').value);
+ const start=$('hrPeriodStart').value,end=$('hrPeriodEnd').value,pay=$('hrPeriodPayDate').value||null;
+ const msg=$('hrPayrollPeriodMsg');
+ if(!Number.isInteger(year)||year<2000||year>2100||!Number.isInteger(month)||month<1||month>12)return msg.textContent='Indique um ano e mês válidos.';
+ if(!start||!end||start>end)return msg.textContent='Verifique as datas de início e fim.';
+ if(pay&&pay<end)return msg.textContent='A data de pagamento não pode ser anterior ao fim do período.';
+ msg.textContent='A verificar se já existe um período para este mês...';
+ try{
+  const check=await sb.from('hr_payroll_periods').select('id,period_year,period_month').eq('company_id',companyId).eq('period_year',year).eq('period_month',month).limit(1);
+  if(check.error)throw check.error;
+  if((check.data||[]).length)return msg.textContent='Já existe um período salarial para esta empresa neste mês. Abra o período existente na lista.';
+  const payload={company_id:companyId,period_year:year,period_month:month,period_start:start,period_end:end,payment_date:pay,payroll_status:'draft',notes:$('hrPeriodNotes').value.trim()||null,created_by:(await sb.auth.getUser()).data.user?.id||null};
+  const saved=await sb.from('hr_payroll_periods').insert(payload).select('id').single();
+  if(saved.error)throw saved.error;
+  msg.textContent='Período criado em rascunho.';closeHRPayrollPeriodForm();await loadHRPayroll();toast('Período salarial criado com sucesso.');
+ }catch(e){msg.textContent='Não foi possível criar o período: '+errText(e);console.error('Create payroll period:',e)}
+}
+
+async function calculateHRPayrollPeriod(periodId){
+ if(!hrIsAdmin())return toast('Acesso reservado à administração.');
+ const period=hrPayrollPeriods.find(p=>p.id===periodId);if(!period)return toast('Período não encontrado.');
+ if(period.payroll_status!=='draft')return toast('Só é possível calcular períodos em rascunho.');
+ const existing=await sb.from('hr_payroll_items').select('id').eq('company_id',companyId).eq('payroll_period_id',periodId).limit(1);
+ if(existing.error)return toast('Não foi possível verificar a folha: '+errText(existing.error));
+ if((existing.data||[]).length)return toast('Este período já contém lançamentos. Não será recalculado para evitar duplicações.');
+ const start=period.period_start,end=period.period_end;
+ const employees=hrEmployees.filter(e=>e.employment_status==='active'&&e.hire_date<=end&&(!e.termination_date||e.termination_date>=start));
+ if(!employees.length)return toast('Não existem funcionários activos neste período.');
+ const applicableContracts=hrContracts.filter(c=>c.contract_status==='active'&&c.start_date<=end&&(!c.end_date||c.end_date>=start));
+ const incompatible=employees.filter(e=>applicableContracts.some(c=>c.employee_id===e.id&&['daily','hourly','commission'].includes(c.remuneration_type)));
+ if(incompatible.length)return toast('Há contratos diários, horários ou por comissão. Esses cálculos exigem regras específicas e serão adicionados numa etapa própria: '+incompatible.map(e=>e.full_name).join(', '));
+ const missing=employees.filter(e=>!applicableContracts.some(c=>c.employee_id===e.id));
+ if(missing.length)return toast('Existem funcionários sem contrato activo: '+missing.map(e=>e.full_name).join(', '));
+ const rules=hrStatutoryRules.filter(r=>r.active&&r.effective_from<=end&&(!r.effective_to||r.effective_to>=start));
+ const empRule=rules.find(r=>r.rule_code==='INSS_EMPLOYEE'),companyRule=rules.find(r=>r.rule_code==='INSS_EMPLOYER');
+ if(!empRule||empRule.rate_percent==null||!companyRule||companyRule.rate_percent==null)return toast('Configure primeiro as taxas INSS do trabalhador e da entidade empregadora para este período.');
+ const comps=hrPayrollComponents.filter(c=>c.active&&(!c.effective_from||c.effective_from<=end)&&(!c.effective_to||c.effective_to>=start));
+ const assigned=hrEmployeeCompensations.filter(x=>x.active&&x.effective_from<=end&&(!x.effective_to||x.effective_to>=start));
+ const unsupported=assigned.filter(x=>!['fixed','percentage','manual'].includes(x.calculation_type));
+ if(unsupported.length)return toast('Há remunerações por dia, hora ou comissão. Configuremos essas regras numa etapa própria antes de processar esta folha.');
+ if(!confirm(`Vai calcular ${employees.length} funcionário(s) para ${period.period_month}/${period.period_year}. Os valores serão gravados como rascunho. Continuar?`))return;
+ const btns=[...document.querySelectorAll(`button[onclick*="${periodId}"]`)];btns.forEach(b=>{b.disabled=true;b.textContent='A calcular...';});
+ try{
+  const auth=await sb.auth.getUser();const userId=auth.data.user?.id||null;
+  for(const emp of employees){
+   const contract=applicableContracts.filter(c=>c.employee_id===emp.id).sort((a,b)=>String(b.start_date).localeCompare(String(a.start_date)))[0];
+   const base=Number(contract.base_amount||0);if(base<0)throw new Error('Salário base inválido para '+emp.full_name);
+   const rows=assigned.filter(x=>x.employee_id===emp.id).map(x=>({assignment:x,component:comps.find(c=>c.id===x.component_id)})).filter(x=>x.component);
+   let earnings=0,deductions=0,taxable=base,inssBase=base;const linePayload=[];
+   for(const {assignment:a,component:c} of rows){
+    let amount=Number(a.amount||0);
+    if(a.calculation_type==='percentage')amount=base*Number(a.rate_percent??c.rate_percent??0)/100;
+    if(a.calculation_type==='manual'&&amount===0)continue;
+    if(c.maximum_amount!=null)amount=Math.min(amount,Number(c.maximum_amount));
+    amount=Math.round(amount*100)/100;if(amount<0)throw new Error('Componente negativo em '+emp.full_name);
+    if(c.component_type==='earning'){earnings+=amount;if(c.taxable_for_irps)taxable+=amount;if(c.subject_to_inss)inssBase+=amount;}
+    else deductions+=amount;
+    linePayload.push({company_id:companyId,component_id:c.id,description:c.name,component_type:c.component_type,quantity:1,unit_amount:amount,line_amount:amount});
+   }
+   const inssEmployee=Math.round(inssBase*Number(empRule.rate_percent)/100*100)/100;
+   const inssEmployer=Math.round(inssBase*Number(companyRule.rate_percent)/100*100)/100;
+   const irpsResult=await sb.rpc('calculate_hr_irps',{p_company_id:companyId,p_gross_salary:taxable,p_dependents:Number(emp.dependents_count||0),p_reference_date:end});
+   if(irpsResult.error)throw new Error('IRPS de '+emp.full_name+': '+irpsResult.error.message);
+   const irpsRow=(irpsResult.data||[])[0];if(!irpsRow)throw new Error('Sem escalão IRPS aplicável para '+emp.full_name+'. Verifique os escalões configurados.');
+   const irps=Math.max(0,Number(irpsRow.irps_amount||0));
+   const net=Math.round((base+earnings-deductions-inssEmployee-irps)*100)/100;
+   const snapshot={version:'47.1',period_id:periodId,period_start:start,period_end:end,employee_number:emp.employee_number,employee_name:emp.full_name,currency:contract.currency_code||'MZN',base_amount:base,taxable_gross:taxable,inss_base:inssBase,inss_employee_rate:Number(empRule.rate_percent),inss_employer_rate:Number(companyRule.rate_percent),irps_bracket:irpsRow,components:linePayload,calculated_at:new Date().toISOString(),calculated_by:userId};
+   const payload={company_id:companyId,payroll_period_id:periodId,employee_id:emp.id,remuneration_type:contract.remuneration_type||'monthly',base_amount:base,earnings_total:Math.round(earnings*100)/100,deductions_total:Math.round((deductions+inssEmployee+irps)*100)/100,inss_employee:inssEmployee,irps_withheld:irps,inss_employer:inssEmployer,net_amount:net,calculation_snapshot:snapshot,item_status:'draft',dependents_count_snapshot:Number(emp.dependents_count||0),irps_calculated:irps,irps_manual_adjustment:0};
+   const saved=await sb.from('hr_payroll_items').insert(payload).select('id').single();if(saved.error)throw new Error('Gravação de '+emp.full_name+': '+saved.error.message);
+   if(linePayload.length){const lines=linePayload.map(l=>({...l,payroll_item_id:saved.data.id}));const lr=await sb.from('hr_payroll_item_lines').insert(lines);if(lr.error)throw new Error('Linhas de '+emp.full_name+': '+lr.error.message);}
+  }
+  const upd=await sb.from('hr_payroll_periods').update({payroll_status:'calculated'}).eq('id',periodId).eq('company_id',companyId).eq('payroll_status','draft');if(upd.error)throw upd.error;
+  toast('Folha calculada em rascunho. Reveja os valores antes de aprovar.');await loadHRPayroll();
+ }catch(e){toast('Cálculo interrompido: '+errText(e)+'. Verifique os lançamentos antes de tentar novamente.');console.error('HR payroll calculation:',e);await loadHRPayroll();}
+ finally{btns.forEach(b=>{b.disabled=false;b.textContent='Calcular folha';});}
+}
+
+let hrPayrollPaymentItemId=null,hrPayrollPaymentAccounts=[];
+async function approveHRPayrollPeriod(periodId){
+ if(!hrIsAdmin())return toast('Acesso reservado à administração.');
+ const p=hrPayrollPeriods.find(x=>x.id===periodId);if(!p)return toast('Período não encontrado.');
+ if(!confirm('Confirma a aprovação desta folha salarial? Depois da aprovação, os itens poderão ser pagos individualmente.'))return;
+ try{const r=await sb.rpc('approve_hr_payroll_period',{p_period_id:periodId});if(r.error)throw r.error;toast('Folha aprovada com sucesso.');await loadHRPayroll();}
+ catch(e){toast('Não foi possível aprovar: '+errText(e));console.error(e)}
+}
+function getHRPayrollSelectedIds(){return Array.from(document.querySelectorAll('.hr-payroll-pick:checked')).map(x=>x.value)}
+function toggleHRPayrollSelection(selectAll){document.querySelectorAll('.hr-payroll-pick').forEach(x=>x.checked=!!selectAll)}
+async function openHRPayrollBulkPayment(){
+ if(!hrIsAdmin())return toast('Acesso reservado à administração.');
+ const ids=getHRPayrollSelectedIds();if(!ids.length)return toast('Seleccione pelo menos um salário aprovado e ainda não pago.');
+ const rows=ids.map(id=>hrPayrollItems.find(x=>x.id===id)).filter(Boolean);
+ const total=rows.reduce((a,x)=>a+Number(x.net_amount||0),0);
+ $('hrPayrollBulkSummary').textContent=`${rows.length} funcionário(s) · Total líquido: ${hrMoney(total)} MZN. Todos os pagamentos serão registados numa única operação; se um falhar, nenhum será concluído.`;
+ $('hrPayrollBulkMsg').textContent='A carregar contas financeiras activas...';
+ try{const r=await sb.from('financial_accounts').select('id,name,currency_code,account_type').eq('company_id',companyId).eq('is_active',true).order('name');if(r.error)throw r.error;hrPayrollPaymentAccounts=r.data||[];
+  $('hrPayrollBulkAccount').innerHTML=hrPayrollPaymentAccounts.map(a=>`<option value="${a.id}" data-currency="${hrEsc(a.currency_code)}">${hrEsc(a.name)} — ${hrEsc(a.currency_code)}</option>`).join('');
+  if(!hrPayrollPaymentAccounts.length)throw new Error('Não existem contas financeiras activas nesta empresa.');
+  $('hrPayrollBulkRate').value='1';$('hrPayrollBulkMsg').textContent='Confirme a conta, o método e a taxa antes de avançar.';
+ }catch(e){$('hrPayrollBulkMsg').textContent='Erro: '+errText(e)}
+ $('hrPayrollBulkBox').classList.remove('hidden');
+}
+function closeHRPayrollBulkPayment(){$('hrPayrollBulkBox').classList.add('hidden')}
+async function confirmHRPayrollBulkPayment(){
+ if(!hrIsAdmin())return toast('Acesso reservado à administração.');
+ const ids=getHRPayrollSelectedIds();if(!ids.length)return toast('A selecção está vazia.');
+ const accountId=$('hrPayrollBulkAccount').value,method=$('hrPayrollBulkMethod').value,rate=Number($('hrPayrollBulkRate').value||1);
+ const account=hrPayrollPaymentAccounts.find(a=>a.id===accountId);
+ if(!accountId)return toast('Seleccione uma conta financeira.');if(!Number.isFinite(rate)||rate<=0)return toast('Informe uma taxa de câmbio válida.');if(account?.currency_code==='MZN'&&rate!==1)return toast('Para conta em MZN, a taxa deve ser 1.');
+ const rows=ids.map(id=>hrPayrollItems.find(x=>x.id===id)).filter(Boolean),total=rows.reduce((a,x)=>a+Number(x.net_amount||0),0);
+ if(!confirm(`Confirma o pagamento em lote de ${rows.length} funcionário(s), total ${hrMoney(total)} ${account?.currency_code||'MZN'}? Serão criados movimentos individuais na Tesouraria. A operação é integral: ou todos são pagos ou nenhum.`))return;
+ const btn=$('hrPayrollBulkConfirm');btn.disabled=true;btn.textContent='A processar lote...';
+ try{const r=await sb.rpc('pay_hr_payroll_items_bulk',{p_payroll_item_ids:ids,p_account_id:accountId,p_payment_method:method,p_exchange_rate_to_mzn:rate});if(r.error)throw r.error;
+  const result=Array.isArray(r.data)?r.data[0]:r.data;toast(`Pagamento em lote concluído: ${result?.paid_count??ids.length} salário(s).`);closeHRPayrollBulkPayment();await loadHRPayroll();
+ }catch(e){$('hrPayrollBulkMsg').textContent='Lote não registado: '+errText(e);toast('Falha no pagamento em lote: '+errText(e));console.error(e)}
+ finally{btn.disabled=false;btn.textContent='Confirmar pagamentos'}
+}
+
+async function openHRPayrollPayment(itemId){
+ if(!hrIsAdmin())return toast('Acesso reservado à administração.');
+ const item=hrPayrollItems.find(x=>x.id===itemId);if(!item)return toast('Registo salarial não encontrado.');
+ hrPayrollPaymentItemId=itemId;$('hrPayrollPaymentSummary').textContent='Valor líquido a pagar: '+hrMoney(item.net_amount)+' MZN';$('hrPayrollPaymentMsg').textContent='A carregar contas activas...';
+ try{const r=await sb.from('financial_accounts').select('id,name,currency_code,account_type').eq('company_id',companyId).eq('is_active',true).order('name');if(r.error)throw r.error;hrPayrollPaymentAccounts=r.data||[];
+  $('hrPayrollPaymentAccount').innerHTML=hrPayrollPaymentAccounts.map(a=>`<option value="${a.id}" data-currency="${hrEsc(a.currency_code)}">${hrEsc(a.name)} — ${hrEsc(a.currency_code)}</option>`).join('');
+  if(!hrPayrollPaymentAccounts.length)throw new Error('Não existem contas financeiras activas nesta empresa.');
+  $('hrPayrollPaymentRate').value='1';$('hrPayrollPaymentBox').classList.remove('hidden');$('hrPayrollPaymentMsg').textContent='O pagamento será lançado na Tesouraria e associado ao funcionário.';
+ }catch(e){$('hrPayrollPaymentMsg').textContent='Erro: '+errText(e);$('hrPayrollPaymentBox').classList.remove('hidden')}
+}
+function closeHRPayrollPayment(){hrPayrollPaymentItemId=null;$('hrPayrollPaymentBox').classList.add('hidden')}
+async function confirmHRPayrollPayment(){
+ const btn=$('hrPayrollPaymentConfirm');if(!hrPayrollPaymentItemId)return;
+ const accountId=$('hrPayrollPaymentAccount').value,method=$('hrPayrollPaymentMethod').value,rate=Number($('hrPayrollPaymentRate').value||1);
+ if(!accountId)return toast('Seleccione uma conta financeira.');if(!Number.isFinite(rate)||rate<=0)return toast('Informe uma taxa de câmbio válida.');
+ const account=hrPayrollPaymentAccounts.find(a=>a.id===accountId);if(account?.currency_code==='MZN'&&rate!==1)return toast('Para conta em MZN, a taxa deve ser 1.');
+ if(!confirm('Confirma o pagamento de '+hrMoney(hrPayrollItems.find(x=>x.id===hrPayrollPaymentItemId)?.net_amount)+' '+(account?.currency_code||'')+'? Esta operação criará um débito na Tesouraria.'))return;
+ btn.disabled=true;btn.textContent='A registar...';
+ try{const r=await sb.rpc('pay_hr_payroll_item',{p_payroll_item_id:hrPayrollPaymentItemId,p_account_id:accountId,p_payment_method:method,p_exchange_rate_to_mzn:rate});if(r.error)throw r.error;toast('Pagamento registado na Tesouraria.');closeHRPayrollPayment();await loadHRPayroll();}
+ catch(e){$('hrPayrollPaymentMsg').textContent='Pagamento não registado: '+errText(e);toast('Falha no pagamento: '+errText(e));console.error(e)}
+ finally{btn.disabled=false;btn.textContent='Confirmar pagamento'}
+}
+
+
+function downloadHRPayslipPDF(itemId,returnBlob=false){
+ const item=hrPayrollItems.find(x=>x.id===itemId);
+ if(!item)return toast('Lançamento salarial não encontrado.');
+ const emp=hrEmployees.find(x=>x.id===item.employee_id)||{};
+ const period=hrPayrollPeriods.find(x=>x.id===item.payroll_period_id)||{};
+ const snap=item.calculation_snapshot||{};
+ const lines=hrPayrollLines.filter(x=>x.payroll_item_id===item.id);
+ const company=(currentCompanyData?.id===companyId)?currentCompanyData:{id:companyId,name:companyName};
+ const companyName=company.name||company.company_name||'Empresa';
+ const employeeName=emp.full_name||snap.employee_name||'Funcionário';
+ const periodName=hrPeriodLabel(period)||'Período salarial';
+ const safe=(v)=>String(v??'').replace(/[\\/:*?"<>|]+/g,'-').trim();
+ const fileName=`Recibo_Salarial_${safe(employeeName).replace(/\s+/g,'_')}_${safe(periodName).replace(/\s+/g,'_')}.pdf`;
+
+ if(!window.jspdf||!window.jspdf.jsPDF){if(returnBlob)throw new Error('Biblioteca PDF indisponível. Verifique a ligação à Internet.');return printHRPayslip(itemId);}
+ try{
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  const left=16,right=194,width=178;let y=18;
+  const blue=[18,61,112],muted=[92,105,122],lineColor=[220,226,234];
+  const fmt=v=>Number(v||0).toLocaleString('pt-MZ',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const put=(v,x,yy,size=9,style='normal',color=[30,41,59])=>{
+   doc.setFont('helvetica',style);doc.setFontSize(size);doc.setTextColor(...color);doc.text(String(v??'—'),x,yy);
+  };
+  const rule=yy=>{doc.setDrawColor(...lineColor);doc.line(left,yy,right,yy);};
+  const ensure=h=>{if(y+h>276){doc.addPage();y=18;put(companyName,left,y,9,'bold',blue);y+=7;rule(y);y+=7;}};
+  const row=(label,value)=>{
+   ensure(8);put(label,left,y,8.5,'normal',muted);
+   doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(30,41,59);
+   doc.text(String(value??'—'),right,y,{align:'right'});y+=6;
+  };
+  const section=label=>{y+=4;put(label.toUpperCase(),left,y,9,'bold',blue);y+=3;rule(y);y+=6;};
+  const tableLine=(description,type,amount)=>{
+   const d=doc.splitTextToSize(String(description||'—'),104);
+   const t=doc.splitTextToSize(String(type||'—'),32);
+   const h=Math.max(d.length,t.length,1)*5+2;ensure(h+2);
+   rule(y-3);put(d,left+2,y,8);put(t,left+110,y,8);
+   doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(30,41,59);
+   doc.text(fmt(amount),right-2,y,{align:'right'});y+=h;
+  };
+
+  doc.setFillColor(...blue);doc.rect(0,0,210,34,'F');
+  put(companyName,left,14,15,'bold',[255,255,255]);
+  if(company.nuit)put('NUIT: '+company.nuit,left,21,8,'normal',[235,242,250]);
+  put('RECIBO DE VENCIMENTO',left,29,10,'bold',[255,255,255]);
+  put('PROGEST MZ',right,14,8,'bold',[255,255,255]);
+  y=45;
+  put('Período salarial',left,y,8,'normal',muted);
+  put(periodName,left,y+6,11,'bold');
+  put('Data de emissão',125,y,8,'normal',muted);
+  put(new Date().toLocaleDateString('pt-MZ'),125,y+6,10,'bold');
+  y+=17;rule(y);y+=8;
+
+  section('Identificação do trabalhador');
+  row('Nome completo',employeeName);
+  row('Número do funcionário',emp.employee_number||snap.employee_number||'—');
+  row('Tipo de remuneração',item.remuneration_type||'—');
+  row('Período',`${hrDate(period.period_start)} a ${hrDate(period.period_end)}`);
+  row('Data prevista de pagamento',hrDate(period.payment_date));
+
+  section('Remunerações e componentes');
+  doc.setFillColor(242,246,250);doc.rect(left,y-4,width,8,'F');
+  put('DESCRIÇÃO',left+2,y,8,'bold',blue);
+  put('TIPO',left+110,y,8,'bold',blue);
+  doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...blue);
+  doc.text('VALOR (MZN)',right-2,y,{align:'right'});y+=8;
+  tableLine('Salário base','Remuneração',item.base_amount);
+  lines.forEach(l=>tableLine(l.description,l.component_type,l.line_amount));
+
+  section('Resumo de cálculo');
+  row('Total de remunerações adicionais',fmt(item.earnings_total)+' MZN');
+  row('Descontos e retenções',fmt(item.deductions_total)+' MZN');
+  row('INSS do trabalhador',fmt(item.inss_employee)+' MZN');
+  row('IRPS retido',fmt(item.irps_withheld)+' MZN');
+  row('INSS da entidade empregadora (informativo)',fmt(item.inss_employer)+' MZN');
+
+  ensure(25);y+=3;doc.setFillColor(239,245,252);doc.roundedRect(left,y-7,width,17,2,2,'F');
+  put('SALÁRIO LÍQUIDO A RECEBER',left+4,y+3,10,'bold',blue);
+  doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(...blue);
+  doc.text(fmt(item.net_amount)+' MZN',right-4,y+3,{align:'right'});y+=20;
+
+  section('Estado e validação');
+  row('Estado do processamento',hrStatusLabel(item.item_status));
+  row('Estado do pagamento',item.item_status==='paid'?'Pago':(item.item_status==='approved'?'Aprovado — por pagar':'Não pago'));
+  if(item.financial_transaction_id)row('Referência do movimento financeiro',item.financial_transaction_id);
+
+  ensure(35);y+=8;rule(y);y+=18;
+  doc.setDrawColor(90,100,112);doc.line(left,y,right-100,y);doc.line(left+108,y,right,y);
+  put('Assinatura da entidade empregadora',left,y+5,8,'normal',muted);
+  put('Assinatura do trabalhador',left+108,y+5,8,'normal',muted);
+  const pages=doc.getNumberOfPages();
+  for(let p=1;p<=pages;p++){
+   doc.setPage(p);doc.setDrawColor(...lineColor);doc.line(left,286,right,286);
+   put(`Página ${p} de ${pages}`,right,292,7,'normal',muted);
+  }
+  if(returnBlob)return doc.output('blob');
+  doc.save(fileName);
+  toast('Recibo salarial PDF descarregado.');
+ }catch(e){
+  console.error('PDF do recibo salarial:',e);
+  if(returnBlob)throw e;
+  toast('Não foi possível gerar o PDF. A abrir a opção de impressão.');
+  printHRPayslip(itemId);
+ }
+}
+
+
+async function downloadHRPayslipsZIP(){
+ const periodId=$('hrPayrollZipPeriod')?.value;
+ if(!periodId)return toast('Seleccione primeiro o período salarial.');
+ if(!window.JSZip)return toast('A biblioteca ZIP não carregou. Verifique a ligação à Internet e actualize a página.');
+ if(!window.jspdf?.jsPDF)return toast('A biblioteca PDF não carregou. Verifique a ligação à Internet e actualize a página.');
+ const period=hrPayrollPeriods.find(p=>p.id===periodId);
+ if(!period)return toast('Período salarial não encontrado. Actualize os dados.');
+ const rows=hrPayrollItems.filter(x=>x.payroll_period_id===periodId&&['approved','paid'].includes(x.item_status));
+ if(!rows.length)return toast('Este período ainda não tem salários aprovados ou pagos para gerar recibos.');
+ const btn=document.querySelector('button[onclick="downloadHRPayslipsZIP()"]');
+ if(btn){btn.disabled=true;btn.textContent='A preparar recibos...';}
+ try{
+  const zip=new JSZip();
+  const folder=zip.folder('Recibos_Salariais_'+String(hrPeriodLabel(period)||'Periodo').replace(/[^a-zA-Z0-9_-]+/g,'_'));
+  let count=0;
+  for(const item of rows){
+   const employee=hrEmployees.find(e=>e.id===item.employee_id)||{};
+   const name=String(employee.full_name||item.calculation_snapshot?.employee_name||'Funcionario').replace(/[\\/:*?"<>|]+/g,'-').trim().replace(/\s+/g,'_');
+   const blob=downloadHRPayslipPDF(item.id,true);
+   if(!(blob instanceof Blob))throw new Error('O recibo PDF do funcionário '+name+' não foi gerado correctamente.');
+   folder.file(`Recibo_${name}_${String(item.id).slice(0,8)}.pdf`,blob);
+   count++;
+  }
+  const content=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});
+  const url=URL.createObjectURL(content),a=document.createElement('a');
+  a.href=url;a.download=`Recibos_Salariais_${String(hrPeriodLabel(period)||'Periodo').replace(/[^a-zA-Z0-9_-]+/g,'_')}.zip`;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  toast(`${count} recibo(s) preparado(s) no ficheiro ZIP.`);
+ }catch(e){console.error('ZIP dos recibos salariais:',e);toast('Não foi possível criar o ZIP: '+(e.message||e));}
+ finally{if(btn){btn.disabled=false;btn.textContent='⬇ Baixar todos os recibos do período (ZIP)';}}
+}
+
+function printHRPayslip(itemId){
+ const item=hrPayrollItems.find(x=>x.id===itemId);if(!item)return toast('Lançamento salarial não encontrado.');
+ const emp=hrEmployees.find(x=>x.id===item.employee_id)||{};
+ const period=hrPayrollPeriods.find(x=>x.id===item.payroll_period_id)||{};
+ const snap=item.calculation_snapshot||{};
+ const lines=hrPayrollLines.filter(x=>x.payroll_item_id===item.id);
+ const company=(currentCompanyData?.id===companyId)?currentCompanyData:{id:companyId,name:companyName};
+ const lineRows=lines.map(l=>`<tr><td>${hrEsc(l.description)}</td><td>${hrEsc(l.component_type)}</td><td style="text-align:right">${money(l.line_amount)} MZN</td></tr>`).join('');
+ const w=window.open('','_blank');if(!w)return toast('Permita janelas pop-up para imprimir ou guardar o recibo em PDF.');
+ w.document.write(`<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recibo salarial</title><style>body{font:14px Arial,sans-serif;color:#172033;margin:28px}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin:18px 0}td,th{padding:9px;border-bottom:1px solid #ddd;text-align:left}.num{text-align:right}.total{font-size:18px;font-weight:bold;padding:14px;background:#f1f5f9}.muted{color:#64748b}.sign{display:flex;justify-content:space-between;margin-top:70px}.sign div{width:40%;border-top:1px solid #555;text-align:center;padding-top:8px}@media print{button{display:none}}</style></head><body><h1>RECIBO DE VENCIMENTO</h1><p><b>${hrEsc(company.name||company.company_name||'Empresa')}</b></p><p>Período: ${hrEsc(hrPeriodLabel(period)||'—')} (${hrDate(period.period_start)} a ${hrDate(period.period_end)})</p><hr><p><b>Funcionário:</b> ${hrEsc(emp.full_name||snap.employee_name||'—')}<br><b>N.º:</b> ${hrEsc(emp.employee_number||snap.employee_number||'—')}<br><b>Tipo de remuneração:</b> ${hrEsc(item.remuneration_type||'—')}</p><h3>Componentes remuneratórios</h3><table><thead><tr><th>Descrição</th><th>Tipo</th><th class="num">Valor</th></tr></thead><tbody><tr><td>Salário base</td><td>Remuneração</td><td class="num">${money(item.base_amount)} MZN</td></tr>${lineRows}</tbody></table><table><tbody><tr><td>Total de remunerações adicionais</td><td class="num">${money(item.earnings_total)} MZN</td></tr><tr><td>Descontos e retenções</td><td class="num">${money(item.deductions_total)} MZN</td></tr><tr><td>INSS trabalhador</td><td class="num">${money(item.inss_employee)} MZN</td></tr><tr><td>IRPS retido</td><td class="num">${money(item.irps_withheld)} MZN</td></tr></tbody></table><div class="total">SALÁRIO LÍQUIDO: ${money(item.net_amount)} MZN</div><p class="muted">INSS da entidade empregadora (informativo): ${money(item.inss_employer)} MZN</p><p class="muted">Estado do processamento: ${hrEsc(hrStatusLabel(item.item_status))}. Documento de consulta; não constitui comprovativo bancário de pagamento.</p><div class="sign"><div>Assinatura da entidade empregadora</div><div>Assinatura do trabalhador</div></div><button onclick="window.print()">Imprimir / Guardar em PDF</button></body></html>`);
+ w.document.close();
+}
+
 async function previewHRIRPS(){
  if(!hrIsAdmin())return toast('Acesso reservado à administração.');
  const gross=Number(prompt('Informe o rendimento bruto tributável (MZN):','0'));
