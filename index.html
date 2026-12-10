@@ -14,7 +14,8 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23123d70'/%3E%3Ctext x='32' y='45' font-size='43' text-anchor='middle' font-family='Arial' font-weight='bold' fill='white'%3EP%3C/text%3E%3C/svg%3E">
 
-<title>ProGest MZ V47.6.4 — Correcção de Contas a Pagar</title>
+<title>ProGest MZ V47.6.6 — Configuração Central</title>
+<script src="./config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
@@ -87,10 +88,10 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
 </style>
 </head>
 <body>
-<section id="setup">
+<section id="setup" class="hidden">
  <div class="brand">ProGest <span>MZ</span></div>
  <h2>Configuração inicial</h2>
- <p class="muted">Introduza os dados do seu projecto Supabase. Esta configuração fica guardada apenas neste navegador.</p>
+ <p class="muted">Configuração de emergência. Normalmente, o administrador configura o ficheiro config.js uma única vez para todos os utilizadores.</p>
  <div class="field"><label>Supabase Project URL</label><input id="sburl" placeholder="https://xxxxxxxx.supabase.co"></div>
  <div class="field"><label>Chave pública (anon / publishable)</label><input id="sbkey" placeholder="sb_publishable_... ou chave anon"></div>
  <div class="notice"><b>Segurança:</b> use somente a chave pública (anon/publishable). Nunca coloque aqui a chave <b>service_role</b>. Esta configuração não apaga nem altera os dados da base de dados.</div>
@@ -935,9 +936,15 @@ function initSupabase(){
   passwordRecoveryMode=true;
  }
 
- const url=localStorage.getItem('progest_url'),key=localStorage.getItem('progest_key');
+ const shared=window.PROGEST_SUPABASE_CONFIG||{};
+ const sharedUrl=String(shared.url||'').trim().replace(/\/$/,'');
+ const sharedKey=String(shared.anonKey||shared.publishableKey||'').trim();
+ const sharedReady=/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(sharedUrl)&&!!sharedKey&&!/COLOQUE_|YOUR_|SUBSTITUA_/i.test(sharedKey);
+ const url=sharedReady?sharedUrl:localStorage.getItem('progest_url');
+ const key=sharedReady?sharedKey:localStorage.getItem('progest_key');
  if(!url||!key){show($('setup'));return}
  hide($('setup'));
+ if(sharedReady){try{$('sburl').value=sharedUrl;$('sbkey').value=sharedKey;}catch(e){}}
  if(!window.supabase?.createClient){
   show($('login'));
   $('loginmsg').textContent='Biblioteca Supabase não está disponível neste momento. Se já utilizou este navegador, pode tentar continuar offline.';
@@ -2783,7 +2790,7 @@ async function printPurchaseReceipt(id){
  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Recibo de compra</title><style>body{font:14px Arial;padding:28px;color:#222}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #ccc;padding:8px;text-align:left}th{background:#eee}.total{text-align:right;margin-top:20px;font-size:18px;font-weight:bold}</style></head><body><h1>${esc(companyName)}</h1><h2>Recibo de compra / recepção</h2><p>Data: ${esc(p.purchase_date||'')}<br>Factura: ${esc(p.invoice_number||'—')}<br>Fornecedor: ${esc(supplier?.name||'—')}</p><table><thead><tr><th>Produto</th><th>Quantidade</th><th>Custo unitário</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><p>Subtotal: ${money(p.subtotal)}</p><p>Desconto: ${money(p.discount)}</p><div class="total">Total: ${money(p.total)}</div><p>Recepção confirmada em ${new Date().toLocaleString('pt-MZ')}</p></body></html>`);
  w.document.close();w.focus();setTimeout(()=>w.print(),300);
 }
-window.addEventListener('load',()=>{const u=localStorage.getItem('progest_url'),k=localStorage.getItem('progest_key');if(u&&k){$('sburl').value=u;$('sbkey').value=k;initSupabase()}});
+window.addEventListener('load',()=>{const c=window.PROGEST_SUPABASE_CONFIG||{};const sharedUrl=String(c.url||'').trim();const sharedKey=String(c.anonKey||c.publishableKey||'').trim();const ready=/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(sharedUrl)&&!!sharedKey&&!/COLOQUE_|YOUR_|SUBSTITUA_/i.test(sharedKey);const u=ready?sharedUrl:localStorage.getItem('progest_url'),k=ready?sharedKey:localStorage.getItem('progest_key');if(u&&k)initSupabase();else show($('setup'));});
 updateNetworkStatus();
 
 

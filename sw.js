@@ -1,5 +1,5 @@
-const CACHE_NAME = 'progest-mz-v47-6-4';
-const APP_SHELL = ['./','./index.html','./manifest.json','./favicon.ico','./favicon.png','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-192-maskable.png','./icons/icon-512-maskable.png'];
+const CACHE_NAME = 'progest-mz-v47-6-6';
+const APP_SHELL = ['./','./index.html','./config.js','./manifest.json','./favicon.ico','./favicon.png','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-192-maskable.png','./icons/icon-512-maskable.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
   self.skipWaiting();
