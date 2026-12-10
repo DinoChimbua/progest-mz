@@ -1,21 +1,24 @@
-ProGest MZ V47.6.7 — correcção de ecrã em branco
+PROGEST MZ V47.7.0 — PACOTE COMPLETO
 
-ALTERAÇÕES
-- O ecrã de configuração de emergência fica visível por defeito até o JavaScript inicializar correctamente. Assim, uma falha de carregamento não deixa a página completamente branca.
-- O service worker deixa de falhar a instalação quando ícones/manifest opcionais não existem.
-- Mantém a configuração central Supabase em config.js.
-- Não altera tabelas, registos, utilizadores ou políticas no Supabase.
+CONTEUDO
+- index.html: aplicacao completa (modulos da base V47.6.7 recebida) com configuracao Supabase central incorporada.
+- sw.js: cache PWA versionada, actualizacao segura e sem cache de chamadas Supabase.
+- manifest.json, favicon e icons/: instalacao PWA.
+- database/migration.sql: nota SQL informativa; nao altera o esquema.
 
-PUBLICAÇÃO
-1. Faça uma cópia de segurança do repositório GitHub.
+PUBLICACAO NO GITHUB PAGES
+1. Faça uma copia de seguranca do repositorio actual.
 2. Extraia este ZIP.
-3. Envie/substitua na raiz do repositório os ficheiros index.html, config.js e sw.js.
-4. Não apague os restantes ficheiros do repositório.
-5. Aguarde o GitHub Pages publicar e abra o endereço HTTPS do sistema.
-6. No Android, actualize a página. Se necessário, feche e volte a abrir o navegador.
+3. Carregue TODO o conteudo desta pasta para a raiz do repositorio progest-mz, mantendo a pasta icons/ e database/.
+4. Substitua os ficheiros com o mesmo nome. Pode remover config.js antigo: esta versao ja incorpora a configuracao no index.html.
+5. Aguarde o GitHub Pages publicar.
+6. Abra https://dinochimbua.github.io/progest-mz/ numa janela privada ou limpe apenas a cache do navegador. Nao limpe dados do Supabase.
 
-TESTE LOCAL
-Não abra index.html isoladamente dentro do visualizador de ficheiros Android. Teste preferencialmente pelo endereço HTTPS do GitHub Pages, pois a aplicação usa scripts externos e recursos do navegador que podem não funcionar em content://.
+CONFIGURACAO
+A URL e a chave publica publishable estao incorporadas no index.html para todos os dispositivos. A chave publica e visivel no navegador por desenho do Supabase. Nunca inserir service_role.
 
-SEGURANÇA
-config.js contém apenas a chave pública publishable. Nunca use service_role no navegador. Proteja os dados com RLS e permissões no Supabase.
+IMPORTANTE
+- Esta actualizacao nao executa SQL nem altera dados existentes.
+- O pacote inclui os ficheiros locais referenciados pelo HTML/PWA. Bibliotecas externas (Supabase JS, XLSX, JSZip, JsBarcode, jsPDF) continuam a ser carregadas por CDN e requerem internet na primeira carga.
+- O modo offline nao consegue autenticar utilizadores novos nem sincronizar dados sem internet.
+- Teste primeiro numa janela privada; nao apague tabelas nem dados.

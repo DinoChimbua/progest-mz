@@ -14,9 +14,10 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23123d70'/%3E%3Ctext x='32' y='45' font-size='43' text-anchor='middle' font-family='Arial' font-weight='bold' fill='white'%3EP%3C/text%3E%3C/svg%3E">
 
-<title>ProGest MZ V47.6.7 — Ecrã de Recuperação</title>
+<title>ProGest MZ V47.7.0 — Inicialização Central</title>
 <script>
-/* Configuração central ProGest MZ — chave pública Supabase */
+/* Configuração pública central do Supabase — partilhada por todos os dispositivos.
+   Nunca inserir aqui service_role ou qualquer chave secreta. */
 window.PROGEST_SUPABASE_CONFIG = {
   url: 'https://fqdkkvgldxzljvwhxrkg.supabase.co',
   anonKey: 'sb_publishable_vMFb2bXrZIn3pfNLax6D7Q_DiIcqWXa'
@@ -946,11 +947,16 @@ function initSupabase(){
  const sharedUrl=String(shared.url||'').trim().replace(/\/$/,'');
  const sharedKey=String(shared.anonKey||shared.publishableKey||'').trim();
  const sharedReady=/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(sharedUrl)&&!!sharedKey&&!/COLOQUE_|YOUR_|SUBSTITUA_/i.test(sharedKey);
- const url=sharedReady?sharedUrl:localStorage.getItem('progest_url');
- const key=sharedReady?sharedKey:localStorage.getItem('progest_key');
+ let url=sharedReady?sharedUrl:'';
+ let key=sharedReady?sharedKey:'';
+ // Fallback idêntico ao fluxo estável das versões anteriores.
+ try {
+  if(sharedReady){ localStorage.setItem('progest_url',sharedUrl); localStorage.setItem('progest_key',sharedKey); }
+  else { url=localStorage.getItem('progest_url')||''; key=localStorage.getItem('progest_key')||''; }
+ } catch(storageError) { console.warn('Armazenamento local indisponível; usando configuração central.',storageError); }
  if(!url||!key){show($('setup'));return}
  hide($('setup'));
- if(sharedReady){try{$('sburl').value=sharedUrl;$('sbkey').value=sharedKey;}catch(e){}}
+ try{$('sburl').value=url;$('sbkey').value=key;}catch(e){}
  if(!window.supabase?.createClient){
   show($('login'));
   $('loginmsg').textContent='Biblioteca Supabase não está disponível neste momento. Se já utilizou este navegador, pode tentar continuar offline.';
@@ -2796,7 +2802,7 @@ async function printPurchaseReceipt(id){
  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Recibo de compra</title><style>body{font:14px Arial;padding:28px;color:#222}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #ccc;padding:8px;text-align:left}th{background:#eee}.total{text-align:right;margin-top:20px;font-size:18px;font-weight:bold}</style></head><body><h1>${esc(companyName)}</h1><h2>Recibo de compra / recepção</h2><p>Data: ${esc(p.purchase_date||'')}<br>Factura: ${esc(p.invoice_number||'—')}<br>Fornecedor: ${esc(supplier?.name||'—')}</p><table><thead><tr><th>Produto</th><th>Quantidade</th><th>Custo unitário</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><p>Subtotal: ${money(p.subtotal)}</p><p>Desconto: ${money(p.discount)}</p><div class="total">Total: ${money(p.total)}</div><p>Recepção confirmada em ${new Date().toLocaleString('pt-MZ')}</p></body></html>`);
  w.document.close();w.focus();setTimeout(()=>w.print(),300);
 }
-window.addEventListener('load',()=>{const c=window.PROGEST_SUPABASE_CONFIG||{};const sharedUrl=String(c.url||'').trim();const sharedKey=String(c.anonKey||c.publishableKey||'').trim();const ready=/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(sharedUrl)&&!!sharedKey&&!/COLOQUE_|YOUR_|SUBSTITUA_/i.test(sharedKey);const u=ready?sharedUrl:localStorage.getItem('progest_url'),k=ready?sharedKey:localStorage.getItem('progest_key');if(u&&k)initSupabase();else show($('setup'));});
+window.addEventListener('load',()=>{try{initSupabase();}catch(e){console.error('Falha ao inicializar ProGest MZ:',e);show($('setup'));const m=$('setupmsg');if(m)m.textContent='Não foi possível inicializar automaticamente. Verifique a ligação à internet e tente novamente.';}});
 updateNetworkStatus();
 
 

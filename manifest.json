@@ -1,12 +1,15 @@
 {
+  "id": "./",
   "name": "ProGest MZ",
   "short_name": "ProGest MZ",
   "description": "Plataforma integrada de gestão empresarial",
+  "lang": "pt",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#f3f6fa",
-  "theme_color": "#123d70",
+  "theme_color": "#16477D",
   "icons": [
     {
       "src": "icons/icon-192.png",
