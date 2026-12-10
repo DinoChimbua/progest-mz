@@ -1,9 +1,0 @@
-PROGEST MZ V44.1.2 — CONTAS A PAGAR
-
-Interface para registo e consulta de dívidas a fornecedores e pagamentos através da função pay_supplier_payable.
-
-Requisitos Supabase: tabelas supplier_payables, supplier_payments, financial_accounts e função pay_supplier_payable (migração V44.1.1).
-
-Teste primeiro com dados controlados. A interface permite criar dívidas e executar pagamentos reais. Confirme permissões treasury_manage e autorizações can_pay na conta financeira.
-
-Nota: taxa de câmbio é enviada como 1; esta versão deve ser usada para pagamentos na mesma moeda da dívida/conta. Pagamentos em moeda estrangeira exigem taxa correcta, ainda não configurável nesta interface.
