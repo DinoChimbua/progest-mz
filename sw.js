@@ -1,5 +1,5 @@
-/* ProGest MZ V47.7.0 — cache seguro e actualizável */
-const CACHE_NAME = 'progest-mz-v47-7-0';
+/* ProGest MZ V47.7.1 — cache seguro e actualizável */
+const CACHE_NAME = 'progest-mz-v47-7-1';
 const APP_SHELL = ['./', './index.html', './manifest.json', './favicon.ico', './favicon.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-192-maskable.png', './icons/icon-512-maskable.png'];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {

@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23123d70'/%3E%3Ctext x='32' y='45' font-size='43' text-anchor='middle' font-family='Arial' font-weight='bold' fill='white'%3EP%3C/text%3E%3C/svg%3E">
 
-<title>ProGest MZ V47.7.0 — Inicialização Central</title>
+<title>ProGest MZ V47.7.1 — Arranque Independente</title>
 <script>
 /* Configuração pública central do Supabase — partilhada por todos os dispositivos.
    Nunca inserir aqui service_role ou qualquer chave secreta. */
@@ -95,7 +95,7 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
 </style>
 </head>
 <body>
-<section id="setup">
+<section id="setup" class="hidden">
  <div class="brand">ProGest <span>MZ</span></div>
  <h2>Configuração inicial</h2>
  <p class="muted">Configuração de emergência. Normalmente, o administrador configura o ficheiro config.js uma única vez para todos os utilizadores.</p>
@@ -2802,7 +2802,7 @@ async function printPurchaseReceipt(id){
  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Recibo de compra</title><style>body{font:14px Arial;padding:28px;color:#222}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #ccc;padding:8px;text-align:left}th{background:#eee}.total{text-align:right;margin-top:20px;font-size:18px;font-weight:bold}</style></head><body><h1>${esc(companyName)}</h1><h2>Recibo de compra / recepção</h2><p>Data: ${esc(p.purchase_date||'')}<br>Factura: ${esc(p.invoice_number||'—')}<br>Fornecedor: ${esc(supplier?.name||'—')}</p><table><thead><tr><th>Produto</th><th>Quantidade</th><th>Custo unitário</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><p>Subtotal: ${money(p.subtotal)}</p><p>Desconto: ${money(p.discount)}</p><div class="total">Total: ${money(p.total)}</div><p>Recepção confirmada em ${new Date().toLocaleString('pt-MZ')}</p></body></html>`);
  w.document.close();w.focus();setTimeout(()=>w.print(),300);
 }
-window.addEventListener('load',()=>{try{initSupabase();}catch(e){console.error('Falha ao inicializar ProGest MZ:',e);show($('setup'));const m=$('setupmsg');if(m)m.textContent='Não foi possível inicializar automaticamente. Verifique a ligação à internet e tente novamente.';}});
+// O arranque é efectuado por um bootstrap independente, depois deste script principal.
 updateNetworkStatus();
 
 
@@ -3395,6 +3395,33 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
   }catch(e){console.warn('PWA: service worker não registado',e);}
  });
 }
+</script>
+<!-- Bootstrap independente V47.7.1: não depende do registo do evento load dentro do script principal. -->
+<script>
+(function () {
+  let started = false;
+  function startProGestSafely() {
+    if (started) return;
+    started = true;
+    try {
+      if (typeof window.initSupabase !== 'function') {
+        throw new Error('O módulo de autenticação não ficou disponível.');
+      }
+      window.initSupabase();
+    } catch (error) {
+      console.error('ProGest MZ — falha no arranque:', error);
+      const setup = document.getElementById('setup');
+      const message = document.getElementById('setupmsg');
+      if (setup) setup.classList.remove('hidden');
+      if (message) message.textContent = 'Falha ao iniciar automaticamente: ' + (error && error.message ? error.message : String(error)) + '. A configuração central foi preservada; não introduza novamente os dados antes de contactar o suporte.';
+    }
+  }
+  if (document.readyState === 'complete') {
+    setTimeout(startProGestSafely, 0);
+  } else {
+    window.addEventListener('load', startProGestSafely, { once: true });
+  }
+})();
 </script>
 </body>
 </html>

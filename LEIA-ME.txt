@@ -1,24 +1,21 @@
-PROGEST MZ V47.7.0 — PACOTE COMPLETO
+PROGEST MZ V47.7.1 — PACOTE COMPLETO
 
-CONTEUDO
-- index.html: aplicacao completa (modulos da base V47.6.7 recebida) com configuracao Supabase central incorporada.
-- sw.js: cache PWA versionada, actualizacao segura e sem cache de chamadas Supabase.
-- manifest.json, favicon e icons/: instalacao PWA.
-- database/migration.sql: nota SQL informativa; nao altera o esquema.
+CORRECCAO PRINCIPAL
+- O arranque do Supabase foi separado do grande script da aplicação.
+- O bootstrap independente chama a inicialização depois do carregamento completo da página.
+- O formulário de configuração começa oculto e só é mostrado quando não existe configuração válida ou quando ocorre uma falha explícita.
+- A configuração pública central permanece incorporada no index.html.
+- O cache PWA recebeu nova identificação V47.7.1.
 
-PUBLICACAO NO GITHUB PAGES
-1. Faça uma copia de seguranca do repositorio actual.
+PUBLICAÇÃO
+1. Faça uma cópia de segurança do repositório GitHub.
 2. Extraia este ZIP.
-3. Carregue TODO o conteudo desta pasta para a raiz do repositorio progest-mz, mantendo a pasta icons/ e database/.
-4. Substitua os ficheiros com o mesmo nome. Pode remover config.js antigo: esta versao ja incorpora a configuracao no index.html.
-5. Aguarde o GitHub Pages publicar.
-6. Abra https://dinochimbua.github.io/progest-mz/ numa janela privada ou limpe apenas a cache do navegador. Nao limpe dados do Supabase.
-
-CONFIGURACAO
-A URL e a chave publica publishable estao incorporadas no index.html para todos os dispositivos. A chave publica e visivel no navegador por desenho do Supabase. Nunca inserir service_role.
+3. Envie TODO o conteúdo desta pasta para a raiz do repositório progest-mz, substituindo os ficheiros existentes.
+4. Não coloque a pasta externa ProGest_MZ_V47_7_1_PACOTE_COMPLETO como subpasta no repositório; os ficheiros index.html, sw.js e manifest.json devem ficar na raiz.
+5. Aguarde o GitHub Pages publicar e abra https://dinochimbua.github.io/progest-mz/?v=4771
 
 IMPORTANTE
-- Esta actualizacao nao executa SQL nem altera dados existentes.
-- O pacote inclui os ficheiros locais referenciados pelo HTML/PWA. Bibliotecas externas (Supabase JS, XLSX, JSZip, JsBarcode, jsPDF) continuam a ser carregadas por CDN e requerem internet na primeira carga.
-- O modo offline nao consegue autenticar utilizadores novos nem sincronizar dados sem internet.
-- Teste primeiro numa janela privada; nao apague tabelas nem dados.
+- Não execute o SQL de referência incluído em database/. Ele é apenas uma cópia histórica da migração V43 presente no pacote V44.1.2.
+- Nenhuma tabela ou registo Supabase é alterado por esta actualização.
+- A chave incorporada é uma chave pública publishable. Nunca inclua service_role.
+- Ainda é necessário testar no navegador real com ligação à instância Supabase.
