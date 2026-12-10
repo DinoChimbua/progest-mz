@@ -1,9 +1,0 @@
-ProGest MZ V43.7.1 — Correcção dos relatórios por empresa
-
-Correcção: o filtro Filial e o painel Desempenho por filial só aparecem quando a empresa activa está configurada com branch_mode = multi e allow_branch_management = true.
-
-Na Shop Ideal (single / false), ambos ficam ocultos. Na BLUE STAR ALLIANCE (multi / true), continuam disponíveis.
-
-Não inclui nova migração SQL. Não altera registos existentes nem políticas RLS.
-
-Instalação: substitua os ficheiros da versão anterior pelos ficheiros desta pasta, mantendo a estrutura de pastas. Publique/actualize a aplicação e limpe a cache do navegador/PWA se a versão antiga continuar visível.
