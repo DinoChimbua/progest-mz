@@ -1,5 +1,5 @@
-const CACHE_NAME = 'progest-mz-v47-6-7';
-const APP_SHELL = ['./', './index.html', './config.js'];
+const CACHE_NAME = 'progest-mz-v47-6-8';
+const APP_SHELL = ['./', './index.html'];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
