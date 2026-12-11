@@ -1707,7 +1707,27 @@ async function loadReceivables(){
 function renderReceivables(){
  const body=$('arBody');if(!body)return;const q=($('arSearch')?.value||'').toLowerCase();
  const rows=receivableRows.filter(r=>`${r.customer_name||''} ${r.description||''}`.toLowerCase().includes(q));
- body.innerHTML=rows.map(r=>{const status=r.balance<=0?'Liquidada':r.paid>0?'Parcial':'Pendente';const action=r.balance>0?`<button onclick="openCustomerPayment('${r.id}')">Receber pagamento</button>`:'—';return `<tr><td>${new Date(r.created_at).toLocaleDateString('pt-MZ')}</td><td>${esc(r.customer_name||'Consumidor final')}</td><td>${esc(r.description||'')}</td><td>${money(r.amount)} MT</td><td>${money(r.paid)} MT</td><td><b>${money(r.balance)} MT</b></td><td><span class="badge">${status}</span></td><td>${action}</td></tr>`;}).join('')||'<tr><td colspan="8">Não existem vendas a crédito correspondentes.</td></tr>';
+ body.innerHTML=rows.map(r=>{const status=r.balance<=0?'Liquidada':r.paid>0?'Parcial':'Pendente';const action=`${r.balance>0?`<button onclick="openCustomerPayment('${r.id}')">Receber pagamento</button>`:''}<button class="secondary smallbtn" onclick="openEditReceivable('${r.id}')">Editar / adicionar</button>`;return `<tr><td>${new Date(r.created_at).toLocaleDateString('pt-MZ')}</td><td>${esc(r.customer_name||'Consumidor final')}</td><td>${esc(r.description||'')}</td><td>${money(r.amount)} MT</td><td>${money(r.paid)} MT</td><td><b>${money(r.balance)} MT</b></td><td><span class="badge">${status}</span></td><td><div class="actions">${action}</div></td></tr>`;}).join('')||'<tr><td colspan="8">Não existem vendas a crédito correspondentes.</td></tr>';
+}
+async function openEditReceivable(saleId){
+ if(!await hasCompanyPermission('sales_manage')){toast('Não tem autorização para alterar dívidas de clientes.');return;}
+ const sale=receivableRows.find(x=>x.id===saleId);if(!sale)return;
+ modal('Editar / acrescentar dívida do cliente',`<div class="notice">Cliente: <b>${esc(sale.customer_name||'Consumidor final')}</b><br>Valor actual: <b>${money(sale.amount)} MT</b> · Já recebido: <b>${money(sale.paid)} MT</b> · Saldo: <b>${money(sale.balance)} MT</b></div><div class="field"><label>Operação</label><select id="areMode" onchange="document.getElementById('areAmountLabel').textContent=this.value==='add'?'Valor a acrescentar (MT)':'Novo valor total (MT)';document.getElementById('areAmount').value=this.value==='add'?'':'${Number(sale.amount)||0}'"><option value="set">Editar valor total</option><option value="add">Acrescentar valor à dívida</option></select></div><div class="field"><label id="areAmountLabel">Novo valor total (MT)</label><input id="areAmount" type="number" min="0.01" step="0.01" value="${Number(sale.amount)||0}"></div><div class="field"><label>Descrição / motivo da alteração</label><input id="areReason" placeholder="Ex.: serviços adicionais / correcção da factura"></div><button id="areSaveBtn" onclick="saveEditedReceivable('${sale.id}')">Guardar alterações</button><div id="areMsg" class="error"></div><p class="small muted">Os recebimentos já registados não serão apagados. O novo total não pode ser inferior ao valor já recebido.</p>`);
+}
+async function saveEditedReceivable(saleId){
+ const msg=$('areMsg'),btn=$('areSaveBtn'),sale=receivableRows.find(x=>x.id===saleId);if(!sale||!msg||!btn)return;
+ const mode=val('areMode'),amount=Number(val('areAmount')),paid=Number(sale.paid||0);
+ if(!Number.isFinite(amount)||amount<=0){msg.textContent='Introduza um valor válido superior a zero.';return;}
+ const newTotal=mode==='add'?Number(sale.amount||0)+amount:amount;
+ if(newTotal<paid){msg.textContent='O valor total não pode ser inferior ao montante já recebido ('+money(paid)+' MT).';return;}
+ if(!await hasCompanyPermission('sales_manage')){msg.textContent='Não tem autorização para alterar dívidas de clientes.';return;}
+ btn.disabled=true;msg.textContent='A guardar alteração...';
+ try{
+  const upd=await sb.from('sales').update({amount:newTotal}).eq('id',saleId).eq('company_id',companyId);
+  if(upd.error)throw upd.error;
+  await logActivity('update','sales',saleId,mode==='add'?'Acrescentou '+money(amount)+' MT à dívida do cliente':'Actualizou a dívida do cliente para '+money(newTotal)+' MT'+(val('areReason')?' — '+val('areReason'):''));
+  closeModal();toast(mode==='add'?'Valor acrescentado à dívida do cliente.':'Dívida do cliente actualizada.');await loadReceivables();
+ }catch(e){msg.textContent='Não foi possível actualizar a dívida: '+errText(e);btn.disabled=false;}
 }
 async function openCustomerPayment(saleId){
  if(!await hasCompanyPermission('customer_receipts_manage')){toast('Não tem autorização para registar recebimentos.');return;}
@@ -2611,7 +2631,7 @@ function renderPayables(){
  const rows=payableRows.filter(x=>(!supplier||x.supplier_id===supplier)&&(!status||x.status===status)&&(!q||String(x.invoice_number||'').toLowerCase().includes(q)||String(x.description||'').toLowerCase().includes(q)));
  const total=payableRows.filter(x=>x.status!=='paid').reduce((a,x)=>a+Number(x.balance||0),0),overdue=payableRows.filter(x=>x.status==='overdue').reduce((a,x)=>a+Number(x.balance||0),0);
  $('payableTotal').textContent=payableMoney(total);$('payableOverdue').textContent=payableMoney(overdue);$('payableCount').textContent=String(payableRows.filter(x=>x.status!=='paid').length);
- body.innerHTML=rows.length?rows.map(x=>`<tr><td>${escapeHtml(x.due_date||'—')}</td><td>${escapeHtml(payableSupplierName(x.supplier_id))}</td><td>${escapeHtml(x.invoice_number||'—')}</td><td>${payableMoney(x.total_amount,x.currency_code)}</td><td>${payableMoney(x.paid_amount,x.currency_code)}</td><td><strong>${payableMoney(x.balance,x.currency_code)}</strong></td><td>${escapeHtml(x.status||'pending')}</td><td>${Number(x.balance)>0?`<button class="smallbtn" onclick="openSupplierPayment('${x.id}')">Pagar</button>`:'Liquidada'}</td></tr>`).join(''):'<tr><td colspan="8">Nenhuma dívida encontrada.</td></tr>';
+ body.innerHTML=rows.length?rows.map(x=>`<tr><td>${escapeHtml(x.due_date||'—')}</td><td>${escapeHtml(payableSupplierName(x.supplier_id))}</td><td>${escapeHtml(x.invoice_number||'—')}</td><td>${payableMoney(x.total_amount,x.currency_code)}</td><td>${payableMoney(x.paid_amount,x.currency_code)}</td><td><strong>${payableMoney(x.balance,x.currency_code)}</strong></td><td>${escapeHtml(x.status||'pending')}</td><td><div class="actions">${Number(x.balance)>0?`<button class="smallbtn" onclick="openSupplierPayment('${x.id}')">Pagar</button>`:'Liquidada'}<button class="smallbtn secondary" onclick="openEditPayable('${x.id}')">Editar / adicionar</button></div></td></tr>`).join(''):'<tr><td colspan="8">Nenhuma dívida encontrada.</td></tr>';
 }
 async function openPayableForm(){
  if(!await hasCompanyPermission('treasury_manage')){toast('Não tem permissão para registar dívidas.');return;}
@@ -2626,6 +2646,31 @@ async function savePayable(){
  const payload={company_id:companyId,branch_id:val('spBranch')||null,supplier_id:val('spSupplier'),invoice_number:val('spInvoice')||null,description:val('spDesc')||null,issue_date:issue,due_date:due,total_amount:amount,paid_amount:0,balance:amount,currency_code:val('spCurrency'),status:due<financeLocalISO()?'overdue':'pending',notes:val('spNotes')||null,created_by:session.user.id};
  const r=await sb.from('supplier_payables').insert(payload);if(r.error){msg.textContent=errText(r.error);return;}closeModal();toast('Dívida registada.');await loadPayables();
 }
+async function openEditPayable(id){
+ const debt=payableRows.find(x=>x.id===id);if(!debt)return;
+ if(!await hasCompanyPermission('treasury_manage')){toast('Não tem permissão para editar dívidas.');return;}
+ if(!navigator.onLine){toast('Ligue-se à internet para editar esta dívida.');return;}
+ const modeOptions=`<option value="set">Definir novo valor total</option><option value="add">Acrescentar valor à dívida actual</option>`;
+ modal('Editar / acrescentar dívida',`<p>Fornecedor: <strong>${escapeHtml(payableSupplierName(debt.supplier_id))}</strong></p><p>Valor actual: <strong>${payableMoney(debt.total_amount,debt.currency_code)}</strong> · Já pago: <strong>${payableMoney(debt.paid_amount,debt.currency_code)}</strong> · Saldo: <strong>${payableMoney(debt.balance,debt.currency_code)}</strong></p><div class="field"><label>Operação</label><select id="speMode" onchange="document.getElementById('speAmountLabel').textContent=this.value==='add'?'Valor a acrescentar':'Novo valor total';document.getElementById('speAmount').value=this.value==='add'?'':'${Number(debt.total_amount)||0}'"></select></div><div class="field"><label id="speAmountLabel">Novo valor total</label><input type="number" id="speAmount" min="0.01" step="0.01" value="${Number(debt.total_amount)||0}"></div><div class="grid2"><div class="field"><label>Factura / referência</label><input id="speInvoice" value="${escapeHtml(debt.invoice_number||'')}"></div><div class="field"><label>Data de vencimento</label><input type="date" id="speDue" value="${escapeHtml(debt.due_date||'')}"></div></div><div class="field"><label>Descrição</label><textarea id="speDesc">${escapeHtml(debt.description||'')}</textarea></div><div class="field"><label>Notas</label><textarea id="speNotes">${escapeHtml(debt.notes||'')}</textarea></div><button onclick="saveEditedPayable('${id}')">Guardar alterações</button><div id="speMsg" class="error"></div>`);
+ const sel=$('speMode');if(sel)sel.innerHTML=modeOptions;
+}
+async function saveEditedPayable(id){
+ const msg=$('speMsg'),debt=payableRows.find(x=>x.id===id);if(!debt||!msg)return;
+ if(!navigator.onLine){msg.textContent='Ligue-se à internet para guardar as alterações.';return;}
+ const amount=Number(val('speAmount'));if(!Number.isFinite(amount)||amount<=0){msg.textContent='Informe um valor válido maior que zero.';return;}
+ const mode=val('speMode'),oldTotal=Number(debt.total_amount||0),paid=Number(debt.paid_amount||0);
+ const newTotal=mode==='add'?oldTotal+amount:amount;
+ if(newTotal<paid){msg.textContent='O valor total não pode ser inferior ao montante já pago ('+payableMoney(paid,debt.currency_code)+').';return;}
+ const balance=Math.max(0,newTotal-paid),due=val('speDue')||debt.due_date||financeLocalISO();
+ const status=balance<=0?'paid':(paid>0?'partial':(due<financeLocalISO()?'overdue':'pending'));
+ msg.textContent='A guardar...';
+ const payload={total_amount:newTotal,balance,status,invoice_number:val('speInvoice')||null,due_date:due,description:val('speDesc')||null,notes:val('speNotes')||null};
+ const r=await sb.from('supplier_payables').update(payload).eq('id',id).eq('company_id',companyId);
+ if(r.error){msg.textContent=errText(r.error);return;}
+ await logActivity('update','supplier_payables',id,mode==='add'?'Acrescentou '+payableMoney(amount,debt.currency_code)+' à dívida':'Actualizou o valor da dívida para '+payableMoney(newTotal,debt.currency_code));
+ closeModal();toast(mode==='add'?'Valor acrescentado à dívida.':'Dívida actualizada.');await loadPayables();
+}
+
 async function openSupplierPayment(id){
  const debt=payableRows.find(x=>x.id===id);if(!debt)return;
  if(!await hasCompanyPermission('treasury_manage')){toast('Não tem permissão para efectuar pagamentos.');return;}
