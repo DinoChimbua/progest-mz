@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23123d70'/%3E%3Ctext x='32' y='45' font-size='43' text-anchor='middle' font-family='Arial' font-weight='bold' fill='white'%3EP%3C/text%3E%3C/svg%3E">
 
-<title>ProGest MZ V47.7.1 — Arranque Independente</title>
+<title>ProGest MZ V47.8.7 — Código de barras nas vendas</title>
 <script>
 /* Configuração pública central do Supabase — partilhada por todos os dispositivos.
    Nunca inserir aqui service_role ou qualquer chave secreta. */
@@ -326,7 +326,7 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
    <section id="page-users" class="page hidden">
     <div class="pagehead"><div><h1>Utilizadores e permissões</h1><div class="muted">Defina o que cada funcionário pode consultar ou gerir nesta empresa.</div></div><button onclick="loadCompanyUsers()">Actualizar lista</button></div>
     <div class="notice">Convide funcionários por e-mail. O funcionário deverá abrir o convite e definir a sua própria palavra-passe. Administradores só podem convidar funcionários para a sua empresa; o Super Administrador pode escolher a empresa e o papel. Os perfis rápidos apenas seleccionam permissões existentes; é necessário carregar em “Guardar permissões” para confirmar no Supabase.</div>
-    <div class="panel"><div class="field"><label for="companyUsersSearch">Pesquisar utilizador</label><input id="companyUsersSearch" type="search" placeholder="Nome ou ID do utilizador" oninput="filterCompanyUsers()"></div><div class="small muted">Perfis rápidos disponíveis: Vendedor, Gestor de stock, Contabilista, Operações e Consulta. As permissões continuam configuráveis individualmente.</div></div>
+    <div class="panel"><div class="field"><label for="companyUsersSearch">Pesquisar utilizador</label><input id="companyUsersSearch" type="search" placeholder="Nome ou ID do utilizador" oninput="filterCompanyUsers()"></div><div class="small muted">Redefinição administrativa de senha disponível apenas para o Super Administrador, através de função segura no Supabase. Perfis rápidos disponíveis: Vendedor, Gestor de stock, Contabilista, Operações e Consulta. As permissões continuam configuráveis individualmente.</div></div>
     <div class="panel" id="createUserPanel">
      <h2>Cadastrar novo utilizador</h2>
      <div class="grid2">
@@ -1638,10 +1638,25 @@ async function loadCompanyUsers(){
    const role=m.role||'employee',locked=(currentCompanyRole==='admin'&&['owner','admin'].includes(role));
    const label=names.get(m.user_id)||('Utilizador '+m.user_id.slice(0,8)+'…');
    const checks=USER_PERMISSIONS.map(([code,title])=>`<label class="checkrow"><input type="checkbox" data-user-perm="${esc(code)}" ${perms.get(m.user_id)?.[code]===true?'checked':''} ${locked?'disabled':''}> ${esc(title)}</label>`).join('');
-   return `<div class="panel user-permission-card" data-user-search="${esc((label+' '+m.user_id+' '+role).toLowerCase())}"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>${esc(label)}</b><div class="small muted">${esc(m.user_id)} · Papel: ${esc(role)} · ${m.active?'Activo':'Inactivo'}</div></div><span class="badge">${locked?'Protegido':role==='owner'?'Proprietário':role==='admin'?'Administrador':'Funcionário'}</span></div><input type="hidden" data-user-id value="${esc(m.user_id)}"><div class="field" style="margin-top:12px"><label>Aplicar perfil rápido</label><div class="grid2"><select data-user-preset ${locked||!m.active?'disabled':''}><option value="">Seleccionar perfil...</option><option value="sales">Vendedor</option><option value="stock">Gestor de stock</option><option value="accounting">Contabilista</option><option value="operations">Operações</option><option value="readonly">Consulta (somente leitura)</option></select><button type="button" class="secondary" ${locked||!m.active?'disabled':''} onclick="applyUserPermissionPreset(this)">Aplicar perfil</button></div></div><div class="grid2" style="margin-top:12px">${checks}</div><div class="actions"><button ${locked||!m.active?'disabled':''} onclick="saveUserPermissions(this)">Guardar permissões</button></div>${locked?'<div class="small muted">Administradores não podem alterar permissões de proprietários ou outros administradores.</div>':''}</div>`;
+   return `<div class="panel user-permission-card" data-user-search="${esc((label+' '+m.user_id+' '+role).toLowerCase())}"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>${esc(label)}</b><div class="small muted">${esc(m.user_id)} · Papel: ${esc(role)} · ${m.active?'Activo':'Inactivo'}</div></div><span class="badge">${locked?'Protegido':role==='owner'?'Proprietário':role==='admin'?'Administrador':'Funcionário'}</span></div><input type="hidden" data-user-id value="${esc(m.user_id)}"><div class="field" style="margin-top:12px"><label>Aplicar perfil rápido</label><div class="grid2"><select data-user-preset ${locked||!m.active?'disabled':''}><option value="">Seleccionar perfil...</option><option value="sales">Vendedor</option><option value="stock">Gestor de stock</option><option value="accounting">Contabilista</option><option value="operations">Operações</option><option value="readonly">Consulta (somente leitura)</option></select><button type="button" class="secondary" ${locked||!m.active?'disabled':''} onclick="applyUserPermissionPreset(this)">Aplicar perfil</button></div></div><div class="grid2" style="margin-top:12px">${checks}</div><div class="actions"><button ${locked||!m.active?'disabled':''} onclick="saveUserPermissions(this)">Guardar permissões</button>${isSuperAdmin?`<button type="button" class="secondary" onclick="adminResetUserPassword('${esc(m.user_id)}','${esc(label)}')">Redefinir senha</button>`:''}</div>${locked?'<div class="small muted">Administradores não podem alterar permissões de proprietários ou outros administradores.</div>':''}</div>`;
   }).join('');
   msg.textContent=`${members.length} utilizador(es) associado(s) a esta empresa.`;filterCompanyUsers();
  }catch(e){msg.textContent='Não foi possível carregar utilizadores: '+errText(e);}
+}
+async function adminResetUserPassword(userId,userLabel){
+ if(!isSuperAdmin)return toast('Operação reservada ao Super Administrador.');
+ if(!sb||!session?.access_token||!navigator.onLine)return toast('É necessária uma sessão autenticada e ligação à internet.');
+ if(!confirm('Gerar uma senha temporária para '+userLabel+'? A senha actual será substituída.'))return;
+ try{
+  toast('A solicitar redefinição segura...');
+  const {data,error}=await sb.functions.invoke('progest-admin-reset-password',{body:{user_id:userId}});
+  if(error)throw error;
+  if(data?.error)throw new Error(data.error);
+  const temp=data?.temporary_password;
+  if(!temp)throw new Error('A função não devolveu a senha temporária.');
+  await logActivityForCompany(companyId,'update','users',userId,'Redefiniu a senha de acesso do utilizador',{method:'admin_temporary_password'});
+  prompt('Senha temporária de '+userLabel+'. Copie e entregue ao utilizador por canal privado. Esta senha só é apresentada agora:',temp);
+ }catch(e){alert('Não foi possível redefinir a senha: '+await detailedFunctionError(e)+'\n\nConfirme se a Edge Function progest-admin-reset-password foi instalada e publicada no Supabase.');}
 }
 function filterCompanyUsers(){
  const q=($('companyUsersSearch')?.value||'').trim().toLowerCase();
@@ -2304,6 +2319,7 @@ function applyScannedBarcode(value){
  const code=String(value||'').trim();if(!code)return toast('Nenhum código foi informado.');
  stopBarcodeScanner();
  if(activeBarcodeTarget==='product-form'){const input=$('pbarcode');if(input)input.value=code;closeModal();toast('Código preenchido. Guarde o produto para confirmar.');return;}
+ if(activeBarcodeTarget==='pos'){closeModal();addProductByBarcode(code);return;}
  const search=$('productSearch');if(search){search.value=code;renderProducts();}
  const found=products.find(p=>String(p.barcode||'').toLowerCase()===code.toLowerCase()||String(p.sku||'').toLowerCase()===code.toLowerCase());
  closeModal();if(found){openProduct(found.id);toast('Produto encontrado: '+found.name);}else toast('Código lido. Não existe produto com este código nesta empresa.');
@@ -2725,15 +2741,21 @@ function renderSaleFields(forced){
  }
  window._progestPosCart=[];
  const list=products.filter(x=>x.active!==false);
- const cards=list.map(p=>`<button type="button" class="secondary" style="text-align:left;padding:8px;min-width:0" onclick="addProductToPos('${p.id}')"><img src="${esc(productPosPhoto(p))}" alt="" style="width:100%;height:88px;object-fit:contain;background:#f4f6f8;border-radius:8px" onerror="this.style.display='none'"><b style="display:block;margin-top:5px">${esc(p.name)}</b><span>${money(p.sale_price)} MZN</span><small style="display:block">Stock: ${esc(p.stock_quantity)} ${esc(p.unit||'')}</small></button>`).join('');
- $('saleDynamic').innerHTML=`<div class="field"><label>Pesquisar produto</label><input id="posSearch" placeholder="Nome, código ou código de barras" oninput="filterPosProducts()"></div><div id="posProductGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;max-height:260px;overflow:auto">${cards||'<p class="muted">Não existem produtos activos.</p>'}</div><h3 style="margin:16px 0 8px">Carrinho</h3><div id="posCartRows" class="tablewrap"><p class="muted">Ainda não adicionou produtos.</p></div><div class="grid2"><div class="field"><label>Cliente</label><select id="saleClient">${clientOptions()}</select></div><div class="field"><label>Forma de pagamento</label><select id="salePay"><option>Numerário</option><option>MPesa</option><option>e-Mola</option><option>M-Kesh</option><option>Transferência bancária</option><option>POS</option><option>Crédito</option></select></div></div>${branchField()}<div class="notice" id="posGrandTotal">Total: 0,00 MZN</div><button onclick="saveProductCart()">Confirmar compra e gerar recibo único</button>`;
+ const cards=list.map(p=>`<button type="button" class="secondary" style="text-align:left;padding:8px;min-width:0" onclick="addProductToPos('${p.id}')"><img src="${esc(productPosPhoto(p))}" alt="" style="width:100%;height:88px;object-fit:contain;background:#f4f6f8;border-radius:8px" onerror="this.style.display='none'"><b style="display:block;margin-top:5px">${esc(p.name)}</b><span>${money(p.sale_price)} MZN</span><small style="display:block">Código: ${esc(p.barcode||p.sku||'—')}</small><small style="display:block">Stock: ${esc(p.stock_quantity)} ${esc(p.unit||'')}</small></button>`).join('');
+ $('saleDynamic').innerHTML=`<div class="grid2"><div class="field"><label>Pesquisar / ler código do produto</label><input id="posSearch" placeholder="Nome, SKU ou código de barras" autocomplete="off" oninput="filterPosProducts()" onkeydown="if(event.key==='Enter'){event.preventDefault();addProductByBarcode(val('posSearch'))}"></div><div class="field" style="align-self:end"><button type="button" class="secondary" onclick="openBarcodeScanner('pos')">📷 Ler código com câmara</button></div></div><div class="small muted">Use também um leitor USB/Bluetooth: leia o código no campo acima e prima Enter. O produto será adicionado ao carrinho.</div><div id="posProductGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;max-height:260px;overflow:auto">${cards||'<p class="muted">Não existem produtos activos.</p>'}</div><h3 style="margin:16px 0 8px">Carrinho</h3><div id="posCartRows" class="tablewrap"><p class="muted">Ainda não adicionou produtos.</p></div><div class="grid2"><div class="field"><label>Cliente</label><select id="saleClient">${clientOptions()}</select></div><div class="field"><label>Forma de pagamento</label><select id="salePay"><option>Numerário</option><option>MPesa</option><option>e-Mola</option><option>M-Kesh</option><option>Transferência bancária</option><option>POS</option><option>Crédito</option></select></div></div>${branchField()}<div class="notice" id="posGrandTotal">Total: 0,00 MZN</div><button onclick="saveProductCart()">Confirmar compra e gerar recibo único</button>`;
  renderPosCart();
  loadPosProductPhotos(list);
 }
 function filterPosProducts(){
  const q=(val('posSearch')||'').toLowerCase();
  const rows=products.filter(p=>p.active!==false&&[p.name,p.sku,p.barcode].join(' ').toLowerCase().includes(q));
- $('posProductGrid').innerHTML=rows.map(p=>`<button type="button" class="secondary" style="text-align:left;padding:8px;min-width:0" onclick="addProductToPos('${p.id}')"><img src="${esc(productPosPhoto(p))}" alt="" style="width:100%;height:88px;object-fit:contain;background:#f4f6f8;border-radius:8px" onerror="this.style.display='none'"><b style="display:block;margin-top:5px">${esc(p.name)}</b><span>${money(p.sale_price)} MZN</span><small style="display:block">Stock: ${esc(p.stock_quantity)} ${esc(p.unit||'')}</small></button>`).join('')||'<p class="muted">Nenhum produto encontrado.</p>';
+ $('posProductGrid').innerHTML=rows.map(p=>`<button type="button" class="secondary" style="text-align:left;padding:8px;min-width:0" onclick="addProductToPos('${p.id}')"><img src="${esc(productPosPhoto(p))}" alt="" style="width:100%;height:88px;object-fit:contain;background:#f4f6f8;border-radius:8px" onerror="this.style.display='none'"><b style="display:block;margin-top:5px">${esc(p.name)}</b><span>${money(p.sale_price)} MZN</span><small style="display:block">Código: ${esc(p.barcode||p.sku||'—')}</small><small style="display:block">Stock: ${esc(p.stock_quantity)} ${esc(p.unit||'')}</small></button>`).join('')||'<p class="muted">Nenhum produto encontrado.</p>';
+}
+function addProductByBarcode(value){
+ const code=String(value||'').trim();if(!code)return toast('Leia ou introduza um código de barras.');
+ const p=products.find(x=>String(x.barcode||'').trim().toLowerCase()===code.toLowerCase()||String(x.sku||'').trim().toLowerCase()===code.toLowerCase());
+ if(!p)return toast('Não foi encontrado produto com o código '+code+'.');
+ addProductToPos(p.id);const input=$('posSearch');if(input){input.value='';filterPosProducts();input.focus();}
 }
 function addProductToPos(id){
  const p=products.find(x=>x.id===id);if(!p)return;
@@ -2759,7 +2781,7 @@ function removePosCartItem(id){window._progestPosCart=(window._progestPosCart||[
 function renderPosCart(){
  const cart=window._progestPosCart||[],el=$('posCartRows');if(!el)return;
  if(!cart.length){el.innerHTML='<p class="muted">Ainda não adicionou produtos.</p>';$('posGrandTotal').textContent='Total: '+money(0)+' MZN';return;}
- el.innerHTML=`<table style="min-width:520px"><thead><tr><th>Produto</th><th>Preço unit.</th><th>Quantidade</th><th>Subtotal</th><th></th></tr></thead><tbody>${cart.map(x=>`<tr><td>${esc(x.name)}<br><small>Stock disponível: ${esc(x.stock)}</small></td><td><input aria-label="Preço unitário de ${esc(x.name)}" type="number" min="0" step=".01" value="${x.unit_price}" style="width:105px" onchange="updatePosCartPrice('${x.product_id}',this.value)"></td><td><input aria-label="Quantidade de ${esc(x.name)}" type="number" min=".001" step=".001" value="${x.quantity}" style="width:90px" onchange="updatePosCartQty('${x.product_id}',this.value)"></td><td>${money(x.quantity*x.unit_price)} MZN</td><td><button type="button" class="secondary" onclick="removePosCartItem('${x.product_id}')">Remover</button></td></tr>`).join('')}</tbody></table>`;
+ el.innerHTML=`<table style="min-width:520px"><thead><tr><th>Produto</th><th>Preço unit.</th><th>Quantidade</th><th>Subtotal</th><th></th></tr></thead><tbody>${cart.map(x=>`<tr><td>${esc(x.name)}<br><small>Código: ${esc(products.find(p=>p.id===x.product_id)?.barcode||products.find(p=>p.id===x.product_id)?.sku||'—')}</small><br><small>Stock disponível: ${esc(x.stock)}</small></td><td><input aria-label="Preço unitário de ${esc(x.name)}" type="number" min="0" step=".01" value="${x.unit_price}" style="width:105px" onchange="updatePosCartPrice('${x.product_id}',this.value)"></td><td><input aria-label="Quantidade de ${esc(x.name)}" type="number" min=".001" step=".001" value="${x.quantity}" style="width:90px" onchange="updatePosCartQty('${x.product_id}',this.value)"></td><td>${money(x.quantity*x.unit_price)} MZN</td><td><button type="button" class="secondary" onclick="removePosCartItem('${x.product_id}')">Remover</button></td></tr>`).join('')}</tbody></table>`;
  $('posGrandTotal').textContent='Total: '+money(cart.reduce((a,x)=>a+x.quantity*x.unit_price,0))+' MZN';
 }
 async function saveSale(){
