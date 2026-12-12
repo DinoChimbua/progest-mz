@@ -1,59 +1,66 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' }
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
-    status, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
-  if (req.method !== 'POST') return json({ error: 'Método não permitido.' }, 405);
-
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
+  if (req.method !== 'POST') return json({ error: 'Método não permitido.' }, 405)
   try {
-    const authHeader = req.headers.get('Authorization');
-    if (!authHeader?.startsWith('Bearer ')) return json({ error: 'Sessão não autenticada.' }, 401);
-
-    const url = Deno.env.get('SUPABASE_URL')!;
-    const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-    const serviceRole = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-    if (!url || !anonKey || !serviceRole) return json({ error: 'Configuração segura da função incompleta.' }, 500);
-
-    const callerClient = createClient(url, anonKey, { global: { headers: { Authorization: authHeader } } });
-    const { data: callerData, error: callerError } = await callerClient.auth.getUser();
-    if (callerError || !callerData.user) return json({ error: 'Sessão inválida ou expirada.' }, 401);
-
-    const { data: profile, error: profileError } = await callerClient
-      .from('profiles').select('system_role').eq('id', callerData.user.id).maybeSingle();
-    if (profileError) return json({ error: 'Não foi possível validar o perfil administrativo.' }, 403);
-    if (profile?.system_role !== 'super_admin') return json({ error: 'Apenas o Super Administrador pode redefinir senhas.' }, 403);
-
-    const body = await req.json();
-    const userId = String(body?.user_id || '').trim();
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId))
-      return json({ error: 'Identificador de utilizador inválido.' }, 400);
-    if (userId === callerData.user.id) return json({ error: 'Use a opção normal de alteração da sua própria senha.' }, 400);
-
-    const admin = createClient(url, serviceRole, { auth: { autoRefreshToken: false, persistSession: false } });
-    const { data: target, error: targetError } = await admin.auth.admin.getUserById(userId);
-    if (targetError || !target.user) return json({ error: 'Utilizador não encontrado.' }, 404);
-
-    // Senha aleatória forte, apresentada apenas uma vez ao Super Administrador.
-    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%*-_';
-    const bytes = crypto.getRandomValues(new Uint8Array(20));
-    const temporaryPassword = Array.from(bytes, b => alphabet[b % alphabet.length]).join('') + 'aA7!';
-    const { error: updateError } = await admin.auth.admin.updateUserById(userId, {
-      password: temporaryPassword,
-      user_metadata: { ...(target.user.user_metadata || {}), password_reset_by_admin: true, password_reset_at: new Date().toISOString() },
-    });
-    if (updateError) return json({ error: 'Não foi possível actualizar a senha: ' + updateError.message }, 400);
-
-    return json({ success: true, temporary_password: temporaryPassword,
-      message: 'Senha temporária criada. Entregue-a ao utilizador por um canal privado.' });
-  } catch (e) {
-    return json({ error: e instanceof Error ? e.message : 'Erro interno ao redefinir a senha.' }, 500);
-  }
-});
+    const url = Deno.env.get('SUPABASE_URL')!, anon = Deno.env.get('SUPABASE_ANON_KEY')!, service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    const authHeader = req.headers.get('Authorization') || ''
+    const caller = createClient(url, anon, { global: { headers: { Authorization: authHeader } } })
+    const { data: auth, error: authErr } = await caller.auth.getUser()
+    if (authErr || !auth.user) return json({ error: 'Sessão inválida. Entre novamente.' }, 401)
+    const admin = createClient(url, service)
+    const { data: profile, error: profileErr } = await admin.from('profiles').select('system_role').eq('id', auth.user.id).maybeSingle()
+    if (profileErr) throw profileErr
+    const isSuper = profile?.system_role === 'super_admin'
+    const body = await req.json()
+    const action = String(body.action || ''), companyId = String(body.company_id || '')
+    if (!companyId) return json({ error: 'Empresa não indicada.' }, 400)
+    if (!isSuper) {
+      const { data: membership, error: memberErr } = await admin.from('company_users').select('role,active').eq('company_id', companyId).eq('user_id', auth.user.id).eq('active', true).maybeSingle()
+      if (memberErr) throw memberErr
+      if (!membership || !['owner','admin'].includes(membership.role)) return json({ error: 'Apenas administradores da empresa ou Super Administrador podem executar esta operação.' }, 403)
+    }
+    if (action === 'add_existing_user') {
+      const email = String(body.email || '').trim().toLowerCase()
+      const role = isSuper && body.role === 'admin' ? 'admin' : 'employee'
+      if (!email) return json({ error: 'Informe o email do utilizador já cadastrado.' }, 400)
+      let found: any = null
+      for (let page = 1; page <= 20 && !found; page++) {
+        const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 })
+        if (error) throw error
+        found = data.users.find((u: any) => (u.email || '').toLowerCase() === email) || null
+        if (data.users.length < 1000) break
+      }
+      if (!found) return json({ error: 'Não existe uma conta cadastrada com esse email.' }, 404)
+      const { data: company, error: companyErr } = await admin.from('companies').select('id,status').eq('id', companyId).maybeSingle()
+      if (companyErr) throw companyErr
+      if (!company || company.status !== 'active') return json({ error: 'A empresa não existe ou não está activa.' }, 400)
+      const { error } = await admin.from('company_users').upsert({ company_id: companyId, user_id: found.id, role, active: true }, { onConflict: 'company_id,user_id' })
+      if (error) throw error
+      return json({ message: 'Utilizador associado à empresa com sucesso.', user_id: found.id, email, role })
+    }
+    if (action === 'remove_user') {
+      const userId = String(body.user_id || '')
+      if (!userId) return json({ error: 'Utilizador não indicado.' }, 400)
+      if (userId === auth.user.id) return json({ error: 'Não pode remover a sua própria associação.' }, 400)
+      const { data: target } = await admin.from('company_users').select('role').eq('company_id', companyId).eq('user_id', userId).maybeSingle()
+      if (!target) return json({ error: 'Associação não encontrada.' }, 404)
+      if (!isSuper && ['owner','admin'].includes(target.role)) return json({ error: 'Um administrador não pode remover outro administrador ou proprietário.' }, 403)
+      const { error } = await admin.from('company_users').delete().eq('company_id', companyId).eq('user_id', userId)
+      if (error) throw error
+      return json({ message: 'Utilizador removido desta empresa. A conta global e os dados noutras empresas foram preservados.' })
+    }
+    if (action === 'deactivate_company') {
+      if (!isSuper) return json({ error: 'Apenas o Super Administrador pode remover/desactivar empresas.' }, 403)
+      const { data: company, error: readErr } = await admin.from('companies').select('id,name,status').eq('id', companyId).maybeSingle()
+      if (readErr) throw readErr
+      if (!company) return json({ error: 'Empresa não encontrada.' }, 404)
+      const { error } = await admin.from('companies').update({ status: 'suspended' }).eq('id', companyId)
+      if (error) throw error
+      return json({ message: `Empresa ${company.name} desactivada. Os dados foram preservados e podem ser recuperados pelo Super Administrador.` })
+    }
+    return json({ error: 'Operação desconhecida.' }, 400)
+  } catch (e) { console.error(e); return json({ error: e?.message || 'Erro interno ao gerir acessos.' }, 500) }
+})

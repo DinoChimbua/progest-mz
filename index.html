@@ -326,6 +326,7 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
    <section id="page-users" class="page hidden">
     <div class="pagehead"><div><h1>Utilizadores e permissões</h1><div class="muted">Defina o que cada funcionário pode consultar ou gerir nesta empresa.</div></div><button onclick="loadCompanyUsers()">Actualizar lista</button></div>
     <div class="notice">Convide funcionários por e-mail. O funcionário deverá abrir o convite e definir a sua própria palavra-passe. Administradores só podem convidar funcionários para a sua empresa; o Super Administrador pode escolher a empresa e o papel. Os perfis rápidos apenas seleccionam permissões existentes; é necessário carregar em “Guardar permissões” para confirmar no Supabase.</div>
+    <div class="panel" id="existingUserAccessPanel"><h2>Associar utilizador já cadastrado</h2><div class="notice">Introduza o email de uma conta que já existe na ProGest MZ. A conta e os dados noutras empresas serão preservados.</div><div class="grid2"><div class="field"><label>Email da conta existente *</label><input id="existingUserEmail" type="email" placeholder="utilizador@email.com"></div><div class="field"><label>Papel nesta empresa</label><select id="existingUserRole"><option value="employee">Funcionário</option><option value="admin">Administrador</option></select></div></div><button type="button" onclick="addExistingCompanyUser()">Associar à empresa actual</button><div id="existingUserAccessMsg" class="small muted" role="status"></div></div>
     <div class="panel"><div class="field"><label for="companyUsersSearch">Pesquisar utilizador</label><input id="companyUsersSearch" type="search" placeholder="Nome ou ID do utilizador" oninput="filterCompanyUsers()"></div><div class="small muted">Redefinição administrativa de senha disponível apenas para o Super Administrador, através de função segura no Supabase. Perfis rápidos disponíveis: Vendedor, Gestor de stock, Contabilista, Operações e Consulta. As permissões continuam configuráveis individualmente.</div></div>
     <div class="panel" id="createUserPanel">
      <h2>Cadastrar novo utilizador</h2>
@@ -1389,7 +1390,7 @@ async function loadGlobalCompanies(){
  body.innerHTML='<tr><td colspan="7">A carregar empresas...</td></tr>';
  const r=await sb.rpc('superadmin_list_companies');
  if(r.error){body.innerHTML='<tr><td colspan="7">Erro: '+escapeHtml(errText(r.error))+'</td></tr>';return}
- body.innerHTML=(r.data||[]).map(c=>`<tr><td>${escapeHtml(c.name||'')}</td><td>${escapeHtml(c.nuit||'—')}</td><td>${escapeHtml(c.business_type||'—')}</td><td>${escapeHtml(c.status||'')}</td><td>${escapeHtml(c.license_expires_at||'Sem data')}</td><td>${Number(c.user_count||0)}</td><td><button class="secondary" onclick="editGlobalCompany('${c.id}','${String(c.name||'').replace(/'/g,"\\'")}','${String(c.nuit||'').replace(/'/g,"\\'")}','${String(c.business_type||'').replace(/'/g,"\\'")}','${c.status}','${c.license_expires_at||''}')">Editar</button></td></tr>`).join('')||'<tr><td colspan="7">Ainda não existem empresas.</td></tr>';
+ body.innerHTML=(r.data||[]).map(c=>`<tr><td>${escapeHtml(c.name||'')}</td><td>${escapeHtml(c.nuit||'—')}</td><td>${escapeHtml(c.business_type||'—')}</td><td>${escapeHtml(c.status||'')}</td><td>${escapeHtml(c.license_expires_at||'Sem data')}</td><td>${Number(c.user_count||0)}</td><td><button class="secondary" onclick="editGlobalCompany('${c.id}','${String(c.name||'').replace(/'/g,"\\'")}','${String(c.nuit||'').replace(/'/g,"\\'")}','${String(c.business_type||'').replace(/'/g,"\\'")}','${c.status}','${c.license_expires_at||''}')">Editar</button> <button class="danger" onclick="deactivateGlobalCompany('${c.id}')" ${c.status==='suspended'?'disabled':''}>Remover</button></td></tr>`).join('')||'<tr><td colspan="7">Ainda não existem empresas.</td></tr>';
 }
 async function uploadCompanyLogo(companyIdValue,file){
  if(!file)return true;
@@ -1618,6 +1619,28 @@ async function createCompanyUserInvite(){
  finally{btn.disabled=false;}
 }
 
+async function companyAccessAction(payload){
+ if(!sb||!session?.access_token||!navigator.onLine)throw new Error('É necessária ligação à internet e sessão activa.');
+ const {data,error}=await sb.functions.invoke('progest-company-access',{body:payload});
+ if(error)throw new Error(await detailedFunctionError(error));if(data?.error)throw new Error(data.error);return data;
+}
+async function addExistingCompanyUser(){
+ const msg=$('existingUserAccessMsg'),email=val('existingUserEmail').toLowerCase();
+ if(!['owner','admin'].includes(currentCompanyRole)&&!isSuperAdmin){msg.textContent='Acesso reservado a administradores.';return}
+ if(!email||!email.includes('@')){msg.textContent='Introduza um email válido.';return}
+ msg.textContent='A verificar a conta...';
+ try{const r=await companyAccessAction({action:'add_existing_user',company_id:companyId,email,role:isSuperAdmin?val('existingUserRole'):'employee'});msg.textContent=r.message||'Utilizador associado.';$('existingUserEmail').value='';await loadCompanyUsers();}catch(e){msg.textContent='Não foi possível associar: '+errText(e);}
+}
+async function removeCompanyUser(userId,label){
+ if(!confirm('Remover '+label+' desta empresa? A conta e as associações a outras empresas serão preservadas.'))return;
+ try{const r=await companyAccessAction({action:'remove_user',company_id:companyId,user_id:userId});toast(r.message||'Utilizador removido desta empresa.');await loadCompanyUsers();}catch(e){toast('Não foi possível remover: '+errText(e));}
+}
+async function deactivateGlobalCompany(id,name){
+ if(!isSuperAdmin)return toast('Acesso reservado ao Super Administrador.');
+ if(!confirm('Desactivar '+name+'? O acesso será suspenso, mas os dados não serão apagados.'))return;
+ try{const r=await companyAccessAction({action:'deactivate_company',company_id:id});toast(r.message||'Empresa desactivada.');await loadGlobalCompanies();}catch(e){toast('Não foi possível desactivar: '+errText(e));}
+}
+
 async function loadCompanyUsers(){
  const box=$('usersList'),msg=$('usersMessage');
  if(!['owner','admin'].includes(currentCompanyRole)&&!isSuperAdmin){msg.textContent='Não tem autorização para gerir utilizadores nesta empresa.';box.innerHTML='';return}
@@ -1638,7 +1661,7 @@ async function loadCompanyUsers(){
    const role=m.role||'employee',locked=(currentCompanyRole==='admin'&&['owner','admin'].includes(role));
    const label=names.get(m.user_id)||('Utilizador '+m.user_id.slice(0,8)+'…');
    const checks=USER_PERMISSIONS.map(([code,title])=>`<label class="checkrow"><input type="checkbox" data-user-perm="${esc(code)}" ${perms.get(m.user_id)?.[code]===true?'checked':''} ${locked?'disabled':''}> ${esc(title)}</label>`).join('');
-   return `<div class="panel user-permission-card" data-user-search="${esc((label+' '+m.user_id+' '+role).toLowerCase())}"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>${esc(label)}</b><div class="small muted">${esc(m.user_id)} · Papel: ${esc(role)} · ${m.active?'Activo':'Inactivo'}</div></div><span class="badge">${locked?'Protegido':role==='owner'?'Proprietário':role==='admin'?'Administrador':'Funcionário'}</span></div><input type="hidden" data-user-id value="${esc(m.user_id)}"><div class="field" style="margin-top:12px"><label>Aplicar perfil rápido</label><div class="grid2"><select data-user-preset ${locked||!m.active?'disabled':''}><option value="">Seleccionar perfil...</option><option value="sales">Vendedor</option><option value="stock">Gestor de stock</option><option value="accounting">Contabilista</option><option value="operations">Operações</option><option value="readonly">Consulta (somente leitura)</option></select><button type="button" class="secondary" ${locked||!m.active?'disabled':''} onclick="applyUserPermissionPreset(this)">Aplicar perfil</button></div></div><div class="grid2" style="margin-top:12px">${checks}</div><div class="actions"><button ${locked||!m.active?'disabled':''} onclick="saveUserPermissions(this)">Guardar permissões</button>${isSuperAdmin?`<button type="button" class="secondary" onclick="adminResetUserPassword('${esc(m.user_id)}','${esc(label)}')">Redefinir senha</button>`:''}</div>${locked?'<div class="small muted">Administradores não podem alterar permissões de proprietários ou outros administradores.</div>':''}</div>`;
+   return `<div class="panel user-permission-card" data-user-search="${esc((label+' '+m.user_id+' '+role).toLowerCase())}"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>${esc(label)}</b><div class="small muted">${esc(m.user_id)} · Papel: ${esc(role)} · ${m.active?'Activo':'Inactivo'}</div></div><span class="badge">${locked?'Protegido':role==='owner'?'Proprietário':role==='admin'?'Administrador':'Funcionário'}</span></div><input type="hidden" data-user-id value="${esc(m.user_id)}"><div class="field" style="margin-top:12px"><label>Aplicar perfil rápido</label><div class="grid2"><select data-user-preset ${locked||!m.active?'disabled':''}><option value="">Seleccionar perfil...</option><option value="sales">Vendedor</option><option value="stock">Gestor de stock</option><option value="accounting">Contabilista</option><option value="operations">Operações</option><option value="readonly">Consulta (somente leitura)</option></select><button type="button" class="secondary" ${locked||!m.active?'disabled':''} onclick="applyUserPermissionPreset(this)">Aplicar perfil</button></div></div><div class="grid2" style="margin-top:12px">${checks}</div><div class="actions"><button ${locked||!m.active?'disabled':''} onclick="saveUserPermissions(this)">Guardar permissões</button>${isSuperAdmin?`<button type="button" class="secondary" onclick="adminResetUserPassword('${esc(m.user_id)}','${esc(label)}')">Redefinir senha</button>`:''}<button type="button" class="danger" onclick="removeCompanyUser('${esc(m.user_id)}','${esc(label)}')" ${locked&&!isSuperAdmin?'disabled':''}>Remover desta empresa</button></div>${locked?'<div class="small muted">Administradores não podem alterar permissões de proprietários ou outros administradores.</div>':''}</div>`;
   }).join('');
   msg.textContent=`${members.length} utilizador(es) associado(s) a esta empresa.`;filterCompanyUsers();
  }catch(e){msg.textContent='Não foi possível carregar utilizadores: '+errText(e);}
