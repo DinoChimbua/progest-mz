@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23123d70'/%3E%3Ctext x='32' y='45' font-size='43' text-anchor='middle' font-family='Arial' font-weight='bold' fill='white'%3EP%3C/text%3E%3C/svg%3E">
 
-<title>ProGest MZ V47.8.9 — Auditoria Multiempresa</title>
+<title>ProGest MZ V47.9.1 — Gestão de Departamentos e Cargos</title>
 <script>
 /* Configuração pública central do Supabase — partilhada por todos os dispositivos.
    Nunca inserir aqui service_role ou qualquer chave secreta. */
@@ -413,11 +413,11 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
     </div>
     <div class="panel hr-section" id="hrtab-departments">
      <div class="pagehead"><div><h2>Departamentos</h2><div class="muted">Sectores da empresa.</div></div><button id="hrAddDepartmentBtn" onclick="createHRDepartment()">Novo departamento</button></div>
-     <div class="tablewrap"><table><thead><tr><th>Nome</th><th>Descrição</th><th>Estado</th></tr></thead><tbody id="hrDepartmentsBody"></tbody></table></div>
+     <div class="tablewrap"><table><thead><tr><th>Nome</th><th>Descrição</th><th>Estado</th><th>Acções</th></tr></thead><tbody id="hrDepartmentsBody"></tbody></table></div>
     </div>
     <div class="panel hr-section" id="hrtab-positions">
      <div class="pagehead"><div><h2>Cargos</h2><div class="muted">Funções associadas aos departamentos.</div></div><button id="hrAddPositionBtn" onclick="createHRPosition()">Novo cargo</button></div>
-     <div class="tablewrap"><table><thead><tr><th>Cargo</th><th>Departamento</th><th>Descrição</th><th>Estado</th></tr></thead><tbody id="hrPositionsBody"></tbody></table></div>
+     <div class="tablewrap"><table><thead><tr><th>Cargo</th><th>Departamento</th><th>Descrição</th><th>Estado</th><th>Acções</th></tr></thead><tbody id="hrPositionsBody"></tbody></table></div>
     </div>
     <div class="panel hr-section" id="hrtab-contracts">
      <div class="pagehead"><div><h2>Contratos</h2><div class="muted">Registo dos contratos de trabalho.</div></div><button id="hrAddContractBtn" onclick="createHRContract()">Novo contrato</button></div>
@@ -2970,8 +2970,8 @@ async function loadHR(){
   $('hrKPending').textContent=hrLeaveRequests.filter(x=>x.request_status==='pending').length;
   $('hrOverviewDetail').textContent=admin?'Gestão administrativa activa. Os registos são filtrados por empresa e pelas políticas RLS.':'O seu perfil pessoal está associado ao registo de funcionário disponibilizado pelo sistema.';
   $('hrEmployeesBody').innerHTML=hrEmployees.map(e=>`<tr><td>${hrEsc(e.employee_number)}</td><td>${hrEsc(e.full_name)}</td><td>${hrEsc(e.phone||'—')}</td><td>${hrEsc(hrDepartments.find(d=>d.id===e.department_id)?.name||'—')}</td><td>${hrEsc(hrPositions.find(p=>p.id===e.position_id)?.name||'—')}</td><td>${hrDate(e.hire_date)}</td><td>${hrEsc(e.employment_status)}</td><td>${admin?`<button class="secondary" onclick="editHREmployee('${e.id}')">Editar</button>`:'Perfil'}</td></tr>`).join('')||'<tr><td colspan="8">Nenhum registo visível.</td></tr>';
-  $('hrDepartmentsBody').innerHTML=hrDepartments.map(d=>`<tr><td>${hrEsc(d.name)}</td><td>${hrEsc(d.description||'—')}</td><td>${d.active?'Activo':'Inactivo'}</td></tr>`).join('')||'<tr><td colspan="3">Sem departamentos registados.</td></tr>';
-  $('hrPositionsBody').innerHTML=hrPositions.map(p=>`<tr><td>${hrEsc(p.name)}</td><td>${hrEsc(hrDepartments.find(d=>d.id===p.department_id)?.name||'—')}</td><td>${hrEsc(p.description||'—')}</td><td>${p.active?'Activo':'Inactivo'}</td></tr>`).join('')||'<tr><td colspan="4">Sem cargos registados.</td></tr>';
+  $('hrDepartmentsBody').innerHTML=hrDepartments.map(d=>`<tr><td>${hrEsc(d.name)}</td><td>${hrEsc(d.description||'—')}</td><td>${d.active?'Activo':'Inactivo'}</td><td>${admin?`<button class="secondary" onclick="editHRDepartment('${d.id}')">Editar</button> <button class="danger" onclick="deleteHRDepartment('${d.id}')">Eliminar</button>`:'—'}</td></tr>`).join('')||'<tr><td colspan="4">Sem departamentos registados.</td></tr>';
+  $('hrPositionsBody').innerHTML=hrPositions.map(p=>`<tr><td>${hrEsc(p.name)}</td><td>${hrEsc(hrDepartments.find(d=>d.id===p.department_id)?.name||'—')}</td><td>${hrEsc(p.description||'—')}</td><td>${p.active?'Activo':'Inactivo'}</td><td>${admin?`<button class="secondary" onclick="editHRPosition('${p.id}')">Editar</button> <button class="danger" onclick="deleteHRPosition('${p.id}')">Eliminar</button>`:'—'}</td></tr>`).join('')||'<tr><td colspan="5">Sem cargos registados.</td></tr>';
   $('hrContractsBody').innerHTML=hrContracts.map(c=>`<tr><td>${hrEsc(hrEmployees.find(e=>e.id===c.employee_id)?.full_name||'—')}</td><td>${hrEsc(c.contract_type)}</td><td>${hrEsc(c.remuneration_type)}</td><td>${money(c.base_amount)} ${hrEsc(c.currency_code||'MZN')}</td><td>${hrDate(c.start_date)}</td><td>${hrDate(c.end_date)}</td><td>${hrEsc(c.contract_status)}</td></tr>`).join('')||'<tr><td colspan="7">Sem contratos registados.</td></tr>';
   $('hrAttendanceBody').innerHTML=hrAttendance.map(a=>`<tr><td>${hrDate(a.work_date)}</td><td>${hrEsc(hrEmployees.find(e=>e.id===a.employee_id)?.full_name||'—')}</td><td>${hrEsc(a.check_in||'—')}</td><td>${hrEsc(a.check_out||'—')}</td><td>${hrEsc(a.attendance_status||'—')}</td><td>${hrEsc(a.notes||'')}</td></tr>`).join('')||'<tr><td colspan="6">Sem presenças visíveis.</td></tr>';
   $('hrLeaveBody').innerHTML=hrLeaveRequests.map(l=>`<tr><td>${hrEsc(hrEmployees.find(e=>e.id===l.employee_id)?.full_name||'Meu pedido')}</td><td>${hrEsc(l.leave_type)}</td><td>${hrDate(l.start_date)}</td><td>${hrDate(l.end_date)}</td><td>${hrEsc(l.requested_days)}</td><td>${hrEsc(l.request_status)}</td><td>${admin&&l.request_status==='pending'?`<button onclick="reviewHRLeave('${l.id}','approved')">Aprovar</button> <button class="danger" onclick="reviewHRLeave('${l.id}','rejected')">Rejeitar</button>`:'—'}</td></tr>`).join('')||'<tr><td colspan="7">Sem pedidos visíveis.</td></tr>';
@@ -3444,16 +3444,69 @@ async function createHRDepartment(){
  if(r.error)return toast('Não foi possível criar departamento: '+errText(r.error));
  toast('Departamento criado.');await loadHR();
 }
+async function editHRDepartment(id){
+ if(!hrIsAdmin())return toast('Acesso reservado à administração.');
+ const d=hrDepartments.find(x=>x.id===id);if(!d)return;
+ const name=prompt('Nome do departamento:',d.name||'');if(name===null)return;
+ if(!name.trim())return toast('O nome do departamento é obrigatório.');
+ const description=prompt('Descrição (opcional):',d.description||'');if(description===null)return;
+ const r=await sb.from('hr_departments').update({name:name.trim(),description:description.trim()||null,updated_at:new Date().toISOString()}).eq('id',id).eq('company_id',companyId);
+ if(r.error)return toast('Não foi possível editar departamento: '+errText(r.error));
+ toast('Departamento actualizado.');await loadHR();
+}
+async function deleteHRDepartment(id){
+ if(!hrIsAdmin())return toast('Acesso reservado à administração.');
+ const d=hrDepartments.find(x=>x.id===id);if(!d)return;
+ if(!confirm(`Eliminar o departamento "${d.name}"? Esta operação não pode ser desfeita.`))return;
+ const r=await sb.from('hr_departments').delete().eq('id',id).eq('company_id',companyId);
+ if(r.error)return toast('Não foi possível eliminar. Verifique se existem cargos ou funcionários associados. '+errText(r.error));
+ toast('Departamento eliminado.');await loadHR();
+}
+async function editHRPosition(id){
+ if(!hrIsAdmin())return toast('Acesso reservado à administração.');
+ const p=hrPositions.find(x=>x.id===id);if(!p)return;
+ const name=prompt('Nome do cargo:',p.name||'');if(name===null)return;
+ if(!name.trim())return toast('O nome do cargo é obrigatório.');
+ const departments=(hrDepartments||[]).filter(d=>d.active!==false&&d.id);
+ if(!departments.length)return toast('Não existem departamentos activos.');
+ const list=departments.map((d,i)=>`${i+1}. ${d.name}${d.id===p.department_id?' (actual)':''}`).join('\\n');
+ const current=Math.max(0,departments.findIndex(d=>d.id===p.department_id));
+ const choice=prompt('Seleccione o departamento pelo NÚMERO:\\n\\n'+list,String(current+1));if(choice===null)return;
+ const index=Number(choice.trim())-1;if(!Number.isInteger(index)||index<0||index>=departments.length)return toast('Selecção inválida.');
+ const description=prompt('Descrição (opcional):',p.description||'');if(description===null)return;
+ const r=await sb.from('hr_positions').update({name:name.trim(),department_id:departments[index].id,description:description.trim()||null,updated_at:new Date().toISOString()}).eq('id',id).eq('company_id',companyId);
+ if(r.error)return toast('Não foi possível editar cargo: '+errText(r.error));
+ toast('Cargo actualizado.');await loadHR();
+}
+async function deleteHRPosition(id){
+ if(!hrIsAdmin())return toast('Acesso reservado à administração.');
+ const p=hrPositions.find(x=>x.id===id);if(!p)return;
+ if(!confirm(`Eliminar o cargo "${p.name}"? Esta operação não pode ser desfeita.`))return;
+ const r=await sb.from('hr_positions').delete().eq('id',id).eq('company_id',companyId);
+ if(r.error)return toast('Não foi possível eliminar o cargo. Verifique se existem funcionários associados. '+errText(r.error));
+ toast('Cargo eliminado.');await loadHR();
+}
+
 async function createHRPosition(){
  if(!hrIsAdmin())return toast('Acesso reservado à administração.');
- if(!hrDepartments.length)return toast('Crie primeiro um departamento.');
- const name=prompt('Nome do cargo:');if(!name?.trim())return;
- const departmentId=prompt('Indique o ID do departamento (pode copiar da tabela de departamentos):');
- if(!departmentId)return;
+ const departments=(hrDepartments||[]).filter(d=>d.active!==false&&d.id);
+ if(!departments.length)return toast('Crie ou active primeiro um departamento.');
+ const name=prompt('Nome do cargo:');
+ if(!name?.trim())return;
+ const departmentList=departments.map((d,i)=>`${i+1}. ${(d.name||'').trim()}`).join('\\n');
+ const choice=prompt('Seleccione o departamento pelo NÚMERO. Não precisa de indicar o ID:\\n\\n'+departmentList);
+ if(choice===null||!choice.trim())return;
+ const index=Number(choice.trim())-1;
+ if(!Number.isInteger(index)||index<0||index>=departments.length){
+  return toast('Selecção inválida. Escolha um número da lista.');
+ }
+ const selectedDepartment=departments[index];
  const description=prompt('Descrição (opcional):')||null;
- const r=await sb.from('hr_positions').insert({company_id:companyId,department_id:departmentId,name:name.trim(),description,active:true});
+ const payload={company_id:companyId,department_id:selectedDepartment.id,name:name.trim(),description,active:true};
+ const r=await sb.from('hr_positions').insert(payload);
  if(r.error)return toast('Não foi possível criar cargo: '+errText(r.error));
- toast('Cargo criado.');await loadHR();
+ toast('Cargo criado e associado ao departamento '+(selectedDepartment.name||'seleccionado')+'.');
+ await loadHR();
 }
 async function createHRContract(){
  if(!hrIsAdmin())return toast('Acesso reservado à administração.');
