@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23123d70'/%3E%3Ctext x='32' y='45' font-size='43' text-anchor='middle' font-family='Arial' font-weight='bold' fill='white'%3EP%3C/text%3E%3C/svg%3E">
 
-<title>ProGest MZ V47.8.7 — Código de barras nas vendas</title>
+<title>ProGest MZ V47.8.9 — Auditoria Multiempresa</title>
 <script>
 /* Configuração pública central do Supabase — partilhada por todos os dispositivos.
    Nunca inserir aqui service_role ou qualquer chave secreta. */
@@ -1531,7 +1531,12 @@ async function loadActivityHistory(append=false){
   if(to)q=q.lt('created_at',new Date(new Date(to+'T00:00:00').getTime()+86400000).toISOString());
   if(module)q=q.eq('module_name',module);
   if(action)q=q.eq('action_type',action);
-  if(actor)q=q.ilike('actor_name','%'+actor.replace(/[,%()]/g,' ')+'%');
+  if(actor){
+   const actorTerm=actor.replace(/[,%()]/g,' ').trim();
+   // Pesquisa pelo nome guardado no histórico e, quando informado, pelo UUID do utilizador.
+   const isUuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(actorTerm);
+   q=isUuid?q.or(`actor_name.ilike.%${actorTerm}%,user_id.eq.${actorTerm}`):q.ilike('actor_name','%'+actorTerm+'%');
+  }
   if(search)q=q.or(`description.ilike.%${search.replace(/[,%()]/g,' ')}%,record_id.eq.${search}`);
   const r=await q;if(r.error)throw r.error;
   const rows=r.data||[];auditRowsCache=append?auditRowsCache.concat(rows):rows;auditHasMore=rows.length===auditPageSize;auditOffset+=rows.length;
