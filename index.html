@@ -187,9 +187,18 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
     <div class="panel tablewrap"><table><thead><tr><th>Serviço</th><th>Categoria</th><th>Unidade</th><th>Preço (MZN)</th><th>Estado</th><th>Acção</th></tr></thead><tbody id="servicesBody"></tbody></table></div>
    </section>
    <section id="page-products" class="page hidden">
-    <div class="pagehead"><div><h1>Produtos e stock</h1><div class="muted">Fotografias, preços, entradas, saídas e ajustes por contagem física</div></div><button onclick="openProduct()">+ Novo produto</button></div>
+    <div class="pagehead"><div><h1>Produtos e stock</h1><div class="muted">Fotografias, preços, entradas, saídas e ajustes por contagem física</div></div><div class="actions"><button class="secondary" onclick="toggleInventoryPanel()">📋 Inventário físico</button><button onclick="openProduct()">+ Novo produto</button></div></div>
     <div class="panel"><div class="grid2"><div class="field"><label>Pesquisar produto</label><input id="productSearch" placeholder="Nome, SKU ou código de barras..." oninput="renderProducts()"></div><div class="field" style="align-self:end"><button type="button" onclick="openBarcodeScanner('products')">📷 Ler código com câmara</button></div></div><div class="small muted">Também pode usar um leitor USB/Bluetooth: leia o código no campo de pesquisa.</div><div class="actions" style="margin-top:12px"><button type="button" class="secondary" onclick="exportProductsExcel()">⬇ Exportar Excel</button><button type="button" class="secondary" onclick="$('productsExcelInput').click()">⬆ Importar Excel</button><button type="button" class="secondary" onclick="downloadProductsTemplate()">Modelo Excel</button><input id="productsExcelInput" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importProductsExcel(this.files[0]);this.value=''"></div><small class="muted">Importação actualiza produtos pelo ID ou SKU; produtos sem correspondência são criados. Faça cópia de segurança antes de importar.</small></div>
     <div class="panel tablewrap"><table><thead><tr><th>Foto</th><th>Produto</th><th>Código</th><th>Compra</th><th>Venda</th><th>Stock</th><th>Validade</th><th>Estado</th><th>Acção</th></tr></thead><tbody id="productsBody"></tbody></table></div>
+    <div class="panel hidden" id="inventoryPanel">
+     <div class="pagehead"><div><h2>Inventário físico</h2><div class="muted">Conte os produtos e compare as quantidades físicas com o stock registado.</div></div><button class="secondary" onclick="renderInventoryCount()">Actualizar lista</button></div>
+     <div class="notice">Informe a quantidade realmente encontrada. Ao confirmar, o sistema actualiza o stock e regista cada diferença no histórico como ajuste de inventário. Esta operação requer internet.</div>
+     <div class="grid2"><div class="field"><label>Pesquisar produto</label><input id="inventorySearch" placeholder="Nome, SKU ou código..." oninput="renderInventoryCount()"></div><div class="field"><label>Estado da contagem</label><select id="inventoryDiffFilter" onchange="renderInventoryCount()"><option value="all">Todos os produtos</option><option value="different">Apenas com diferenças</option><option value="same">Sem diferenças</option></select></div></div>
+     <div class="cards"><div class="card"><div class="muted">Produtos na lista</div><div class="num" id="inventoryCountTotal">0</div></div><div class="card"><div class="muted">Com diferenças</div><div class="num" id="inventoryCountDiff">0</div></div><div class="card"><div class="muted">Unidades a ajustar</div><div class="num" id="inventoryCountUnits">0</div></div></div>
+     <div class="tablewrap"><table><thead><tr><th>Produto</th><th>Stock no sistema</th><th>Contagem física</th><th>Diferença</th></tr></thead><tbody id="inventoryCountBody"><tr><td colspan="4">Abra o inventário para iniciar a contagem.</td></tr></tbody></table></div>
+     <div class="actions"><button onclick="confirmInventoryCount()">Confirmar inventário e ajustar stock</button><button class="secondary" onclick="exportInventoryCountCSV()">Exportar contagem CSV</button></div>
+     <div id="inventoryMessage" class="small muted" role="status" aria-live="polite"></div>
+    </div>
    </section>
 
    <section id="page-sales" class="page hidden">
@@ -2558,6 +2567,59 @@ async function saveStockMovement(id){
  await logActivity('stock_movement','stock',id,'Registou movimento de stock: '+type,{quantity:movement.quantity,previous_stock:current,new_stock:next});
  closeModal();toast('Movimento de stock registado.');await loadAll();
 }
+function toggleInventoryPanel(){
+ const panel=$('inventoryPanel');if(!panel)return;
+ panel.classList.toggle('hidden');
+ if(!panel.classList.contains('hidden'))renderInventoryCount();
+}
+function renderInventoryCount(){
+ const body=$('inventoryCountBody');if(!body)return;
+ const q=(val('inventorySearch')||'').trim().toLowerCase(),filter=val('inventoryDiffFilter')||'all';
+ const rows=products.filter(p=>[p.name,p.sku,p.barcode,p.category].join(' ').toLowerCase().includes(q));
+ const changed=rows.filter(p=>{const input=$('inv-count-'+p.id);const counted=input?Number(input.value):Number(p.stock_quantity||0);return Number.isFinite(counted)&&counted!==Number(p.stock_quantity||0)});
+ const units=changed.reduce((sum,p)=>sum+Math.abs(Number($('inv-count-'+p.id)?.value||p.stock_quantity||0)-Number(p.stock_quantity||0)),0);
+ $('inventoryCountTotal').textContent=rows.length;$('inventoryCountDiff').textContent=changed.length;$('inventoryCountUnits').textContent=units.toLocaleString('pt-MZ');
+ const shown=rows.filter(p=>{const input=$('inv-count-'+p.id),counted=input?Number(input.value):Number(p.stock_quantity||0),diff=counted-Number(p.stock_quantity||0);return filter==='all'||(filter==='different'&&diff!==0)||(filter==='same'&&diff===0)});
+ body.innerHTML=shown.length?shown.map(p=>{const current=Number(p.stock_quantity||0);return `<tr><td><b>${esc(p.name)}</b><br><small class="muted">${esc(p.sku||p.barcode||'')}</small></td><td>${current} ${esc(p.unit||'')}</td><td><input type="number" min="0" step="0.001" id="inv-count-${p.id}" value="${current}" aria-label="Contagem física de ${esc(p.name)}" onchange="updateInventoryCountSummary()" oninput="updateInventoryCountSummary()"></td><td id="inv-diff-${p.id}">0</td></tr>`}).join(''):'<tr><td colspan="4">Nenhum produto corresponde ao filtro.</td></tr>';
+ updateInventoryCountSummary();
+}
+function updateInventoryCountSummary(){
+ const rows=products.filter(p=>$('inv-count-'+p.id));let diffCount=0,units=0;
+ rows.forEach(p=>{const current=Number(p.stock_quantity||0),raw=$('inv-count-'+p.id).value,counted=Number(raw),valid=raw.trim()!==''&&Number.isFinite(counted)&&counted>=0,diff=valid?counted-current:0,cell=$('inv-diff-'+p.id);if(cell)cell.innerHTML=valid?(diff>0?'+':'')+diff:'<span style="color:#b42318">Inválido</span>';if(valid&&diff!==0){diffCount++;units+=Math.abs(diff)}});
+ if($('inventoryCountDiff'))$('inventoryCountDiff').textContent=diffCount;if($('inventoryCountUnits'))$('inventoryCountUnits').textContent=units.toLocaleString('pt-MZ');
+}
+function exportInventoryCountCSV(){
+ const rows=[['Produto','Código','Stock no sistema','Contagem física','Diferença','Unidade']];
+ products.filter(p=>$('inv-count-'+p.id)).forEach(p=>{const raw=$('inv-count-'+p.id).value,counted=Number(raw),current=Number(p.stock_quantity||0);rows.push([p.name,p.sku||p.barcode||'',current,raw,counted-current,p.unit||''])});
+ if(rows.length===1)return toast('Não há contagem preparada para exportar.');downloadCSV('ProGest_MZ_Inventario_Fisico.csv',rows);
+}
+async function confirmInventoryCount(){
+ if(!navigator.onLine||!sb)return toast('O inventário físico requer ligação à internet.');
+ if(!companyId||!session?.user?.id)return toast('Sessão inválida. Entre novamente.');
+ const entries=products.filter(p=>$('inv-count-'+p.id)).map(p=>({p,raw:$('inv-count-'+p.id).value,counted:Number($('inv-count-'+p.id).value)}));
+ if(!entries.length)return toast('Abra o inventário e prepare a contagem primeiro.');
+ if(entries.some(x=>x.raw.trim()===''||!Number.isFinite(x.counted)||x.counted<0))return toast('Corrija as quantidades inválidas antes de confirmar.');
+ const changed=entries.filter(x=>x.counted!==Number(x.p.stock_quantity||0));
+ if(!changed.length)return toast('A contagem está igual ao stock registado. Não há ajustes a efectuar.');
+ if(!confirm(`Serão ajustados ${changed.length} produto(s) com base na contagem física. Esta operação altera o stock e cria movimentos no histórico. Continuar?`))return;
+ const btn=document.querySelector('#inventoryPanel button[onclick="confirmInventoryCount()"]');if(btn){btn.disabled=true;btn.textContent='A processar...'}
+ let done=0,failed=null;
+ try{
+  for(const item of changed){
+   const p=item.p,current=Number(p.stock_quantity||0),next=item.counted,delta=next-current,ref=makeLocalId();
+   const upd=await sb.from('products').update({stock_quantity:next}).eq('id',p.id).eq('company_id',companyId).select('id').maybeSingle();
+   if(upd.error||!upd.data){failed=`${p.name}: ${upd.error?errText(upd.error):'produto não actualizado'}`;break;}
+   const movement={company_id:companyId,product_id:p.id,movement_type:'adjustment',quantity:delta,reference_type:'inventory_count',reference_id:ref,notes:`Inventário físico — stock anterior: ${current}; contado: ${next}; diferença: ${delta}`,created_by:session.user.id};
+   const ins=await sb.from('stock_movements').insert(movement);
+   if(ins.error){const rb=await sb.from('products').update({stock_quantity:current}).eq('id',p.id).eq('company_id',companyId);failed=`${p.name}: falha ao registar movimento (${errText(ins.error)}). ${rb.error?'ATENÇÃO: reposição do stock anterior também falhou.':'Stock anterior reposto.'}`;break;}
+   await logActivity('stock_movement','stock',p.id,'Ajuste por inventário físico',{previous_stock:current,counted_stock:next,difference:delta,reference_id:ref});p.stock_quantity=next;done++;
+  }
+ }finally{if(btn){btn.disabled=false;btn.textContent='Confirmar inventário e ajustar stock'}}
+ if(failed){$('inventoryMessage').textContent=`Processamento parcial: ${done} ajuste(s) concluído(s). Parou em: ${failed}. Actualize a lista antes de continuar.`;toast('Inventário parcialmente processado. Consulte a mensagem.');await loadAll();renderInventoryCount();return;}
+ $('inventoryMessage').textContent=`Inventário concluído: ${done} ajuste(s) registado(s). Produtos sem diferença não foram alterados.`;
+ toast(`Inventário concluído: ${done} ajuste(s).`);await loadAll();renderInventoryCount();
+}
+
 function renderClients(){$('clientsBody').innerHTML=clients.map(c=>`<tr><td>${esc(c.name)}${c.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}</td><td>${esc(c.phone||'—')}</td><td>${esc(c.email||'—')}</td><td>${esc(c.nuit||'—')}</td></tr>`).join('')}
 function renderSuppliers(){$('suppliersBody').innerHTML=suppliers.map(c=>`<tr><td>${esc(c.name)}${c.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}</td><td>${esc(c.phone||'—')}</td><td>${esc(c.email||'—')}</td><td>${esc(c.nuit||'—')}</td></tr>`).join('')}
 function renderSales(){$('salesBody').innerHTML=sales.map(s=>`<tr><td>${new Date(s.created_at).toLocaleDateString('pt-MZ')}</td><td>${esc(branchName(s.branch_id))}</td><td>${esc(s.description||'Venda')}</td><td>${esc(s.customer_name||'Consumidor final')}</td><td>${esc(s.quantity)}</td><td>${money(s.amount)}</td><td>${s.sync_status==='pendente'?'<span style="color:#a65b00;font-weight:700">Pendente (offline)</span>':esc(s.status||'completed')}</td></tr>`).join('')}
