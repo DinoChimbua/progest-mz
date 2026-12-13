@@ -1,21 +1,23 @@
-PROGEST MZ V47.7.1 — PACOTE COMPLETO
+PROGEST MZ V47.10.0 — PACOTE PWA
 
-CORRECCAO PRINCIPAL
-- O arranque do Supabase foi separado do grande script da aplicação.
-- O bootstrap independente chama a inicialização depois do carregamento completo da página.
-- O formulário de configuração começa oculto e só é mostrado quando não existe configuração válida ou quando ocorre uma falha explícita.
-- A configuração pública central permanece incorporada no index.html.
-- O cache PWA recebeu nova identificação V47.7.1.
+CONTEÚDO
+- index.html: aplicação ProGest MZ, mantendo os módulos e funcionalidades do HTML recebido, incluindo Inventário Físico.
+- manifest.json: identificação e instalação como aplicação independente.
+- sw.js: cache da estrutura pública da aplicação para abertura offline.
+- icons/: ícones normais e maskable em 192x192 e 512x512.
 
-PUBLICAÇÃO
-1. Faça uma cópia de segurança do repositório GitHub.
+PUBLICAÇÃO NO GITHUB PAGES
+1. Faça uma cópia de segurança dos ficheiros actualmente publicados.
 2. Extraia este ZIP.
-3. Envie TODO o conteúdo desta pasta para a raiz do repositório progest-mz, substituindo os ficheiros existentes.
-4. Não coloque a pasta externa ProGest_MZ_V47_7_1_PACOTE_COMPLETO como subpasta no repositório; os ficheiros index.html, sw.js e manifest.json devem ficar na raiz.
-5. Aguarde o GitHub Pages publicar e abra https://dinochimbua.github.io/progest-mz/?v=4771
+3. Envie o conteúdo da pasta para a mesma pasta/raiz do repositório onde está publicado o ProGest MZ.
+4. Confirme que index.html, manifest.json, sw.js e a pasta icons ficam no mesmo nível (icons dentro da pasta icons).
+5. Aguarde a publicação do GitHub Pages.
+6. No Android, remova o atalho antigo. Abra o endereço HTTPS do ProGest MZ no Chrome, actualize a página e escolha no menu ⋮ a opção “Instalar aplicação” (não “Adicionar ao ecrã principal”).
 
-IMPORTANTE
-- Não execute o SQL de referência incluído em database/. Ele é apenas uma cópia histórica da migração V43 presente no pacote V44.1.2.
-- Nenhuma tabela ou registo Supabase é alterado por esta actualização.
-- A chave incorporada é uma chave pública publishable. Nunca inclua service_role.
-- Ainda é necessário testar no navegador real com ligação à instância Supabase.
+NOTAS IMPORTANTES
+- O HTML foi preservado funcionalmente; apenas o título da página foi actualizado para V47.10.0.
+- O pacote não executa migrações nem altera dados no Supabase.
+- O Service Worker guarda apenas a estrutura pública (HTML/manifest/ícones). Não guarda sessões, respostas Supabase, dados privados nem chamadas API.
+- O acesso aos dados e operações Supabase continua a exigir ligação à Internet.
+- Para que o Android deixe de mostrar o pequeno símbolo do Chrome, a aplicação tem de ser reconhecida e instalada como PWA. O resultado também depende do navegador/versão Android e da publicação correcta dos ficheiros.
+- Esta verificação técnica não substitui um teste de instalação num dispositivo Android real.
