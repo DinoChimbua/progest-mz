@@ -1,0 +1,23 @@
+ProGest MZ V47.11.0 — Alertas de cobrança
+
+Ficheiros: index.html (aplicação actualizada) e sw.js (service worker com cache versionada e abertura da aplicação ao tocar na notificação).
+
+Correcções incluídas:
+1. Vendas de produtos a crédito passam a mostrar o campo obrigatório de data prevista de pagamento. O formulário POS não tinha esse campo, embora a validação já o exigisse.
+2. Vendas de serviços continuam a exigir a data de vencimento.
+3. A data não pode ser anterior ao dia actual ao registar nova venda a crédito.
+4. Contas a receber identificam dívidas vencidas e com vencimento hoje, considerando o saldo ainda em aberto e a data local do dispositivo.
+5. Com permissão concedida, é apresentada uma notificação local por empresa e por dia, quando a aplicação carrega/actualiza as contas a receber.
+6. Ao tocar na notificação, o service worker abre ou foca a aplicação.
+
+Limitação importante: estes são alertas locais, disparados quando o ProGest MZ está aberto e consegue carregar as contas a receber. Ainda não são notificações Push automáticas com a aplicação totalmente fechada. Isso exige um emissor no servidor (por exemplo, Supabase Edge Function + agendamento + chaves VAPID) e subscrição validada do dispositivo. Não foi executada nem é necessária uma nova migração SQL nesta entrega.
+
+Instalação:
+1. Faça uma cópia de segurança dos ficheiros actuais no GitHub.
+2. Substitua index.html e sw.js pelos ficheiros deste pacote.
+3. Publique os dois na mesma pasta do GitHub Pages.
+4. Abra o ProGest MZ com internet, entre na empresa e vá a Contas a receber.
+5. Toque em “Activar alertas no telemóvel” e aceite a permissão.
+6. Use “Verificar vencimentos” para testar. É necessário existir venda a crédito com saldo e vencimento hoje ou anterior.
+
+Validação realizada: análise sintáctica de todos os scripts JavaScript inline, análise sintáctica do sw.js e parsing do HTML. Não foi possível testar a ligação real ao Supabase, permissões do Android nem a publicação no GitHub Pages.

@@ -1,62 +1,9 @@
-/* ProGest MZ PWA — cache apenas da estrutura pública da aplicação.
-   Não guardar respostas Supabase, autenticação ou dados privados em cache. */
-const CACHE_PREFIX = 'progest-mz-shell-';
-const CACHE_NAME = CACHE_PREFIX + 'v47.10.0';
-const APP_SHELL = [
-  './',
-  './index.html',
-  './manifest.json',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-192-maskable.png',
-  './icons/icon-512-maskable.png'
-];
-
-self.addEventListener('install', event => {
-  event.waitUntil((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    await cache.addAll(APP_SHELL);
-    await self.skipWaiting();
-  })());
-});
-
-self.addEventListener('activate', event => {
-  event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME).map(k => caches.delete(k)));
-    await self.clients.claim();
-  })());
-});
-
-self.addEventListener('message', event => {
-  if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
-  if (event.data?.type === 'CHECK_UPDATE') self.registration.update();
-});
-
-self.addEventListener('fetch', event => {
-  const req = event.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  // Nunca interceptar Supabase, autenticação, APIs ou recursos externos.
-  if (url.origin !== self.location.origin) return;
-  if (url.pathname.includes('/rest/v1/') || url.pathname.includes('/auth/') || url.pathname.includes('/storage/')) return;
-  if (req.mode === 'navigate') {
-    event.respondWith((async () => {
-      try {
-        const fresh = await fetch(req);
-        const cache = await caches.open(CACHE_NAME);
-        cache.put('./index.html', fresh.clone()).catch(() => {});
-        return fresh;
-      } catch (_) {
-        return (await caches.match('./index.html')) || (await caches.match('./'));
-      }
-    })());
-    return;
-  }
-  event.respondWith((async () => {
-    const cached = await caches.match(req);
-    if (cached) return cached;
-    try { return await fetch(req); }
-    catch (_) { return Response.error(); }
-  })());
-});
+/* ProGest MZ PWA — V47.11.0. Cache apenas da estrutura pública. */
+const CACHE_PREFIX='progest-mz-shell-';
+const CACHE_NAME=CACHE_PREFIX+'v47.11.0';
+const APP_SHELL=['./','./index.html','./manifest.json','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-192-maskable.png','./icons/icon-512-maskable.png'];
+self.addEventListener('install',event=>{event.waitUntil((async()=>{const cache=await caches.open(CACHE_NAME);await Promise.all(APP_SHELL.map(async path=>{try{const r=await fetch(path,{cache:'no-cache'});if(r.ok)await cache.put(path,r);}catch(_){}}));await self.skipWaiting();})());});
+self.addEventListener('activate',event=>{event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith(CACHE_PREFIX)&&k!==CACHE_NAME).map(k=>caches.delete(k)));await self.clients.claim();})());});
+self.addEventListener('message',event=>{if(event.data?.type==='SKIP_WAITING')self.skipWaiting();if(event.data?.type==='CHECK_UPDATE')self.registration.update().catch(()=>{});});
+self.addEventListener('notificationclick',event=>{event.notification.close();const target=new URL(event.notification.data?.url||'./',self.location.origin).href;event.waitUntil((async()=>{const list=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const client of list){if(client.url.startsWith(self.location.origin)&&'focus' in client)return client.focus();}if(self.clients.openWindow)return self.clients.openWindow(target);})());});
+self.addEventListener('fetch',event=>{const req=event.request;if(req.method!=='GET')return;const url=new URL(req.url);if(url.origin!==self.location.origin)return;if(url.pathname.includes('/rest/v1/')||url.pathname.includes('/auth/')||url.pathname.includes('/storage/'))return;if(req.mode==='navigate'){event.respondWith((async()=>{try{const fresh=await fetch(req);if(fresh.ok)caches.open(CACHE_NAME).then(c=>c.put('./index.html',fresh.clone())).catch(()=>{});return fresh;}catch(_){return(await caches.match('./index.html'))||(await caches.match('./'))||Response.error();}})());return;}event.respondWith((async()=>{const cached=await caches.match(req);if(cached)return cached;try{return await fetch(req);}catch(_){return Response.error();}})());});
