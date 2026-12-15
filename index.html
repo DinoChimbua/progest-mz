@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23123d70'/%3E%3Ctext x='32' y='45' font-size='43' text-anchor='middle' font-family='Arial' font-weight='bold' fill='white'%3EP%3C/text%3E%3C/svg%3E">
 
-<title>ProGest MZ V47.12.0 — Web Push</title>
+<title>ProGest MZ V47.13.0 — Gestão de Notificações</title>
 <script>
 /* Configuração pública central do Supabase — partilhada por todos os dispositivos.
    Nunca inserir aqui service_role ou qualquer chave secreta. */
@@ -148,6 +148,7 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
    <button class="navbtn hidden" id="navHR" data-page="hr">♙ Recursos Humanos</button>
    <button class="navbtn" id="navBranches" data-page="branches">🏢 Filiais</button>
    <button class="navbtn" data-page="settings">⚙ Módulos da empresa</button>
+   <button class="navbtn" data-page="notification-settings">🔔 Definições de notificação</button>
    <button class="navbtn" data-page="data-portability">⇩ Os meus dados</button>
    <button class="navbtn hidden" id="navUsers" data-page="users">♙ Utilizadores e permissões</button>
    <button class="navbtn hidden" id="navAudit" data-page="audit">▤ Histórico de actividades</button>
@@ -537,6 +538,19 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
     </div>
     <div class="panel"><h2>O que será incluído</h2><div id="portabilityTables" class="small muted">A exportação consulta apenas registos associados à empresa seleccionada e inclui apenas tabelas acessíveis à sua conta.</div></div>
     <div class="notice">Para encerrar um contrato, solicite a exportação antes da suspensão da conta. A exportação não elimina os dados; a retenção e eventual eliminação devem seguir o contrato e as obrigações legais aplicáveis.</div>
+   </section>
+   <section id="page-notification-settings" class="page hidden">
+    <div class="pagehead"><div><h1>Definições de notificação</h1><div class="muted">Configure os alertas de cobrança neste dispositivo.</div></div><button class="secondary" onclick="refreshPushSettings()">Actualizar estado</button></div>
+    <div class="panel">
+     <h2>Notificações neste telemóvel</h2>
+     <div class="cards">
+      <div class="card"><div class="muted">Permissão do navegador</div><div class="num" id="pushPermissionState">A verificar…</div></div>
+      <div class="card"><div class="muted">Dispositivo registado</div><div class="num" id="pushSubscriptionState">A verificar…</div></div>
+     </div>
+     <div class="notice" id="pushSettingsNotice" role="status">Active as notificações para registar este dispositivo e receber alertas.</div>
+     <div class="actions"><button id="enablePushBtn" onclick="enableReceivablePush()">Activar notificações neste dispositivo</button><button class="secondary" onclick="testReceivablePush()">Enviar notificação de teste</button><button class="danger" onclick="disableReceivablePush()">Desactivar neste dispositivo</button></div>
+     <p class="small muted" style="margin-top:12px">A autorização permite apresentar notificações neste dispositivo. O envio automático com a aplicação fechada depende também da configuração do serviço de envio no servidor.</p>
+    </div>
    </section>
    <section id="page-settings" class="page hidden">
     <div class="pagehead"><div><h1>Configuração dos módulos</h1><div class="muted">Ajuste o tipo de actividade e os módulos visíveis nesta empresa.</div></div></div>
@@ -1219,7 +1233,7 @@ function applyCompanyModules(){
  const canManageBranches=companyBranchMode==='multi'&&companyBranchSettings?.allow_branch_management===true;
  if(branchNav)branchNav.classList.toggle('hidden',!canManageBranches);
  if(branchPage&&!canManageBranches){hide(branchPage);if(branchNav?.classList.contains('active')){branchNav.classList.remove('active');const dashNav=document.querySelector('.navbtn[data-page="dashboard"]');if(dashNav)dashNav.classList.add('active');show($('page-dashboard'));}}
- document.querySelectorAll('.navbtn[data-page]').forEach(b=>{const k=b.dataset.page;const alwaysVisible=['dashboard','settings','users','audit','superadmin','data-portability'];const hide=k==='superadmin'?!isSuperAdmin:(k==='branches'?!canManageBranches:(!alwaysVisible.includes(k)&&!enabledModules[k]));b.classList.toggle('hidden',hide)});
+ document.querySelectorAll('.navbtn[data-page]').forEach(b=>{const k=b.dataset.page;const alwaysVisible=['dashboard','settings','notification-settings','users','audit','superadmin','data-portability'];const hide=k==='superadmin'?!isSuperAdmin:(k==='branches'?!canManageBranches:(!alwaysVisible.includes(k)&&!enabledModules[k]));b.classList.toggle('hidden',hide)});
  $('dashboardType').textContent=typeLabel(companyType);$('companyTypeSelect').value=companyType;renderModuleChecks();$('rLowCard').classList.toggle('hidden',!enabledModules.products);
  $('kMainLabel').textContent=companyType==='services'?'Serviços activos':'Produtos activos';
  $('kThirdLabel').textContent=companyType==='services'?'Encomendas / trabalhos':'Vendas registadas';
@@ -1249,7 +1263,7 @@ document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',async
  if(required&&!await hasCompanyPermission(required)){toast('Não tem permissão para consultar este módulo.');return;}
  document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');
  document.querySelectorAll('.page').forEach(x=>hide(x));show($('page-'+b.dataset.page));
- if(b.dataset.page==='dashboard')loadDashboard();if(b.dataset.page==='reports'){loadReports();loadStockHistory()}if(b.dataset.page==='users'){prepareUserInviteForm();loadCompanyUsers();}if(b.dataset.page==='audit')loadActivityHistory();if(b.dataset.page==='superadmin')loadGlobalCompanies();if(b.dataset.page==='treasury')loadTreasury();if(b.dataset.page==='finance')loadFinanceAnalysis();if(b.dataset.page==='receivables')loadReceivables();if(b.dataset.page==='quotes')loadQuotations();if(b.dataset.page==='hr')loadHR();if(b.dataset.page==='branches')loadBranches();if(b.dataset.page==='payables')loadPayables()
+ if(b.dataset.page==='dashboard')loadDashboard();if(b.dataset.page==='reports'){loadReports();loadStockHistory()}if(b.dataset.page==='users'){prepareUserInviteForm();loadCompanyUsers();}if(b.dataset.page==='audit')loadActivityHistory();if(b.dataset.page==='superadmin')loadGlobalCompanies();if(b.dataset.page==='treasury')loadTreasury();if(b.dataset.page==='finance')loadFinanceAnalysis();if(b.dataset.page==='receivables')loadReceivables();if(b.dataset.page==='quotes')loadQuotations();if(b.dataset.page==='hr')loadHR();if(b.dataset.page==='branches')loadBranches();if(b.dataset.page==='payables')loadPayables();if(b.dataset.page==='notification-settings')refreshPushSettings()
 }));
 
 async function loadBranches(){
@@ -2880,33 +2894,15 @@ function updateSaleDueDateVisibility(){const pay=val('salePay'),wrap=$('saleDueD
 function validateCreditDueDate(){if(String(val('salePay')||'').toLowerCase()!=='crédito')return true;const d=val('saleDueDate'),today=financeLocalISO();if(!d){toast('Indique a data prevista de pagamento para a venda a crédito.');return false;}if(d<today){toast('A data prevista de pagamento não pode ser anterior a hoje.');return false;}return true;}
 function checkReceivableDueAlerts(showToast=false){const today=financeLocalISO(),due=(receivableRows||[]).filter(r=>r.balance>0&&r.due_date&&r.due_date<=today);const overdue=due.filter(r=>r.due_date<today),todayRows=due.filter(r=>r.due_date===today),balance=due.reduce((a,r)=>a+r.balance,0);const box=$('arAlertSummary');if(box)box.textContent=due.length?`${todayRows.length} dívida(s) vencem hoje e ${overdue.length} estão em atraso. Saldo em cobrança: ${money(balance)} MT.`:'Não há dívidas vencidas ou com vencimento hoje.';if(showToast&&due.length)toast(`${due.length} alerta(s) de cobrança: ${todayRows.length} vencem hoje; ${overdue.length} em atraso.`);if(typeof Notification!=='undefined'&&Notification.permission==='granted'&&due.length){const key='progest_due_alert_'+(companyId||'')+'_'+today;if(!localStorage.getItem(key)){const notify=async()=>{try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.showNotification('ProGest MZ — Cobranças',{body:`${todayRows.length} vencem hoje; ${overdue.length} em atraso. Saldo: ${money(balance)} MT. Consulte Contas a receber.`,icon:'./icons/icon-192.png',tag:key,data:{url:'./'}});else new Notification('ProGest MZ — Cobranças',{body:`${todayRows.length} vencem hoje; ${overdue.length} em atraso.`});localStorage.setItem(key,'1');}catch(e){console.warn('Não foi possível apresentar o alerta de cobrança:',e);}};notify();}}return due.length;}
 const PROGEST_VAPID_PUBLIC_KEY='BBm9QYSiILzHeKDxddIaesnftifiSfw73QFp9FfLT-EzWQ6VUnpAYM9GymLnisYpiZBPvFc1Dbty7xZbx6Ibp4s';
-function proGestUrlBase64ToUint8Array(base64String){const padding='='.repeat((4-base64String.length%4)%4);const raw=atob((base64String+padding).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));}
-async function requestReceivablePushPermission(){
- if(!('Notification' in window)){toast('Este navegador não suporta notificações.');return;}
- if(!('serviceWorker' in navigator)||!('PushManager' in window)){toast('Este navegador não suporta notificações Push em segundo plano.');return;}
- if(!sb){toast('Ligue primeiro o ProGest MZ ao Supabase.');return;}
- try{
-  const permission=await Notification.requestPermission();
-  if(permission!=='granted'){toast('Permissão de notificações não concedida.');return;}
-  const auth=await sb.auth.getUser();const user=auth?.data?.user;
-  if(!user?.id){toast('A sessão expirou. Entre novamente no ProGest MZ.');return;}
-  const reg=await navigator.serviceWorker.ready;
-  let subscription=await reg.pushManager.getSubscription();
-  if(!subscription)subscription=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:proGestUrlBase64ToUint8Array(PROGEST_VAPID_PUBLIC_KEY)});
-  const json=subscription.toJSON();const keys=json.keys||{};
-  if(!subscription.endpoint||!keys.p256dh||!keys.auth)throw new Error('O navegador não forneceu os dados completos da subscrição Push.');
-  const row={user_id:user.id,endpoint:subscription.endpoint,p256dh:keys.p256dh,auth:keys.auth,expiration_time:subscription.expirationTime??null,device_name:(navigator.userAgent||'Dispositivo').slice(0,180),enabled:true,updated_at:new Date().toISOString()};
-  const existing=await sb.from('push_subscriptions').select('id').eq('user_id',user.id).eq('endpoint',subscription.endpoint).maybeSingle();
-  if(existing.error)throw existing.error;
-  let saved;
-  if(existing.data?.id){saved=await sb.from('push_subscriptions').update(row).eq('id',existing.data.id).select('id').single();}
-  else{row.created_at=new Date().toISOString();saved=await sb.from('push_subscriptions').insert(row).select('id').single();}
-  if(saved.error)throw saved.error;
-  toast('Notificações Push activadas e dispositivo registado.');
-  const box=$('arAlertSummary');if(box)box.textContent='Este dispositivo está registado para receber alertas Push. O envio automático será activado após concluir a configuração do servidor.';
-  checkReceivableDueAlerts(true);
- }catch(e){console.error('Falha ao registar subscrição Push:',e);toast('Não foi possível registar o dispositivo: '+(e?.message||errText(e)));}
-}
+function vapidKeyBytes(value){const padding='='.repeat((4-value.length%4)%4);const raw=atob((value+padding).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0));}
+async function getProGestPushRegistration(){if(!('serviceWorker'in navigator))throw new Error('Este navegador não suporta Service Worker.');return await navigator.serviceWorker.ready;}
+async function savePushSubscription(subscription){if(!sb||!session?.user?.id)throw new Error('Inicie sessão para registar o dispositivo.');const j=subscription.toJSON();if(!j.endpoint||!j.keys?.p256dh||!j.keys?.auth)throw new Error('O navegador não forneceu os dados necessários da subscrição.');const payload={user_id:session.user.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,expiration_time:subscription.expirationTime?new Date(subscription.expirationTime).toISOString():null,device_name:(navigator.userAgent||'Dispositivo').slice(0,180),enabled:true,updated_at:new Date().toISOString()};const existing=await sb.from('push_subscriptions').select('endpoint').eq('endpoint',payload.endpoint).maybeSingle();if(existing.error)throw existing.error;let result;if(existing.data)result=await sb.from('push_subscriptions').update(payload).eq('endpoint',payload.endpoint);else result=await sb.from('push_subscriptions').insert(payload);if(result.error)throw result.error;return true;}
+async function enableReceivablePush(){const btn=$('enablePushBtn');if(btn)btn.disabled=true;try{if(!('Notification'in window))throw new Error('Este navegador não suporta notificações. Use o Chrome actualizado.');if(!('PushManager'in window))throw new Error('Este navegador não suporta Web Push.');if(!sb||!session?.user?.id)throw new Error('A sessão não está pronta. Saia e entre novamente no ProGest MZ.');let permission=Notification.permission;if(permission!=='granted')permission=await Notification.requestPermission();if(permission!=='granted')throw new Error(permission==='denied'?'A permissão foi bloqueada nas definições do navegador.':'A permissão não foi concedida.');const reg=await getProGestPushRegistration();let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vapidKeyBytes(PROGEST_VAPID_PUBLIC_KEY)});await savePushSubscription(sub);toast('Notificações activadas e dispositivo registado.');await refreshPushSettings();checkReceivableDueAlerts(true);}catch(e){console.error('Falha ao activar Web Push:',e);const msg=await detailedFunctionError(e);const n=$('pushSettingsNotice');if(n)n.textContent='Não foi possível activar: '+msg;toast('Falha ao activar notificações: '+msg);}finally{if(btn)btn.disabled=false;}}
+async function refreshPushSettings(){const perm=$('pushPermissionState'),state=$('pushSubscriptionState'),notice=$('pushSettingsNotice');if(perm)perm.textContent=typeof Notification==='undefined'?'Não suportada':Notification.permission==='granted'?'Concedida':Notification.permission==='denied'?'Bloqueada':'Por conceder';try{const reg=await getProGestPushRegistration();const sub=await reg.pushManager.getSubscription();if(state)state.textContent=sub?'Activo':'Não registado';if(notice&&sub)notice.textContent='Este dispositivo tem uma subscrição Push activa. Confirme que a sessão está ligada à conta correcta.';else if(notice&&!sub)notice.textContent='Este dispositivo ainda não está registado. Prima “Activar notificações neste dispositivo”.';}catch(e){if(state)state.textContent='Indisponível';if(notice)notice.textContent='Não foi possível consultar o estado: '+errText(e);}}
+async function testReceivablePush(){try{if(!('Notification'in window)||Notification.permission!=='granted')throw new Error('Primeiro conceda a permissão de notificações.');const reg=await getProGestPushRegistration();await reg.showNotification('ProGest MZ — Teste de notificação',{body:'As notificações estão autorizadas neste dispositivo.',icon:'./icons/icon-192.png',tag:'progest-test-'+Date.now(),data:{url:'./'}});toast('Notificação de teste enviada para este dispositivo.');}catch(e){toast('Não foi possível testar: '+errText(e));}}
+async function disableReceivablePush(){try{const reg=await getProGestPushRegistration();const sub=await reg.pushManager.getSubscription();if(!sub){toast('Este dispositivo já não está registado.');await refreshPushSettings();return;}const endpoint=sub.endpoint;if(sb&&session?.user?.id){const r=await sb.from('push_subscriptions').delete().eq('endpoint',endpoint).eq('user_id',session.user.id);if(r.error)throw r.error;}await sub.unsubscribe();toast('Notificações desactivadas neste dispositivo.');await refreshPushSettings();}catch(e){toast('Não foi possível desactivar: '+errText(e));}}
+async function requestReceivablePushPermission(){const p=$('page-notification-settings');document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));const nav=document.querySelector('.navbtn[data-page="notification-settings"]');if(nav)nav.classList.add('active');document.querySelectorAll('.page').forEach(x=>hide(x));if(p)show(p);await enableReceivablePush();}
+
 async function saveSale(){
  const kind=$('saleKind')?.value||(enabledModules.products?'product':'service');
  if(kind==='product')return saveProductCart();

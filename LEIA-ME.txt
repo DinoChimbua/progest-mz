@@ -1,25 +1,16 @@
-PROGEST MZ V47.12.0 — WEB PUSH (REGISTO DO DISPOSITIVO)
+ProGest MZ V47.13.0 — Gestão de Notificações
 
-Ficheiros incluídos:
-- index.html
-- sw.js
+Ficheiros principais:
+- index.html: aplicação com módulo Definições de Notificação e registo Web Push.
+- sw.js: Service Worker com receptor de notificações Push e abertura da aplicação ao clicar.
 
-INSTALAÇÃO:
-1. Faça uma cópia de segurança dos ficheiros actuais do site.
-2. Substitua index.html e sw.js na raiz do repositório GitHub Pages.
-3. Não apague manifest.json, pasta icons ou outros ficheiros existentes.
-4. Aguarde a publicação do GitHub Pages.
-5. Abra o ProGest MZ com sessão iniciada e ligação à internet.
-6. Vá a Contas a Receber e toque em “Activar alertas no telemóvel”.
-7. Autorize as notificações do navegador.
-8. No Supabase, consulte public.push_subscriptions para confirmar o registo.
+Publicação:
+1. Faça cópia de segurança dos ficheiros actuais no GitHub.
+2. Substitua index.html pelo index.html desta pasta.
+3. Substitua sw.js pelo sw.js desta pasta.
+4. Não altere nem apague outros ficheiros, pastas ou dados do Supabase.
+5. Abra o site no Chrome, actualize a aplicação e entre na conta.
+6. Aceda a Definições de notificação e active as notificações neste dispositivo.
+7. Teste a notificação e confirme a tabela push_subscriptions no Supabase.
 
-SEGURANÇA:
-- A chave VAPID pública está no frontend, como é normal no Web Push.
-- Não coloque VAPID_PRIVATE_KEY, PUSH_CRON_SECRET ou sb_secret_ no HTML/GitHub.
-
-LIMITAÇÃO DESTA VERSÃO:
-Esta actualização regista a subscrição do dispositivo e prepara o Service Worker para receber mensagens Push. A Edge Function send-receivable-push ainda precisa ser substituída por código de envio Web Push real e ligada ao agendamento. Portanto, ainda não promete alertas automáticos com a aplicação fechada.
-
-VALIDAÇÃO REAL:
-Os scripts JavaScript inline e o sw.js passaram verificação sintáctica com Node.js. Não foi possível testar o navegador Android, as políticas RLS ou o envio real no projecto Supabase.
+Nota: esta versão regista a subscrição no dispositivo e prepara o Service Worker para receber Push. O envio automático com a aplicação fechada ainda depende da Edge Function de envio e do agendamento no Supabase estarem correctamente configurados. Não inclui migração SQL.
