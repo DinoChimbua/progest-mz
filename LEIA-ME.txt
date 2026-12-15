@@ -1,23 +1,25 @@
-PROGEST MZ V47.10.0 — PACOTE PWA
+PROGEST MZ V47.12.0 — WEB PUSH (REGISTO DO DISPOSITIVO)
 
-CONTEÚDO
-- index.html: aplicação ProGest MZ, mantendo os módulos e funcionalidades do HTML recebido, incluindo Inventário Físico.
-- manifest.json: identificação e instalação como aplicação independente.
-- sw.js: cache da estrutura pública da aplicação para abertura offline.
-- icons/: ícones normais e maskable em 192x192 e 512x512.
+Ficheiros incluídos:
+- index.html
+- sw.js
 
-PUBLICAÇÃO NO GITHUB PAGES
-1. Faça uma cópia de segurança dos ficheiros actualmente publicados.
-2. Extraia este ZIP.
-3. Envie o conteúdo da pasta para a mesma pasta/raiz do repositório onde está publicado o ProGest MZ.
-4. Confirme que index.html, manifest.json, sw.js e a pasta icons ficam no mesmo nível (icons dentro da pasta icons).
-5. Aguarde a publicação do GitHub Pages.
-6. No Android, remova o atalho antigo. Abra o endereço HTTPS do ProGest MZ no Chrome, actualize a página e escolha no menu ⋮ a opção “Instalar aplicação” (não “Adicionar ao ecrã principal”).
+INSTALAÇÃO:
+1. Faça uma cópia de segurança dos ficheiros actuais do site.
+2. Substitua index.html e sw.js na raiz do repositório GitHub Pages.
+3. Não apague manifest.json, pasta icons ou outros ficheiros existentes.
+4. Aguarde a publicação do GitHub Pages.
+5. Abra o ProGest MZ com sessão iniciada e ligação à internet.
+6. Vá a Contas a Receber e toque em “Activar alertas no telemóvel”.
+7. Autorize as notificações do navegador.
+8. No Supabase, consulte public.push_subscriptions para confirmar o registo.
 
-NOTAS IMPORTANTES
-- O HTML foi preservado funcionalmente; apenas o título da página foi actualizado para V47.10.0.
-- O pacote não executa migrações nem altera dados no Supabase.
-- O Service Worker guarda apenas a estrutura pública (HTML/manifest/ícones). Não guarda sessões, respostas Supabase, dados privados nem chamadas API.
-- O acesso aos dados e operações Supabase continua a exigir ligação à Internet.
-- Para que o Android deixe de mostrar o pequeno símbolo do Chrome, a aplicação tem de ser reconhecida e instalada como PWA. O resultado também depende do navegador/versão Android e da publicação correcta dos ficheiros.
-- Esta verificação técnica não substitui um teste de instalação num dispositivo Android real.
+SEGURANÇA:
+- A chave VAPID pública está no frontend, como é normal no Web Push.
+- Não coloque VAPID_PRIVATE_KEY, PUSH_CRON_SECRET ou sb_secret_ no HTML/GitHub.
+
+LIMITAÇÃO DESTA VERSÃO:
+Esta actualização regista a subscrição do dispositivo e prepara o Service Worker para receber mensagens Push. A Edge Function send-receivable-push ainda precisa ser substituída por código de envio Web Push real e ligada ao agendamento. Portanto, ainda não promete alertas automáticos com a aplicação fechada.
+
+VALIDAÇÃO REAL:
+Os scripts JavaScript inline e o sw.js passaram verificação sintáctica com Node.js. Não foi possível testar o navegador Android, as políticas RLS ou o envio real no projecto Supabase.
