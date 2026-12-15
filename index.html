@@ -2893,8 +2893,8 @@ function renderPosCart(){
 function updateSaleDueDateVisibility(){const pay=val('salePay'),wrap=$('saleDueDateWrap'),input=$('saleDueDate');if(wrap)wrap.style.display=String(pay||'').toLowerCase()==='crédito'?'block':'none';if(input&&String(pay||'').toLowerCase()!=='crédito')input.value='';}
 function validateCreditDueDate(){if(String(val('salePay')||'').toLowerCase()!=='crédito')return true;const d=val('saleDueDate'),today=financeLocalISO();if(!d){toast('Indique a data prevista de pagamento para a venda a crédito.');return false;}if(d<today){toast('A data prevista de pagamento não pode ser anterior a hoje.');return false;}return true;}
 function checkReceivableDueAlerts(showToast=false){const today=financeLocalISO(),due=(receivableRows||[]).filter(r=>r.balance>0&&r.due_date&&r.due_date<=today);const overdue=due.filter(r=>r.due_date<today),todayRows=due.filter(r=>r.due_date===today),balance=due.reduce((a,r)=>a+r.balance,0);const box=$('arAlertSummary');if(box)box.textContent=due.length?`${todayRows.length} dívida(s) vencem hoje e ${overdue.length} estão em atraso. Saldo em cobrança: ${money(balance)} MT.`:'Não há dívidas vencidas ou com vencimento hoje.';if(showToast&&due.length)toast(`${due.length} alerta(s) de cobrança: ${todayRows.length} vencem hoje; ${overdue.length} em atraso.`);if(typeof Notification!=='undefined'&&Notification.permission==='granted'&&due.length){const key='progest_due_alert_'+(companyId||'')+'_'+today;if(!localStorage.getItem(key)){const notify=async()=>{try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.showNotification('ProGest MZ — Cobranças',{body:`${todayRows.length} vencem hoje; ${overdue.length} em atraso. Saldo: ${money(balance)} MT. Consulte Contas a receber.`,icon:'./icons/icon-192.png',tag:key,data:{url:'./'}});else new Notification('ProGest MZ — Cobranças',{body:`${todayRows.length} vencem hoje; ${overdue.length} em atraso.`});localStorage.setItem(key,'1');}catch(e){console.warn('Não foi possível apresentar o alerta de cobrança:',e);}};notify();}}return due.length;}
-var PROGEST_VAPID_PUBLIC_KEY='BBm9QYSiILzHeKDxddIaesnftifiSfw73QFp9FfLT-EzWQ6VUnpAYM9GymLnisYpiZBPvFc1Dbty7xZbx6Ibp4s';
-function vapidKeyBytes(value){const padding='='.repeat((4-value.length%4)%4);const raw=atob((value+padding).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0));}
+function getProGestVapidPublicKey(){return 'BBm9QYSiILzHeKDxddIaesnftifiSfw73QFp9FfLT-EzWQ6VUnpAYM9GymLnisYpiZBPvFc1Dbty7xZbx6Ibp4s';}
+function vapidKeyBytes(value){const key=String(value||'').trim();if(!key)throw new Error('A chave pública VAPID não está configurada.');const normalized=key.replace(/-/g,'+').replace(/_/g,'/');const padding='='.repeat((4-(normalized.length%4))%4);let raw;try{raw=atob(normalized+padding);}catch(e){throw new Error('A chave pública VAPID não está em formato Base64URL válido.');}const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));if(bytes.length!==65)throw new Error('A chave pública VAPID tem tamanho inválido ('+bytes.length+' bytes; esperado 65).');return bytes;}
 async function getProGestPushRegistration(){
  if(!('serviceWorker' in navigator))throw new Error('Este navegador não suporta Service Worker.');
  if(!window.isSecureContext)throw new Error('As notificações exigem uma ligação HTTPS. Abra o endereço seguro do ProGest MZ.');
@@ -2908,31 +2908,39 @@ async function getProGestPushRegistration(){
  }
  return reg;
 }
-async function savePushSubscription(subscription){if(!sb||!session?.user?.id)throw new Error('Inicie sessão para registar o dispositivo.');const j=subscription.toJSON();if(!j.endpoint||!j.keys?.p256dh||!j.keys?.auth)throw new Error('O navegador não forneceu os dados necessários da subscrição.');const payload={user_id:session.user.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,expiration_time:subscription.expirationTime?new Date(subscription.expirationTime).toISOString():null,device_name:(navigator.userAgent||'Dispositivo').slice(0,180),enabled:true,updated_at:new Date().toISOString()};const existing=await sb.from('push_subscriptions').select('endpoint').eq('endpoint',payload.endpoint).maybeSingle();if(existing.error)throw existing.error;let result;if(existing.data)result=await sb.from('push_subscriptions').update(payload).eq('endpoint',payload.endpoint);else result=await sb.from('push_subscriptions').insert(payload);if(result.error)throw result.error;return true;}
+async function savePushSubscription(subscription){if(!sb||!session?.user?.id)throw new Error('Inicie sessão para registar o dispositivo.');if(!subscription||typeof subscription.toJSON!=='function')throw new Error('O navegador não devolveu uma subscrição Push válida.');const j=subscription.toJSON()||{};const keys=j.keys||{};if(!j.endpoint||!keys.p256dh||!keys.auth)throw new Error('A subscrição não contém endpoint, p256dh e auth.');const payload={user_id:session.user.id,endpoint:j.endpoint,p256dh:keys.p256dh,auth:keys.auth,expiration_time:subscription.expirationTime?new Date(subscription.expirationTime).toISOString():null,device_name:String(navigator.userAgent||'Dispositivo').slice(0,180),enabled:true,updated_at:new Date().toISOString()};const existing=await sb.from('push_subscriptions').select('endpoint').eq('endpoint',payload.endpoint).limit(1);if(existing.error)throw existing.error;const found=Array.isArray(existing.data)&&existing.data.length>0;const result=found?await sb.from('push_subscriptions').update(payload).eq('endpoint',payload.endpoint).eq('user_id',session.user.id):await sb.from('push_subscriptions').insert(payload);if(result.error)throw result.error;return true;}
 async function enableReceivablePush(){
- const btn=$('enablePushBtn'),notice=$('pushSettingsNotice');if(btn){btn.disabled=true;btn.textContent='A activar notificações…';}
- if(notice)notice.textContent='A verificar o navegador e a preparar o registo deste dispositivo…';
+ const btn=$('enablePushBtn'),notice=$('pushSettingsNotice');let stage='início';
+ if(btn){btn.disabled=true;btn.textContent='A activar notificações…';}
+ const status=t=>{stage=t;if(notice)notice.textContent=t;};
+ status('A verificar o navegador…');
  try{
   if(!('Notification'in window))throw new Error('Este navegador não suporta notificações. Use o Chrome actualizado.');
   if(!('PushManager'in window))throw new Error('Este navegador não suporta Web Push.');
   if(!sb||!session?.user?.id)throw new Error('A sessão não está pronta. Saia e entre novamente no ProGest MZ.');
   let permission=Notification.permission;
-  if(permission!=='granted')permission=await Notification.requestPermission();
+  if(permission!=='granted'){status('A solicitar autorização…');permission=await Notification.requestPermission();}
   if(permission!=='granted')throw new Error(permission==='denied'?'A permissão foi bloqueada nas definições do navegador.':'A permissão não foi concedida.');
-  if(notice)notice.textContent='Permissão concedida. A preparar o serviço de notificações…';
+  status('A preparar o Service Worker…');
   const reg=await getProGestPushRegistration();
-  if(!reg.pushManager)throw new Error('O Service Worker foi encontrado, mas PushManager não está disponível.');
+  if(!reg.pushManager)throw new Error('PushManager não está disponível neste Service Worker.');
+  status('A validar a chave pública VAPID…');
+  const appKey=vapidKeyBytes(getProGestVapidPublicKey());
+  status('A consultar a subscrição deste dispositivo…');
   let sub=await reg.pushManager.getSubscription();
-  if(!sub){if(notice)notice.textContent='A criar a subscrição segura deste dispositivo…';sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vapidKeyBytes(PROGEST_VAPID_PUBLIC_KEY)});}
-  if(notice)notice.textContent='Subscrição criada. A guardar o dispositivo na conta…';
+  if(!sub){status('A criar a subscrição segura…');sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:appKey});}
+  status('A validar os dados da subscrição…');
+  const json=sub&&typeof sub.toJSON==='function'?sub.toJSON():null;
+  if(!json||!json.endpoint||!json.keys||!json.keys.p256dh||!json.keys.auth)throw new Error('O navegador criou uma subscrição incompleta.');
+  status('A guardar o dispositivo no Supabase…');
   await savePushSubscription(sub);
-  if(notice)notice.textContent='Sucesso! Este dispositivo foi registado na conta.';
+  status('Sucesso! Este dispositivo foi registado na conta.');
   toast('Notificações activadas e dispositivo registado.');
   await refreshPushSettings();checkReceivableDueAlerts(true);
  }catch(e){
-  console.error('Falha ao activar Web Push:',e);
-  let msg=errText(e);try{if(typeof detailedFunctionError==='function')msg=await detailedFunctionError(e)||msg;}catch(_){}
-  if(notice)notice.textContent='Não foi possível activar: '+msg;
+  console.error('Falha ao activar Web Push na etapa '+stage+':',e);
+  const msg=errText(e);
+  if(notice)notice.textContent='Falha na etapa «'+stage+'»: '+msg;
   toast('Falha ao activar notificações: '+msg);
  }finally{if(btn){btn.disabled=false;btn.textContent='Activar notificações neste dispositivo';}}
 }
