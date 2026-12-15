@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23123d70'/%3E%3Ctext x='32' y='45' font-size='43' text-anchor='middle' font-family='Arial' font-weight='bold' fill='white'%3EP%3C/text%3E%3C/svg%3E">
 
-<title>ProGest MZ V47.13.0 — Gestão de Notificações</title>
+<title>ProGest MZ V47.13.1 — Correcção do Registo Push</title>
 <script>
 /* Configuração pública central do Supabase — partilhada por todos os dispositivos.
    Nunca inserir aqui service_role ou qualquer chave secreta. */
@@ -2895,10 +2895,48 @@ function validateCreditDueDate(){if(String(val('salePay')||'').toLowerCase()!=='
 function checkReceivableDueAlerts(showToast=false){const today=financeLocalISO(),due=(receivableRows||[]).filter(r=>r.balance>0&&r.due_date&&r.due_date<=today);const overdue=due.filter(r=>r.due_date<today),todayRows=due.filter(r=>r.due_date===today),balance=due.reduce((a,r)=>a+r.balance,0);const box=$('arAlertSummary');if(box)box.textContent=due.length?`${todayRows.length} dívida(s) vencem hoje e ${overdue.length} estão em atraso. Saldo em cobrança: ${money(balance)} MT.`:'Não há dívidas vencidas ou com vencimento hoje.';if(showToast&&due.length)toast(`${due.length} alerta(s) de cobrança: ${todayRows.length} vencem hoje; ${overdue.length} em atraso.`);if(typeof Notification!=='undefined'&&Notification.permission==='granted'&&due.length){const key='progest_due_alert_'+(companyId||'')+'_'+today;if(!localStorage.getItem(key)){const notify=async()=>{try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.showNotification('ProGest MZ — Cobranças',{body:`${todayRows.length} vencem hoje; ${overdue.length} em atraso. Saldo: ${money(balance)} MT. Consulte Contas a receber.`,icon:'./icons/icon-192.png',tag:key,data:{url:'./'}});else new Notification('ProGest MZ — Cobranças',{body:`${todayRows.length} vencem hoje; ${overdue.length} em atraso.`});localStorage.setItem(key,'1');}catch(e){console.warn('Não foi possível apresentar o alerta de cobrança:',e);}};notify();}}return due.length;}
 const PROGEST_VAPID_PUBLIC_KEY='BBm9QYSiILzHeKDxddIaesnftifiSfw73QFp9FfLT-EzWQ6VUnpAYM9GymLnisYpiZBPvFc1Dbty7xZbx6Ibp4s';
 function vapidKeyBytes(value){const padding='='.repeat((4-value.length%4)%4);const raw=atob((value+padding).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0));}
-async function getProGestPushRegistration(){if(!('serviceWorker'in navigator))throw new Error('Este navegador não suporta Service Worker.');return await navigator.serviceWorker.ready;}
+async function getProGestPushRegistration(){
+ if(!('serviceWorker' in navigator))throw new Error('Este navegador não suporta Service Worker.');
+ if(!window.isSecureContext)throw new Error('As notificações exigem uma ligação HTTPS. Abra o endereço seguro do ProGest MZ.');
+ const timeout=(promise,label,ms=12000)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' demorou demasiado. Recarregue a página e tente novamente.')),ms))]);
+ let reg=await timeout(navigator.serviceWorker.getRegistration('./'),'A consulta do Service Worker');
+ if(!reg)reg=await timeout(navigator.serviceWorker.register('./sw.js'),'O registo do Service Worker');
+ if(!reg)throw new Error('O navegador não devolveu um registo do Service Worker.');
+ if(!reg.active){
+   try{await timeout(navigator.serviceWorker.ready,'A activação do Service Worker');}
+   catch(e){if(!reg.active)throw e;}
+ }
+ return reg;
+}
 async function savePushSubscription(subscription){if(!sb||!session?.user?.id)throw new Error('Inicie sessão para registar o dispositivo.');const j=subscription.toJSON();if(!j.endpoint||!j.keys?.p256dh||!j.keys?.auth)throw new Error('O navegador não forneceu os dados necessários da subscrição.');const payload={user_id:session.user.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,expiration_time:subscription.expirationTime?new Date(subscription.expirationTime).toISOString():null,device_name:(navigator.userAgent||'Dispositivo').slice(0,180),enabled:true,updated_at:new Date().toISOString()};const existing=await sb.from('push_subscriptions').select('endpoint').eq('endpoint',payload.endpoint).maybeSingle();if(existing.error)throw existing.error;let result;if(existing.data)result=await sb.from('push_subscriptions').update(payload).eq('endpoint',payload.endpoint);else result=await sb.from('push_subscriptions').insert(payload);if(result.error)throw result.error;return true;}
-async function enableReceivablePush(){const btn=$('enablePushBtn');if(btn)btn.disabled=true;try{if(!('Notification'in window))throw new Error('Este navegador não suporta notificações. Use o Chrome actualizado.');if(!('PushManager'in window))throw new Error('Este navegador não suporta Web Push.');if(!sb||!session?.user?.id)throw new Error('A sessão não está pronta. Saia e entre novamente no ProGest MZ.');let permission=Notification.permission;if(permission!=='granted')permission=await Notification.requestPermission();if(permission!=='granted')throw new Error(permission==='denied'?'A permissão foi bloqueada nas definições do navegador.':'A permissão não foi concedida.');const reg=await getProGestPushRegistration();let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vapidKeyBytes(PROGEST_VAPID_PUBLIC_KEY)});await savePushSubscription(sub);toast('Notificações activadas e dispositivo registado.');await refreshPushSettings();checkReceivableDueAlerts(true);}catch(e){console.error('Falha ao activar Web Push:',e);const msg=await detailedFunctionError(e);const n=$('pushSettingsNotice');if(n)n.textContent='Não foi possível activar: '+msg;toast('Falha ao activar notificações: '+msg);}finally{if(btn)btn.disabled=false;}}
-async function refreshPushSettings(){const perm=$('pushPermissionState'),state=$('pushSubscriptionState'),notice=$('pushSettingsNotice');if(perm)perm.textContent=typeof Notification==='undefined'?'Não suportada':Notification.permission==='granted'?'Concedida':Notification.permission==='denied'?'Bloqueada':'Por conceder';try{const reg=await getProGestPushRegistration();const sub=await reg.pushManager.getSubscription();if(state)state.textContent=sub?'Activo':'Não registado';if(notice&&sub)notice.textContent='Este dispositivo tem uma subscrição Push activa. Confirme que a sessão está ligada à conta correcta.';else if(notice&&!sub)notice.textContent='Este dispositivo ainda não está registado. Prima “Activar notificações neste dispositivo”.';}catch(e){if(state)state.textContent='Indisponível';if(notice)notice.textContent='Não foi possível consultar o estado: '+errText(e);}}
+async function enableReceivablePush(){
+ const btn=$('enablePushBtn'),notice=$('pushSettingsNotice');if(btn){btn.disabled=true;btn.textContent='A activar notificações…';}
+ if(notice)notice.textContent='A verificar o navegador e a preparar o registo deste dispositivo…';
+ try{
+  if(!('Notification'in window))throw new Error('Este navegador não suporta notificações. Use o Chrome actualizado.');
+  if(!('PushManager'in window))throw new Error('Este navegador não suporta Web Push.');
+  if(!sb||!session?.user?.id)throw new Error('A sessão não está pronta. Saia e entre novamente no ProGest MZ.');
+  let permission=Notification.permission;
+  if(permission!=='granted')permission=await Notification.requestPermission();
+  if(permission!=='granted')throw new Error(permission==='denied'?'A permissão foi bloqueada nas definições do navegador.':'A permissão não foi concedida.');
+  if(notice)notice.textContent='Permissão concedida. A preparar o serviço de notificações…';
+  const reg=await getProGestPushRegistration();
+  if(!reg.pushManager)throw new Error('O Service Worker foi encontrado, mas PushManager não está disponível.');
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub){if(notice)notice.textContent='A criar a subscrição segura deste dispositivo…';sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vapidKeyBytes(PROGEST_VAPID_PUBLIC_KEY)});}
+  if(notice)notice.textContent='Subscrição criada. A guardar o dispositivo na conta…';
+  await savePushSubscription(sub);
+  if(notice)notice.textContent='Sucesso! Este dispositivo foi registado na conta.';
+  toast('Notificações activadas e dispositivo registado.');
+  await refreshPushSettings();checkReceivableDueAlerts(true);
+ }catch(e){
+  console.error('Falha ao activar Web Push:',e);
+  let msg=errText(e);try{if(typeof detailedFunctionError==='function')msg=await detailedFunctionError(e)||msg;}catch(_){}
+  if(notice)notice.textContent='Não foi possível activar: '+msg;
+  toast('Falha ao activar notificações: '+msg);
+ }finally{if(btn){btn.disabled=false;btn.textContent='Activar notificações neste dispositivo';}}
+}
+async function refreshPushSettings(){const perm=$('pushPermissionState'),state=$('pushSubscriptionState'),notice=$('pushSettingsNotice');if(perm)perm.textContent=typeof Notification==='undefined'?'Não suportada':Notification.permission==='granted'?'Concedida':Notification.permission==='denied'?'Bloqueada':'Por conceder';try{const reg=await getProGestPushRegistration();const sub=await reg.pushManager.getSubscription();if(state)state.textContent=sub?'Subscrição activa':'Não registado';if(notice&&sub)notice.textContent='Existe uma subscrição neste navegador. A confirmação de gravação na conta depende da sincronização com o Supabase.';else if(notice&&!sub)notice.textContent='Este dispositivo ainda não tem subscrição. Prima “Activar notificações neste dispositivo”.';}catch(e){if(state)state.textContent='Indisponível';if(notice)notice.textContent='Estado não disponível: '+errText(e);}}
 async function testReceivablePush(){try{if(!('Notification'in window)||Notification.permission!=='granted')throw new Error('Primeiro conceda a permissão de notificações.');const reg=await getProGestPushRegistration();await reg.showNotification('ProGest MZ — Teste de notificação',{body:'As notificações estão autorizadas neste dispositivo.',icon:'./icons/icon-192.png',tag:'progest-test-'+Date.now(),data:{url:'./'}});toast('Notificação de teste enviada para este dispositivo.');}catch(e){toast('Não foi possível testar: '+errText(e));}}
 async function disableReceivablePush(){try{const reg=await getProGestPushRegistration();const sub=await reg.pushManager.getSubscription();if(!sub){toast('Este dispositivo já não está registado.');await refreshPushSettings();return;}const endpoint=sub.endpoint;if(sb&&session?.user?.id){const r=await sb.from('push_subscriptions').delete().eq('endpoint',endpoint).eq('user_id',session.user.id);if(r.error)throw r.error;}await sub.unsubscribe();toast('Notificações desactivadas neste dispositivo.');await refreshPushSettings();}catch(e){toast('Não foi possível desactivar: '+errText(e));}}
 async function requestReceivablePushPermission(){const p=$('page-notification-settings');document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));const nav=document.querySelector('.navbtn[data-page="notification-settings"]');if(nav)nav.classList.add('active');document.querySelectorAll('.page').forEach(x=>hide(x));if(p)show(p);await enableReceivablePush();}
@@ -3698,7 +3736,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
  });
 }
 </script>
-<!-- ProGest MZ V47.11.0 — alertas de cobrança e vencimento em vendas de produtos e serviços. Bootstrap independente V47.7.1: não depende do registo do evento load dentro do script principal. -->
+<!-- ProGest MZ V47.13.1 — correcção do registo de notificações; alertas de cobrança e vencimento em vendas de produtos e serviços. Bootstrap independente V47.7.1: não depende do registo do evento load dentro do script principal. -->
 <script>
 (function () {
   let started = false;

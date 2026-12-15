@@ -1,4 +1,4 @@
-/* ProGest MZ PWA — V47.11.0. Cache apenas da estrutura pública. */
+/* ProGest MZ PWA — V47.13.1. Cache apenas da estrutura pública. */
 const CACHE_PREFIX='progest-mz-shell-';
 const CACHE_NAME=CACHE_PREFIX+'v47.13.0';
 const APP_SHELL=['./','./index.html','./manifest.json','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-192-maskable.png','./icons/icon-512-maskable.png'];
