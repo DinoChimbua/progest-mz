@@ -313,7 +313,7 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
      <div class="card"><div class="muted">Total recebido</div><div class="num" id="arPaid">—</div></div>
      <div class="card"><div class="muted">Saldo por receber</div><div class="num" id="arBalance">—</div></div>
     </div>
-    <div class="panel"><div class="notice" id="arAlertSummary" role="status">Os alertas de vencimento aparecerão aqui.</div><div class="actions"><button type="button" class="secondary" onclick="requestReceivablePushPermission()">Activar alertas no telemóvel</button><button type="button" class="secondary" onclick="checkReceivableDueAlerts(true)">Verificar vencimentos</button></div><div class="field"><label>Pesquisar cliente ou descrição</label><input id="arSearch" placeholder="Pesquisar..." oninput="renderReceivables()"></div><div class="tablewrap"><table><thead><tr><th>Data</th><th>Vencimento</th><th>Cliente</th><th>Descrição</th><th>Valor</th><th>Pago</th><th>Saldo</th><th>Estado</th><th>Acção</th></tr></thead><tbody id="arBody"><tr><td colspan="9">Carregue as contas a receber.</td></tr></tbody></table></div></div>
+    <div class="panel"><div class="notice" id="arAlertSummary" role="status">Alertas calculados com os dados mais recentes guardados neste dispositivo; sincronize quando houver internet.</div><div class="actions"><button type="button" class="secondary" onclick="requestReceivablePushPermission()">Activar alertas no telemóvel</button><button type="button" class="secondary" onclick="checkReceivableDueAlerts(true)">Verificar vencimentos</button></div><div class="field"><label>Pesquisar cliente ou descrição</label><input id="arSearch" placeholder="Pesquisar..." oninput="renderReceivables()"></div><div class="tablewrap"><table><thead><tr><th>Data</th><th>Vencimento</th><th>Cliente</th><th>Descrição</th><th>Valor</th><th>Pago</th><th>Saldo</th><th>Estado</th><th>Acção</th></tr></thead><tbody id="arBody"><tr><td colspan="9">Carregue as contas a receber.</td></tr></tbody></table></div></div>
     <div id="arMessage" class="small muted" aria-live="polite"></div>
    </section>
    <section id="page-reports" class="page hidden">
@@ -1211,6 +1211,8 @@ async function setCompany(c){
  await applyPermissionVisibility();
  setHRNavVisibility();
  await loadAll();
+ try{await loadReceivables()}catch(receivableLoadError){console.warn('Contas a receber:',receivableLoadError)}
+ await runReceivableOfflineMonitor();
  try{await loadBranches()}catch(branchLoadError){console.warn("Filiais:",branchLoadError)}
  if(navigator.onLine){await sincronizarRegistosPendentes();await sincronizarVendasPendentes()}
 }
@@ -1751,9 +1753,26 @@ async function saveUserPermissions(button){
 
 
 let receivableRows=[];
+async function saveReceivablesOfflineSnapshot(){
+ if(!companyId)return false;
+ const value={company_id:companyId,rows:receivableRows||[],accounts:window.receivableAccounts||[],saved_at:new Date().toISOString()};
+ try{await offlineStorePut(PROGEST_OFFLINE_CACHE_STORE,{key:'receivables_'+companyId,value,updated_at:value.saved_at});localStorage.setItem('progest_receivables_cache_'+companyId,JSON.stringify(value));return true;}catch(e){console.warn('Não foi possível guardar contas a receber offline:',e);return false;}
+}
+async function loadReceivablesOfflineSnapshot(){
+ if(!companyId)return false;let value=null;
+ try{const db=await openOfflineDB();value=await new Promise((resolve,reject)=>{const tx=db.transaction(PROGEST_OFFLINE_CACHE_STORE,'readonly');const req=tx.objectStore(PROGEST_OFFLINE_CACHE_STORE).get('receivables_'+companyId);req.onsuccess=()=>resolve(req.result?.value||null);req.onerror=()=>reject(req.error)});db.close();}catch(e){}
+ if(!value){try{value=JSON.parse(localStorage.getItem('progest_receivables_cache_'+companyId)||'null')}catch(e){}}
+ if(!value||value.company_id!==companyId||!Array.isArray(value.rows))return false;
+ receivableRows=value.rows;window.receivableAccounts=value.accounts||[];renderReceivables();checkReceivableDueAlerts(false);
+ const total=receivableRows.reduce((v,r)=>v+Number(r.amount||0),0),paid=receivableRows.reduce((v,r)=>v+Number(r.paid||0),0),balance=receivableRows.reduce((v,r)=>v+Number(r.balance||0),0);
+ if($('arCount'))$('arCount').textContent=receivableRows.length;if($('arTotal'))$('arTotal').textContent=money(total)+' MT';if($('arPaid'))$('arPaid').textContent=money(paid)+' MT';if($('arBalance'))$('arBalance').textContent=money(balance)+' MT';
+ const stamp=value.saved_at?new Date(value.saved_at).toLocaleString('pt-MZ'):'data desconhecida';if($('arMessage'))$('arMessage').textContent=`A mostrar cópia offline guardada em ${stamp}. Os pagamentos e alterações feitos noutros dispositivos podem ainda não estar sincronizados.`;
+ return true;
+}
 async function loadReceivables(){
- const msg=$('arMessage');if(!companyId||!sb){msg.textContent='Empresa ou ligação não disponível.';return;}
- msg.textContent='A carregar vendas a crédito e pagamentos...';
+ const msg=$('arMessage');if(!companyId){if(msg)msg.textContent='Empresa não disponível.';return;}
+ if(!navigator.onLine||!sb){const restored=await loadReceivablesOfflineSnapshot();if(!restored&&msg)msg.textContent='Sem internet e ainda não existe uma cópia offline das contas a receber. Abra este módulo uma vez quando estiver online.';return;}
+ if(msg)msg.textContent='A carregar vendas a crédito e pagamentos...';
  try{
   const [sr,pr,ar]=await Promise.all([
    sb.from('sales').select('id,customer_id,customer_name,description,amount,payment_method,status,created_at,due_date').eq('company_id',companyId).ilike('payment_method','Crédito').order('created_at',{ascending:false}),
@@ -1763,13 +1782,12 @@ async function loadReceivables(){
   if(sr.error)throw sr.error;if(pr.error)throw pr.error;if(ar.error)throw ar.error;
   const payments=pr.data||[];
   receivableRows=(sr.data||[]).map(s=>{const paid=payments.filter(p=>p.sale_id===s.id).reduce((v,p)=>v+Number(p.amount||0),0);return {...s,paid,balance:Math.max(0,Number(s.amount||0)-paid)};});
-  window.receivableAccounts=ar.data||[];
-  renderReceivables();
-  checkReceivableDueAlerts(false);
+  window.receivableAccounts=ar.data||[];await saveReceivablesOfflineSnapshot();
+  renderReceivables();checkReceivableDueAlerts(false);
   const total=receivableRows.reduce((v,r)=>v+Number(r.amount||0),0),paid=receivableRows.reduce((v,r)=>v+r.paid,0),balance=receivableRows.reduce((v,r)=>v+r.balance,0);
   $('arCount').textContent=receivableRows.length;$('arTotal').textContent=money(total)+' MT';$('arPaid').textContent=money(paid)+' MT';$('arBalance').textContent=money(balance)+' MT';
-  msg.textContent=`${receivableRows.length} venda(s) a crédito. Contas financeiras activas em MZN: ${window.receivableAccounts.length}.`;
- }catch(e){msg.textContent='Não foi possível carregar contas a receber: '+errText(e);}
+  if(msg)msg.textContent=`${receivableRows.length} venda(s) a crédito. Cópia offline actualizada. Contas financeiras activas em MZN: ${window.receivableAccounts.length}.`;
+ }catch(e){const restored=await loadReceivablesOfflineSnapshot();if(!restored&&msg)msg.textContent='Não foi possível carregar contas a receber: '+errText(e);}
 }
 function renderReceivables(){
  const body=$('arBody');if(!body)return;const q=($('arSearch')?.value||'').toLowerCase();
@@ -2944,7 +2962,21 @@ function renderPosCart(){
 }
 function updateSaleDueDateVisibility(){const pay=val('salePay'),wrap=$('saleDueDateWrap'),input=$('saleDueDate');if(wrap)wrap.style.display=String(pay||'').toLowerCase()==='crédito'?'block':'none';if(input&&String(pay||'').toLowerCase()!=='crédito')input.value='';}
 function validateCreditDueDate(){if(String(val('salePay')||'').toLowerCase()!=='crédito')return true;const d=val('saleDueDate'),today=financeLocalISO();if(!d){toast('Indique a data prevista de pagamento para a venda a crédito.');return false;}if(d<today){toast('A data prevista de pagamento não pode ser anterior a hoje.');return false;}return true;}
-function checkReceivableDueAlerts(showToast=false){const today=financeLocalISO(),due=(receivableRows||[]).filter(r=>r.balance>0&&r.due_date&&r.due_date<=today);const overdue=due.filter(r=>r.due_date<today),todayRows=due.filter(r=>r.due_date===today),balance=due.reduce((a,r)=>a+r.balance,0);const box=$('arAlertSummary');if(box)box.textContent=due.length?`${todayRows.length} dívida(s) vencem hoje e ${overdue.length} estão em atraso. Saldo em cobrança: ${money(balance)} MT.`:'Não há dívidas vencidas ou com vencimento hoje.';if(showToast&&due.length)toast(`${due.length} alerta(s) de cobrança: ${todayRows.length} vencem hoje; ${overdue.length} em atraso.`);if(typeof Notification!=='undefined'&&Notification.permission==='granted'&&due.length){const key='progest_due_alert_'+(companyId||'')+'_'+today;if(!localStorage.getItem(key)){const notify=async()=>{try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.showNotification('ProGest MZ — Cobranças',{body:`${todayRows.length} vencem hoje; ${overdue.length} em atraso. Saldo: ${money(balance)} MT. Consulte Contas a receber.`,icon:'./icons/icon-192.png',tag:key,data:{url:'./'}});else new Notification('ProGest MZ — Cobranças',{body:`${todayRows.length} vencem hoje; ${overdue.length} em atraso.`});localStorage.setItem(key,'1');}catch(e){console.warn('Não foi possível apresentar o alerta de cobrança:',e);}};notify();}}return due.length;}
+function checkReceivableDueAlerts(showToast=false){
+ const today=financeLocalISO(),due=(receivableRows||[]).filter(r=>Number(r.balance)>0&&r.due_date&&r.due_date<=today),overdue=due.filter(r=>r.due_date<today),todayRows=due.filter(r=>r.due_date===today),balance=due.reduce((a,r)=>a+Number(r.balance||0),0);
+ const box=$('arAlertSummary');if(box)box.textContent=due.length?`${todayRows.length} dívida(s) vencem hoje e ${overdue.length} estão em atraso. Saldo em cobrança: ${money(balance)} MT.`:'Não há dívidas vencidas ou com vencimento hoje.';
+ if(showToast&&due.length)toast(`${due.length} alerta(s) de cobrança: ${todayRows.length} vencem hoje; ${overdue.length} em atraso.`);
+ if(typeof Notification!=='undefined'&&Notification.permission==='granted'&&due.length){const key='progest_due_alert_'+(companyId||'')+'_'+today;if(!localStorage.getItem(key)){const notify=async()=>{try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.showNotification('ProGest MZ — Cobranças',{body:`${todayRows.length} vencem hoje; ${overdue.length} em atraso. Saldo: ${money(balance)} MT. Consulte Contas a receber.`,icon:'./icons/icon-192.png',badge:'./icons/icon-192.png',tag:key,renotify:false,data:{url:'./'}});else new Notification('ProGest MZ — Cobranças',{body:`${todayRows.length} vencem hoje; ${overdue.length} em atraso.`});localStorage.setItem(key,'1');}catch(e){console.warn('Não foi possível apresentar o alerta de cobrança:',e);}};notify();}}
+ return due.length;
+}
+// Verificação local: funciona com os dados em cache enquanto a aplicação está aberta/em execução.
+let receivableMonitorBusy=false;
+async function runReceivableOfflineMonitor(){if(receivableMonitorBusy||!companyId)return;receivableMonitorBusy=true;try{if(!receivableRows.length)await loadReceivablesOfflineSnapshot();if(receivableRows.length)checkReceivableDueAlerts(false);}catch(e){console.warn('Monitor offline de cobranças:',e)}finally{receivableMonitorBusy=false}}
+window.addEventListener('online',()=>{setTimeout(()=>{if(companyId)loadReceivables().catch(()=>{});},1500)});
+window.addEventListener('pageshow',()=>runReceivableOfflineMonitor());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')runReceivableOfflineMonitor()});
+setInterval(runReceivableOfflineMonitor,5*60*1000);
+
 function getProGestVapidPublicKey(){return 'BBm9QYSiILzHeKDxddIaesnftifiSfw73QFp9FfLT-EzWQ6VUnpAYM9GymLnisYpiZBPvFc1Dbty7xZbx6Ibp4s';}
 function vapidKeyBytes(value){const key=String(value||'').trim();if(!key)throw new Error('A chave pública VAPID não está configurada.');const normalized=key.replace(/-/g,'+').replace(/_/g,'/');const padding='='.repeat((4-(normalized.length%4))%4);let raw;try{raw=atob(normalized+padding);}catch(e){throw new Error('A chave pública VAPID não está em formato Base64URL válido.');}const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));if(bytes.length!==65)throw new Error('A chave pública VAPID tem tamanho inválido ('+bytes.length+' bytes; esperado 65).');return bytes;}
 async function getProGestPushRegistration(){
@@ -3796,7 +3828,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
  });
 }
 </script>
-<!-- ProGest MZ V47.13.1 — correcção do registo de notificações; alertas de cobrança e vencimento em vendas de produtos e serviços. Bootstrap independente V47.7.1: não depende do registo do evento load dentro do script principal. -->
+<!-- ProGest MZ V47.14.0 — contas a receber offline-first, cache local e monitor de vencimentos. Bootstrap independente V47.7.1: não depende do registo do evento load dentro do script principal. -->
 <script>
 (function () {
   let started = false;
