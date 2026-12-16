@@ -540,7 +540,13 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
     <div class="notice">Para encerrar um contrato, solicite a exportação antes da suspensão da conta. A exportação não elimina os dados; a retenção e eventual eliminação devem seguir o contrato e as obrigações legais aplicáveis.</div>
    </section>
    <section id="page-notification-settings" class="page hidden">
-    <div class="pagehead"><div><h1>Definições de notificação</h1><div class="muted">Configure os alertas de cobrança neste dispositivo.</div></div><button class="secondary" onclick="refreshPushSettings()">Actualizar estado</button></div>
+    <div class="pagehead"><div><h1>Central de notificações</h1><div class="muted">Alertas de cobranças, pagamentos a fornecedores e níveis de stock — com dados locais quando estiver offline.</div></div><div class="actions"><button class="secondary" onclick="refreshCentralNotifications()">Actualizar alertas</button><button class="secondary" onclick="refreshPushSettings()">Actualizar estado Push</button></div></div>
+    <div class="cards">
+     <div class="card"><div class="muted">Contas a receber vencidas / hoje</div><div class="num" id="centralReceivablesCount">—</div></div>
+     <div class="card"><div class="muted">Contas a pagar vencidas / hoje</div><div class="num" id="centralPayablesCount">—</div></div>
+     <div class="card"><div class="muted">Produtos com stock baixo</div><div class="num" id="centralLowStockCount">—</div></div>
+    </div>
+    <div class="panel"><h2>Alertas activos</h2><div id="centralNotificationList" class="notice" role="status">A verificar alertas desta empresa…</div><p class="small muted" id="centralNotificationStamp">Os alertas offline usam a última cópia guardada neste dispositivo.</p></div>
     <div class="panel">
      <h2>Notificações neste telemóvel</h2>
      <div class="cards">
@@ -1265,7 +1271,7 @@ document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',async
  if(required&&!await hasCompanyPermission(required)){toast('Não tem permissão para consultar este módulo.');return;}
  document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');
  document.querySelectorAll('.page').forEach(x=>hide(x));show($('page-'+b.dataset.page));
- if(b.dataset.page==='dashboard')loadDashboard();if(b.dataset.page==='reports'){loadReports();loadStockHistory()}if(b.dataset.page==='users'){prepareUserInviteForm();loadCompanyUsers();}if(b.dataset.page==='audit')loadActivityHistory();if(b.dataset.page==='superadmin')loadGlobalCompanies();if(b.dataset.page==='treasury')loadTreasury();if(b.dataset.page==='finance')loadFinanceAnalysis();if(b.dataset.page==='receivables')loadReceivables();if(b.dataset.page==='quotes')loadQuotations();if(b.dataset.page==='hr')loadHR();if(b.dataset.page==='branches')loadBranches();if(b.dataset.page==='payables')loadPayables();if(b.dataset.page==='notification-settings')refreshPushSettings()
+ if(b.dataset.page==='dashboard')loadDashboard();if(b.dataset.page==='reports'){loadReports();loadStockHistory()}if(b.dataset.page==='users'){prepareUserInviteForm();loadCompanyUsers();}if(b.dataset.page==='audit')loadActivityHistory();if(b.dataset.page==='superadmin')loadGlobalCompanies();if(b.dataset.page==='treasury')loadTreasury();if(b.dataset.page==='finance')loadFinanceAnalysis();if(b.dataset.page==='receivables')loadReceivables();if(b.dataset.page==='quotes')loadQuotations();if(b.dataset.page==='hr')loadHR();if(b.dataset.page==='branches')loadBranches();if(b.dataset.page==='payables')loadPayables();if(b.dataset.page==='notification-settings'){refreshPushSettings();refreshCentralNotifications()}
 }));
 
 async function loadBranches(){
@@ -2804,14 +2810,24 @@ async function saveClient(){
 }
 function payableMoney(v,c='MZN'){return new Intl.NumberFormat('pt-MZ',{style:'currency',currency:c,maximumFractionDigits:2}).format(Number(v||0));}
 function payableSupplierName(id){return suppliers.find(s=>s.id===id)?.name||'Fornecedor';}
+async function savePayablesOfflineSnapshot(){
+ if(!companyId)return false;const value={company_id:companyId,rows:payableRows||[],suppliers:suppliers||[],saved_at:new Date().toISOString()};
+ try{await offlineStorePut(PROGEST_OFFLINE_CACHE_STORE,{key:'payables_'+companyId,value,updated_at:value.saved_at});localStorage.setItem('progest_payables_cache_'+companyId,JSON.stringify(value));return true;}catch(e){console.warn('Não foi possível guardar contas a pagar offline:',e);return false;}
+}
+async function loadPayablesOfflineSnapshot(){
+ if(!companyId)return false;let value=null;
+ try{const db=await openOfflineDB();value=await new Promise((resolve,reject)=>{const tx=db.transaction(PROGEST_OFFLINE_CACHE_STORE,'readonly');const req=tx.objectStore(PROGEST_OFFLINE_CACHE_STORE).get('payables_'+companyId);req.onsuccess=()=>resolve(req.result?.value||null);req.onerror=()=>reject(req.error)});db.close();}catch(e){}
+ if(!value){try{value=JSON.parse(localStorage.getItem('progest_payables_cache_'+companyId)||'null')}catch(e){}}
+ if(!value||value.company_id!==companyId||!Array.isArray(value.rows))return false;payableRows=value.rows;suppliers=value.suppliers||suppliers||[];renderPayables();return true;
+}
 async function loadPayables(){
- const body=$('payablesBody');if(!body||!companyId||!sb)return;
- if(!navigator.onLine){body.innerHTML='<tr><td colspan="8">Ligue-se à internet para consultar contas a pagar.</td></tr>';return;}
+ const body=$('payablesBody');if(!body||!companyId)return;
+ if(!navigator.onLine||!sb){const restored=await loadPayablesOfflineSnapshot();if(!restored)body.innerHTML='<tr><td colspan="8">Sem internet e sem cópia offline das contas a pagar. Abra este módulo online para guardar os dados.</td></tr>';return;}
  body.innerHTML='<tr><td colspan="8">A carregar...</td></tr>';
  try{
   const [p,s]=await Promise.all([sb.from('supplier_payables').select('*').eq('company_id',companyId).order('due_date',{ascending:true}),sb.from('suppliers').select('*').eq('company_id',companyId)]);
   if(p.error)throw p.error;if(s.error)throw s.error;
-  payableRows=p.data||[];suppliers=s.data||suppliers;
+  payableRows=p.data||[];suppliers=s.data||suppliers;await savePayablesOfflineSnapshot();
   const sel=$('payableFilterSupplier');if(sel){const old=sel.value;sel.innerHTML='<option value="">Todos</option>'+suppliers.map(x=>`<option value="${x.id}">${escapeHtml(x.name||x.company_name||'Fornecedor')}</option>`).join('');sel.value=old;}
   renderPayables();
  }catch(e){body.innerHTML=`<tr><td colspan="8">Não foi possível carregar: ${escapeHtml(errText(e))}</td></tr>`;}
@@ -2976,6 +2992,57 @@ window.addEventListener('online',()=>{setTimeout(()=>{if(companyId)loadReceivabl
 window.addEventListener('pageshow',()=>runReceivableOfflineMonitor());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')runReceivableOfflineMonitor()});
 setInterval(runReceivableOfflineMonitor,5*60*1000);
+
+// Central de alertas: combina cópias locais de recebimentos, pagamentos e stock.
+function getCentralAlertGroups(){
+ const today=financeLocalISO(),receivables=(receivableRows||[]).filter(r=>Number(r.balance||0)>0&&r.due_date&&r.due_date<=today),
+  payables=(payableRows||[]).filter(r=>Number(r.balance||0)>0&&r.due_date&&r.due_date<=today&&String(r.status||'').toLowerCase()!=='paid'),
+  lowStock=(products||[]).filter(p=>p.active!==false&&Number(p.stock_quantity||0)<=Number(p.minimum_stock||0));
+ return {today,receivables,payables,lowStock};
+}
+function centralAlertDescription(groups){
+ const overdueR=groups.receivables.filter(x=>x.due_date<groups.today).length,todayR=groups.receivables.filter(x=>x.due_date===groups.today).length;
+ const overdueP=groups.payables.filter(x=>x.due_date<groups.today).length,todayP=groups.payables.filter(x=>x.due_date===groups.today).length;
+ const parts=[];if(groups.receivables.length)parts.push(`Contas a receber: ${todayR} vencem hoje, ${overdueR} em atraso`);
+ if(groups.payables.length)parts.push(`Contas a pagar: ${todayP} vencem hoje, ${overdueP} em atraso`);
+ if(groups.lowStock.length)parts.push(`Stock: ${groups.lowStock.length} produto(s) baixo(s) ou esgotado(s)`);
+ return parts;
+}
+async function showCentralLocalNotification(category,title,body,signature){
+ if(typeof Notification==='undefined'||Notification.permission!=='granted')return false;
+ const key=`progest_central_${category}_${companyId}_${financeLocalISO()}_${signature}`;
+ if(localStorage.getItem(key))return false;
+ try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)await reg.showNotification(title,{body,icon:'./icons/icon-192.png',badge:'./icons/icon-192.png',tag:key,renotify:false,data:{url:'./'}});else new Notification(title,{body,tag:key});localStorage.setItem(key,'1');return true;}catch(e){console.warn('Falha ao apresentar notificação central:',e);return false;}
+}
+function renderCentralNotifications(groups){
+ const r=groups.receivables,p=groups.payables,l=groups.lowStock;
+ const rc=$('centralReceivablesCount'),pc=$('centralPayablesCount'),lc=$('centralLowStockCount');if(rc)rc.textContent=String(r.length);if(pc)pc.textContent=String(p.length);if(lc)lc.textContent=String(l.length);
+ const list=$('centralNotificationList');if(!list)return;
+ const lines=[];
+ for(const x of r){const label=x.due_date<groups.today?'Em atraso':'Vence hoje';lines.push(`<div><b>Conta a receber — ${esc(label)}</b>: ${esc(x.customer_name||'Cliente')} · ${money(x.balance)} MT · vencimento ${esc(x.due_date)}</div>`)}
+ for(const x of p){const label=x.due_date<groups.today?'Em atraso':'Vence hoje';lines.push(`<div><b>Conta a pagar — ${esc(label)}</b>: ${esc(payableSupplierName(x.supplier_id))} · ${payableMoney(x.balance,x.currency_code)} · vencimento ${esc(x.due_date)}</div>`)}
+ for(const x of l){lines.push(`<div><b>Stock baixo</b>: ${esc(x.name)} · disponível ${esc(x.stock_quantity||0)} / mínimo ${esc(x.minimum_stock||0)} ${esc(x.unit||'')}</div>`)}
+ list.innerHTML=lines.length?lines.join('<hr style="border:0;border-top:1px solid #e5e7eb;margin:9px 0">'):'Não existem alertas activos com base nos dados disponíveis.';
+ const stamp=$('centralNotificationStamp');if(stamp)stamp.textContent=`Verificação: ${new Date().toLocaleString('pt-MZ')} · ${navigator.onLine?'Online — dados podem ser actualizados.':'Offline — a utilizar a última cópia local disponível.'}`;
+}
+async function refreshCentralNotifications(){
+ if(!navigator.onLine){if(!receivableRows.length)await loadReceivablesOfflineSnapshot();if(!payableRows.length)await loadPayablesOfflineSnapshot();}
+ else {if(!receivableRows.length)await loadReceivables();if(!payableRows.length)await loadPayables();}
+ const groups=getCentralAlertGroups();renderCentralNotifications(groups);
+ const parts=centralAlertDescription(groups);
+ if(parts.length){
+  // As contas a receber já têm o alerta diário próprio; não duplicar a notificação.
+  const pSig=groups.payables.map(x=>`${x.id}:${x.balance}`).sort().join('|');if(groups.payables.length)await showCentralLocalNotification('payables','ProGest MZ — Contas a pagar',parts.find(x=>x.startsWith('Contas a pagar'))||'Existem pagamentos pendentes.',pSig||'active');
+  const lSig=groups.lowStock.map(x=>`${x.id}:${x.stock_quantity}`).sort().join('|');if(groups.lowStock.length)await showCentralLocalNotification('lowstock','ProGest MZ — Stock baixo',parts.find(x=>x.startsWith('Stock:'))||'Existem produtos que precisam de reposição.',lSig||'active');
+ }
+ return groups;
+}
+let centralMonitorBusy=false;
+async function runCentralNotificationMonitor(){if(centralMonitorBusy||!companyId)return;centralMonitorBusy=true;try{if(!receivableRows.length)await loadReceivablesOfflineSnapshot();if(!payableRows.length)await loadPayablesOfflineSnapshot();await refreshCentralNotifications();}catch(e){console.warn('Central de notificações:',e)}finally{centralMonitorBusy=false}}
+window.addEventListener('pageshow',()=>{if(companyId)runCentralNotificationMonitor()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&companyId)runCentralNotificationMonitor()});
+window.addEventListener('online',()=>setTimeout(()=>{if(companyId){loadPayables().then(runCentralNotificationMonitor).catch(()=>{});}},1800));
+setInterval(runCentralNotificationMonitor,5*60*1000);
 
 function getProGestVapidPublicKey(){return 'BBm9QYSiILzHeKDxddIaesnftifiSfw73QFp9FfLT-EzWQ6VUnpAYM9GymLnisYpiZBPvFc1Dbty7xZbx6Ibp4s';}
 function vapidKeyBytes(value){const key=String(value||'').trim();if(!key)throw new Error('A chave pública VAPID não está configurada.');const normalized=key.replace(/-/g,'+').replace(/_/g,'/');const padding='='.repeat((4-(normalized.length%4))%4);let raw;try{raw=atob(normalized+padding);}catch(e){throw new Error('A chave pública VAPID não está em formato Base64URL válido.');}const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));if(bytes.length!==65)throw new Error('A chave pública VAPID tem tamanho inválido ('+bytes.length+' bytes; esperado 65).');return bytes;}
@@ -3828,7 +3895,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
  });
 }
 </script>
-<!-- ProGest MZ V47.14.0 — contas a receber offline-first, cache local e monitor de vencimentos. Bootstrap independente V47.7.1: não depende do registo do evento load dentro do script principal. -->
+<!-- ProGest MZ V47.15.0 — central de notificações offline-first para receber, pagar e stock. Bootstrap independente V47.7.1: não depende do registo do evento load dentro do script principal. -->
 <script>
 (function () {
   let started = false;
