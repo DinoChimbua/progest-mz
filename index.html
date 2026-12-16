@@ -16,6 +16,9 @@
 
 <title>ProGest MZ V47.13.1 — Correcção do Registo Push</title>
 <script>
+// Estado global inicializado antes do fluxo de autenticação.
+var receivableMonitorBusy=false;
+
 /* Configuração pública central do Supabase — partilhada por todos os dispositivos.
    Nunca inserir aqui service_role ou qualquer chave secreta. */
 window.PROGEST_SUPABASE_CONFIG = {
@@ -2986,7 +2989,7 @@ function checkReceivableDueAlerts(showToast=false){
  return due.length;
 }
 // Verificação local: funciona com os dados em cache enquanto a aplicação está aberta/em execução.
-let receivableMonitorBusy=false;
+// receivableMonitorBusy já foi inicializado no início do script.
 async function runReceivableOfflineMonitor(){if(receivableMonitorBusy||!companyId)return;receivableMonitorBusy=true;try{if(!receivableRows.length)await loadReceivablesOfflineSnapshot();if(receivableRows.length)checkReceivableDueAlerts(false);}catch(e){console.warn('Monitor offline de cobranças:',e)}finally{receivableMonitorBusy=false}}
 window.addEventListener('online',()=>{setTimeout(()=>{if(companyId)loadReceivables().catch(()=>{});},1500)});
 window.addEventListener('pageshow',()=>runReceivableOfflineMonitor());
