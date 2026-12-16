@@ -14,10 +14,10 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23123d70'/%3E%3Ctext x='32' y='45' font-size='43' text-anchor='middle' font-family='Arial' font-weight='bold' fill='white'%3EP%3C/text%3E%3C/svg%3E">
 
-<title>ProGest MZ V47.13.1 — Correcção do Registo Push</title>
+<title>ProGest MZ V47.15.2 — Correcção Definitiva do Monitor</title>
 <script>
-// Estado global inicializado antes do fluxo de autenticação.
-var receivableMonitorBusy=false;
+// Estado do monitor guardado numa propriedade global, evitando conflitos de escopo/TDZ.
+window.__progestReceivableMonitorBusy = false;
 
 /* Configuração pública central do Supabase — partilhada por todos os dispositivos.
    Nunca inserir aqui service_role ou qualquer chave secreta. */
@@ -2989,8 +2989,8 @@ function checkReceivableDueAlerts(showToast=false){
  return due.length;
 }
 // Verificação local: funciona com os dados em cache enquanto a aplicação está aberta/em execução.
-// receivableMonitorBusy já foi inicializado no início do script.
-async function runReceivableOfflineMonitor(){if(receivableMonitorBusy||!companyId)return;receivableMonitorBusy=true;try{if(!receivableRows.length)await loadReceivablesOfflineSnapshot();if(receivableRows.length)checkReceivableDueAlerts(false);}catch(e){console.warn('Monitor offline de cobranças:',e)}finally{receivableMonitorBusy=false}}
+// O estado global do monitor usa window.__progestReceivableMonitorBusy para evitar TDZ.
+async function runReceivableOfflineMonitor(){if(window.__progestReceivableMonitorBusy||!companyId)return;window.__progestReceivableMonitorBusy=true;try{if(!receivableRows.length)await loadReceivablesOfflineSnapshot();if(receivableRows.length)checkReceivableDueAlerts(false);}catch(e){console.warn('Monitor offline de cobranças:',e)}finally{window.__progestReceivableMonitorBusy=false}}
 window.addEventListener('online',()=>{setTimeout(()=>{if(companyId)loadReceivables().catch(()=>{});},1500)});
 window.addEventListener('pageshow',()=>runReceivableOfflineMonitor());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')runReceivableOfflineMonitor()});
