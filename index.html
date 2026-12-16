@@ -2320,7 +2320,59 @@ async function loadPosProductPhotos(list=products){
 function renderServices(){
  const q=($('serviceSearch')?.value||'').toLowerCase();
  const rows=services.filter(x=>[x.name,x.category,x.description].join(' ').toLowerCase().includes(q));
- $('servicesBody').innerHTML=rows.map(x=>`<tr><td><b>${esc(x.name)}</b>${x.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}<br><span class="small muted">${esc(x.description||'')}</span></td><td>${esc(x.category||'—')}</td><td>${esc(x.unit||'serviço')}</td><td>${money(x.price)}</td><td>${x.active?'Activo':'Inactivo'}</td><td><button class="secondary" onclick="openService('${x.id}')">Editar</button></td></tr>`).join('');
+ $('servicesBody').innerHTML=rows.map(x=>`<tr><td><b>${esc(x.name)}</b>${x.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}<br><span class="small muted">${esc(x.description||'')}</span></td><td>${esc(x.category||'—')}</td><td>${esc(x.unit||'serviço')}</td><td>${money(x.price)}</td><td>${x.active?'Activo':'Inactivo'}</td><td><button class="secondary" onclick="openService('${x.id}')">Editar</button> <button class="danger" onclick="deleteService('${x.id}')">Remover</button></td></tr>`).join('');
+}
+
+async function removePendingCatalogRecord(table,id){
+ const db=await openOfflineDB();
+ try{
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction(PROGEST_OFFLINE_RECORDS_STORE,'readwrite');
+   tx.objectStore(PROGEST_OFFLINE_RECORDS_STORE).delete(id);
+   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+  });
+ }finally{db.close();}
+ const all=JSON.parse(localStorage.getItem('progest_pending_records')||'[]');
+ localStorage.setItem('progest_pending_records',JSON.stringify(all.filter(x=>!(x.local_id===id&&x.table===table))));
+}
+async function deleteService(id){
+ const item=services.find(x=>x.id===id);if(!item)return;
+ if(!confirm(`Remover o serviço "${item.name}"? Esta operação não pode ser desfeita.`))return;
+ if(item.sync_status==='pendente'){
+  const pending=await offlineGetPendingRecords();
+  const queued=pending.find(x=>x.local_id===id&&x.table==='services'&&x.status==='pendente');
+  if(queued){await removePendingCatalogRecord('services',id);services=services.filter(x=>x.id!==id);renderServices();await offlineSaveAppCache();return toast('Serviço pendente removido deste dispositivo.');}
+ }
+ if(!navigator.onLine||!sb)return toast('Ligue-se à internet para remover um serviço já sincronizado.');
+ const r=await sb.from('services').delete().eq('id',id).eq('company_id',companyId);
+ if(r.error)return toast('Não foi possível remover o serviço. Pode estar associado a encomendas ou vendas. '+errText(r.error));
+ await logActivity('delete','services',id,'Removeu o serviço '+item.name,{});
+ services=services.filter(x=>x.id!==id);renderServices();await loadDashboard();await loadReports();
+ toast('Serviço removido com sucesso.');
+}
+async function deleteProduct(id){
+ const item=products.find(x=>x.id===id);if(!item)return;
+ if(!confirm(`Remover o produto "${item.name}"? O histórico de movimentos e vendas pode impedir a eliminação.`))return;
+ if(item.sync_status==='pendente'){
+  const pending=await offlineGetPendingRecords();
+  const queued=pending.find(x=>x.local_id===id&&x.table==='products'&&x.status==='pendente');
+  if(queued){
+   await removePendingCatalogRecord('products',id);
+   if(queued.photo_asset_id)await offlineAssetDelete(queued.photo_asset_id);
+   if(productPhotoUrls[id]){URL.revokeObjectURL(productPhotoUrls[id]);delete productPhotoUrls[id];}
+   products=products.filter(x=>x.id!==id);renderProducts();await offlineSaveAppCache();
+   return toast('Produto pendente removido deste dispositivo.');
+  }
+ }
+ if(!navigator.onLine||!sb)return toast('Ligue-se à internet para remover um produto já sincronizado.');
+ const r=await sb.from('products').delete().eq('id',id).eq('company_id',companyId);
+ if(r.error)return toast('Não foi possível remover o produto. Se já tiver vendas, compras ou movimentos de stock associados, o sistema protege o histórico e bloqueia a eliminação. '+errText(r.error));
+ if(item.photo_path){try{await sb.storage.from('product-photos').remove([item.photo_path]);}catch(e){}}
+ if(item.photo_asset_id)await offlineAssetDelete(item.photo_asset_id);
+ if(productPhotoUrls[id]){URL.revokeObjectURL(productPhotoUrls[id]);delete productPhotoUrls[id];}
+ await logActivity('delete','products',id,'Removeu o produto '+item.name,{});
+ products=products.filter(x=>x.id!==id);renderProducts();await loadDashboard();await loadReports();
+ toast('Produto removido com sucesso.');
 }
 function openService(id=''){
  const x=services.find(a=>a.id===id)||{};
@@ -2547,7 +2599,7 @@ async function confirmProductsExcelImport(){
 function renderProducts(){
  const q=($('productSearch')?.value||'').toLowerCase();
  const rows=products.filter(p=>[p.name,p.sku,p.barcode,p.category].join(' ').toLowerCase().includes(q));
- $('productsBody').innerHTML=rows.map(p=>`<tr><td><img class="productimg" id="img-${p.id}" src="" alt=""></td><td><b>${esc(p.name)}</b>${p.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}<br><span class="small muted">${esc(p.category||'')}</span></td><td>${esc(p.sku||p.barcode||'—')}</td><td>${money(p.purchase_price)}</td><td>${money(p.sale_price)}</td><td>${esc(p.stock_quantity)} ${esc(p.unit||'')}</td><td>${p.expiry_date?`${esc(p.expiry_date)} ${p.expiry_date<new Date().toISOString().slice(0,10)?'<b style="color:#b42318">Vencido</b>':p.expiry_date<=new Date(Date.now()+30*86400000).toISOString().slice(0,10)?'<b style="color:#a65b00">A vencer</b>':''}`:'—'}</td><td>${Number(p.stock_quantity||0)<=0?'<span style="color:#b42318;font-weight:700">Esgotado</span>':Number(p.stock_quantity||0)<=Number(p.minimum_stock||0)?'<span style="color:#a65b00;font-weight:700">Stock baixo</span>':'<span style="color:#167647;font-weight:700">Disponível</span>'}</td><td><button class="secondary" onclick="openProduct('${p.id}')">Editar</button> <button class="secondary" onclick="printProductBarcode('${p.id}')">Etiqueta</button> <button onclick="openStockMovement('${p.id}')">Movimentar</button></td></tr>`).join('');
+ $('productsBody').innerHTML=rows.map(p=>`<tr><td><img class="productimg" id="img-${p.id}" src="" alt=""></td><td><b>${esc(p.name)}</b>${p.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}<br><span class="small muted">${esc(p.category||'')}</span></td><td>${esc(p.sku||p.barcode||'—')}</td><td>${money(p.purchase_price)}</td><td>${money(p.sale_price)}</td><td>${esc(p.stock_quantity)} ${esc(p.unit||'')}</td><td>${p.expiry_date?`${esc(p.expiry_date)} ${p.expiry_date<new Date().toISOString().slice(0,10)?'<b style="color:#b42318">Vencido</b>':p.expiry_date<=new Date(Date.now()+30*86400000).toISOString().slice(0,10)?'<b style="color:#a65b00">A vencer</b>':''}`:'—'}</td><td>${Number(p.stock_quantity||0)<=0?'<span style="color:#b42318;font-weight:700">Esgotado</span>':Number(p.stock_quantity||0)<=Number(p.minimum_stock||0)?'<span style="color:#a65b00;font-weight:700">Stock baixo</span>':'<span style="color:#167647;font-weight:700">Disponível</span>'}</td><td><button class="secondary" onclick="openProduct('${p.id}')">Editar</button> <button class="danger" onclick="deleteProduct('${p.id}')">Remover</button> <button class="secondary" onclick="printProductBarcode('${p.id}')">Etiqueta</button> <button onclick="openStockMovement('${p.id}')">Movimentar</button></td></tr>`).join('');
  rows.forEach(async p=>{
   let u='';
   if(p.photo_asset_id){try{const blob=await offlineAssetGet(p.photo_asset_id);if(blob){if(productPhotoUrls[p.id])URL.revokeObjectURL(productPhotoUrls[p.id]);productPhotoUrls[p.id]=URL.createObjectURL(blob);u=productPhotoUrls[p.id]}}catch(e){}}
