@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23123d70'/%3E%3Ctext x='32' y='45' font-size='43' text-anchor='middle' font-family='Arial' font-weight='bold' fill='white'%3EP%3C/text%3E%3C/svg%3E">
 
-<title>ProGest MZ V47.15.2 — Correcção Definitiva do Monitor</title>
+<title>ProGest MZ V47.15.3 — Auditoria Geral e Sessão Estável</title>
 <script>
 // Estado do monitor guardado numa propriedade global, evitando conflitos de escopo/TDZ.
 window.__progestReceivableMonitorBusy = false;
@@ -572,6 +572,8 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
 
 <script>
 let sb=null, session=null, companyId=null, companyName='', companyLogoPath='', companyLogoUrl='', companyType='mixed', enabledModules={}, services=[], products=[], clients=[], suppliers=[], sales=[], purchases=[], orders=[], expenses=[];
+// Controlo de arranque para evitar duas cargas concorrentes após INITIAL_SESSION/SIGNED_IN.
+let appStartPromise=null, appReadyUserId=null, manualSignOutInProgress=false;
 let currentCompanyData={};
 let payableRows=[];
 
@@ -1014,21 +1016,31 @@ function initSupabase(){
   if(!navigator.onLine&&cached){session={user:cached.user};startApp()}
   return;
  }
- sb=window.supabase.createClient(url,key);
+ sb=window.supabase.createClient(url,key,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
  show($('login'));
- // O Supabase emite PASSWORD_RECOVERY quando o link de recuperação é validado.
- sb.auth.onAuthStateChange(async (event,newSession)=>{
+ // IMPORTANTE: não executar operações assíncronas do Supabase dentro deste callback.
+ // O listener é chamado sob o lock interno do Auth; o arranque é colocado na fila seguinte.
+ sb.auth.onAuthStateChange((event,newSession)=>{
   if(event==='PASSWORD_RECOVERY'){
    passwordRecoveryMode=true;session=newSession;
    hide($('login'));hide($('app'));show($('passwordReset'));
    $('resetPasswordMsg').textContent='Link de recuperação validado. Defina a nova palavra-passe.';
    return;
   }
-  if(event==='SIGNED_OUT'){session=null;return}
-  if(event==='SIGNED_IN' && newSession && !passwordRecoveryMode){
-   session=newSession;
-   try{await startApp()}catch(e){console.error('ProGest startApp:',e);show($('login'));$('loginmsg').textContent='Não foi possível abrir a plataforma: '+errText(e)}
+  if(event==='SIGNED_OUT'){
+   session=null;appReadyUserId=null;
+   if(!manualSignOutInProgress&&!passwordRecoveryMode){hide($('app'));show($('login'));$('loginmsg').textContent='A sessão terminou ou foi revogada. Entre novamente para continuar.';}
+   return;
   }
+  if(newSession)session=newSession;
+  if((event==='INITIAL_SESSION'||event==='SIGNED_IN')&&newSession&&!passwordRecoveryMode){
+   const expectedUserId=newSession.user?.id;
+   setTimeout(()=>{
+    if(!expectedUserId||session?.user?.id!==expectedUserId)return;
+    startApp().catch(e=>{console.error('ProGest startApp ('+event+'):',e);show($('login'));$('loginmsg').textContent='Não foi possível abrir a plataforma: '+errText(e);});
+   },0);
+  }
+  // TOKEN_REFRESHED apenas actualiza a sessão em memória; não reinicia o ERP.
  });
  sb.auth.getSession().then(async ({data,error})=>{
   if(error)throw error;
@@ -1113,9 +1125,18 @@ async function signIn(){
 }
 async function startApp(){
  if(!session?.user?.id)throw new Error('Sessão inválida. Entre novamente.');
- if(!sb){
+ const requestedUserId=session.user.id;
+ if(appReadyUserId===requestedUserId&&companyId){hide($('login'));show($('app'));return;}
+ if(appStartPromise)return appStartPromise;
+ appStartPromise=(async()=>{await startAppInternal();appReadyUserId=requestedUserId;})();
+ try{return await appStartPromise;}finally{appStartPromise=null;}
+}
+async function startAppInternal(){
+ if(!session?.user?.id)throw new Error('Sessão inválida. Entre novamente.');
+ if(!sb||!navigator.onLine){
   const cached=JSON.parse(localStorage.getItem('progest_offline_context')||'null');
   if(!cached?.company?.id)throw new Error('Não existe empresa guardada para acesso offline.');
+  if(cached.user?.id&&cached.user.id!==session.user.id)throw new Error('O utilizador guardado neste dispositivo não corresponde à sessão actual. Ligue-se à internet e entre novamente.');
   currentUserName=cached.user?.name||cached.user?.email||'Utilizador';currentCompanyRole=cached.user?.role||'';
   if(cached.branchSettings)localStorage.setItem('progest_branch_mode_'+cached.company.id,JSON.stringify(cached.branchSettings));
   await setCompany(cached.company);hide($('login'));show($('app'));return;
@@ -1153,11 +1174,13 @@ async function startApp(){
  hide($('login'));show($('app'));
 }
 async function signOut(){
- try{if(sb?.auth)await sb.auth.signOut({scope:'local'})}catch(e){}
- session=null;companyId=null;
+ manualSignOutInProgress=true;
+ try{if(sb?.auth)await sb.auth.signOut({scope:'local'})}catch(e){console.warn('Não foi possível encerrar a sessão remota/local:',e)}
+ session=null;companyId=null;appReadyUserId=null;appStartPromise=null;
  localStorage.removeItem('progest_offline_context');
  hide($('app'));show($('login'));
  $('loginmsg').textContent='Sessão terminada neste dispositivo.';
+ manualSignOutInProgress=false;
 }
 async function loadActiveCompanyLogo(){
  companyLogoPath='';companyLogoUrl='';
