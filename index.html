@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23123d70'/%3E%3Ctext x='32' y='45' font-size='43' text-anchor='middle' font-family='Arial' font-weight='bold' fill='white'%3EP%3C/text%3E%3C/svg%3E">
 
-<title>ProGest MZ V47.15.3 — Auditoria Geral e Sessão Estável</title>
+<title>ProGest MZ V47.16.0 — Importação PDF e Gestão de Registos</title>
 <script>
 // Estado do monitor guardado numa propriedade global, evitando conflitos de escopo/TDZ.
 window.__progestReceivableMonitorBusy = false;
@@ -28,6 +28,7 @@ window.PROGEST_SUPABASE_CONFIG = {
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -192,7 +193,7 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
    </section>
    <section id="page-products" class="page hidden">
     <div class="pagehead"><div><h1>Produtos e stock</h1><div class="muted">Fotografias, preços, entradas, saídas e ajustes por contagem física</div></div><div class="actions"><button class="secondary" onclick="toggleInventoryPanel()">📋 Inventário físico</button><button onclick="openProduct()">+ Novo produto</button></div></div>
-    <div class="panel"><div class="grid2"><div class="field"><label>Pesquisar produto</label><input id="productSearch" placeholder="Nome, SKU ou código de barras..." oninput="renderProducts()"></div><div class="field" style="align-self:end"><button type="button" onclick="openBarcodeScanner('products')">📷 Ler código com câmara</button></div></div><div class="small muted">Também pode usar um leitor USB/Bluetooth: leia o código no campo de pesquisa.</div><div class="actions" style="margin-top:12px"><button type="button" class="secondary" onclick="exportProductsExcel()">⬇ Exportar Excel</button><button type="button" class="secondary" onclick="$('productsExcelInput').click()">⬆ Importar Excel</button><button type="button" class="secondary" onclick="downloadProductsTemplate()">Modelo Excel</button><input id="productsExcelInput" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importProductsExcel(this.files[0]);this.value=''"></div><small class="muted">Importação actualiza produtos pelo ID ou SKU; produtos sem correspondência são criados. Faça cópia de segurança antes de importar.</small></div>
+    <div class="panel"><div class="grid2"><div class="field"><label>Pesquisar produto</label><input id="productSearch" placeholder="Nome, SKU ou código de barras..." oninput="renderProducts()"></div><div class="field" style="align-self:end"><button type="button" onclick="openBarcodeScanner('products')">📷 Ler código com câmara</button></div></div><div class="small muted">Também pode usar um leitor USB/Bluetooth: leia o código no campo de pesquisa.</div><div class="actions" style="margin-top:12px"><button type="button" class="secondary" onclick="exportProductsExcel()">⬇ Exportar Excel</button><button type="button" class="secondary" onclick="$('productsExcelInput').click()">⬆ Importar Excel</button><button type="button" class="secondary" onclick="downloadProductsTemplate()">Modelo Excel</button><button type="button" class="secondary" onclick="$('productsPdfInput').click()">📄 Importar PDF</button><input id="productsPdfInput" type="file" accept="application/pdf,.pdf" style="display:none" onchange="readProductsPDF(this.files[0]);this.value=''"><input id="productsExcelInput" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importProductsExcel(this.files[0]);this.value=''"></div><small class="muted">Importação actualiza produtos pelo ID ou SKU; produtos sem correspondência são criados. Faça cópia de segurança antes de importar.</small></div>
     <div class="panel tablewrap"><table><thead><tr><th>Foto</th><th>Produto</th><th>Código</th><th>Compra</th><th>Venda</th><th>Stock</th><th>Validade</th><th>Estado</th><th>Acção</th></tr></thead><tbody id="productsBody"></tbody></table></div>
     <div class="panel hidden" id="inventoryPanel">
      <div class="pagehead"><div><h2>Inventário físico</h2><div class="muted">Conte os produtos e compare as quantidades físicas com o stock registado.</div></div><button class="secondary" onclick="renderInventoryCount()">Actualizar lista</button></div>
@@ -217,7 +218,7 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
 
    <section id="page-clients" class="page hidden">
     <div class="pagehead"><div><h1>Clientes</h1><div class="muted">Cadastro e contactos</div></div><button onclick="openClient()">+ Novo cliente</button></div>
-    <div class="panel tablewrap"><table><thead><tr><th>Nome</th><th>Telefone</th><th>E-mail</th><th>NUIT</th></tr></thead><tbody id="clientsBody"></tbody></table></div>
+    <div class="panel tablewrap"><table><thead><tr><th>Nome</th><th>Telefone</th><th>E-mail</th><th>NUIT</th><th>Acções</th></tr></thead><tbody id="clientsBody"></tbody></table></div>
    </section>
 
    <section id="page-suppliers" class="page hidden">
@@ -239,7 +240,7 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
 
    <section id="page-expenses" class="page hidden">
     <div class="pagehead"><div><h1>Despesas</h1><div class="muted">Registo de saídas financeiras</div></div><button onclick="openExpense()">+ Nova despesa</button></div>
-    <div class="panel tablewrap"><table><thead><tr><th>Data</th><th>Filial</th><th>Descrição</th><th>Categoria</th><th>Pagamento</th><th>Valor (MZN)</th></tr></thead><tbody id="expensesBody"></tbody></table></div>
+    <div class="panel tablewrap"><table><thead><tr><th>Data</th><th>Filial</th><th>Descrição</th><th>Categoria</th><th>Pagamento</th><th>Valor (MZN)</th><th>Acções</th></tr></thead><tbody id="expensesBody"></tbody></table></div>
    </section>
 
    <section id="page-treasury" class="page hidden">
@@ -2737,7 +2738,25 @@ async function confirmInventoryCount(){
  toast(`Inventário concluído: ${done} ajuste(s).`);await loadAll();renderInventoryCount();
 }
 
-function renderClients(){$('clientsBody').innerHTML=clients.map(c=>`<tr><td>${esc(c.name)}${c.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}</td><td>${esc(c.phone||'—')}</td><td>${esc(c.email||'—')}</td><td>${esc(c.nuit||'—')}</td></tr>`).join('')}
+function renderClients(){const canDelete=['owner','admin'].includes(currentCompanyRole)||isSuperAdmin;$('clientsBody').innerHTML=clients.map(c=>`<tr><td>${esc(c.name)}${c.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}</td><td>${esc(c.phone||'—')}</td><td>${esc(c.email||'—')}</td><td>${esc(c.nuit||'—')}</td><td>${canDelete&&c.sync_status!=='pendente'&&c.id?`<button class="danger" onclick="deleteClient('${c.id}')">Remover</button>`:'—'}</td></tr>`).join('')}
+async function deleteClient(id){
+ if(!['owner','admin'].includes(currentCompanyRole)&&!isSuperAdmin)return toast('Apenas administradores podem remover clientes.');
+ const client=clients.find(c=>c.id===id);if(!client)return toast('Cliente não encontrado.');
+ if(client.sync_status==='pendente'||!navigator.onLine||!sb)return toast('Ligue-se à internet. Clientes pendentes offline não podem ser removidos.');
+ if(!confirm(`Tem a certeza de que pretende remover o cliente \"${client.name}\"? Esta operação não pode ser desfeita.`))return;
+ // Preservar integridade: não remover clientes associados a operações comerciais.
+ const refs=[['sales','customer_id','vendas'],['orders','client_id','encomendas'],['quotations','client_id','cotações']];
+ for(const [table,column,label] of refs){
+  try{const q=await sb.from(table).select('id',{count:'exact',head:true}).eq('company_id',companyId).eq(column,id);
+   if(q.error){console.warn('Verificação de dependências '+table+':',q.error);return toast(`Não foi possível verificar ${label}. Cliente não removido.`);}
+   if((q.count||0)>0)return toast(`Não é possível remover: existem ${q.count} registo(s) associado(s) em ${label}.`);
+  }catch(e){return toast('Falha ao verificar relações do cliente. Nada foi removido.');}
+ }
+ const r=await sb.from('clients').delete().eq('id',id).eq('company_id',companyId).select('id').maybeSingle();
+ if(r.error)return toast('Não foi possível remover o cliente: '+errText(r.error));
+ if(!r.data)return toast('Cliente não removido. Verifique as permissões no Supabase (RLS).');
+ await logActivity('delete','clients',id,'Removeu o cliente '+client.name);toast('Cliente removido.');await loadAll();
+}
 function renderSuppliers(){$('suppliersBody').innerHTML=suppliers.map(c=>`<tr><td>${esc(c.name)}${c.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}</td><td>${esc(c.phone||'—')}</td><td>${esc(c.email||'—')}</td><td>${esc(c.nuit||'—')}</td></tr>`).join('')}
 function renderSales(){$('salesBody').innerHTML=sales.map(s=>`<tr><td>${new Date(s.created_at).toLocaleDateString('pt-MZ')}</td><td>${esc(branchName(s.branch_id))}</td><td>${esc(s.description||'Venda')}</td><td>${esc(s.customer_name||'Consumidor final')}</td><td>${esc(s.quantity)}</td><td>${money(s.amount)}</td><td>${s.sync_status==='pendente'?'<span style="color:#a65b00;font-weight:700">Pendente (offline)</span>':esc(s.status||'completed')}</td></tr>`).join('')}
 function renderPurchases(){$('purchasesBody').innerHTML=purchases.map(p=>`<tr><td>${esc(p.purchase_date||'')}</td><td>${esc(branchName(p.branch_id))}</td><td>${esc(p.invoice_number||'—')}</td><td>${esc(suppliers.find(s=>s.id===p.supplier_id)?.name||'—')}</td><td>${money(p.total)}</td><td>${p.sync_status==='pendente'?'<span style="color:#a65b00;font-weight:700">Pendente offline</span>':esc(p.status)}</td><td>${p.status==='pending'&&p.sync_status!=='pendente'?`<button onclick="receivePurchase('${p.id}')">Confirmar recepção</button>`:'—'}</td></tr>`).join('')}
@@ -2750,7 +2769,8 @@ async function updateOrderStatus(id,status){
  if(r.error||!r.data){toast(r.error?errText(r.error):'Não foi possível actualizar a encomenda.');renderOrders();return;}
  order.status=status;await logActivity('update','orders',id,'Actualizou o estado da encomenda '+(order.order_number||order.description)+' para '+status,{status});toast('Estado da encomenda actualizado.');renderOrders();
 }
-function renderExpenses(){$('expensesBody').innerHTML=expenses.map(e=>`<tr><td>${new Date(e.created_at).toLocaleDateString('pt-MZ')}</td><td>${esc(branchName(e.branch_id))}</td><td>${esc(e.description)}${e.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}</td><td>${esc(e.category||'—')}</td><td>${esc(e.payment_method||'—')}</td><td>${money(e.amount)}</td></tr>`).join('')}
+function canAdminManageRecords(){return isSuperAdmin||['owner','admin'].includes(currentCompanyRole)}
+function renderExpenses(){$('expensesBody').innerHTML=expenses.map(e=>`<tr><td>${new Date(e.created_at).toLocaleDateString('pt-MZ')}</td><td>${esc(branchName(e.branch_id))}</td><td>${esc(e.description)}${e.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}</td><td>${esc(e.category||'—')}</td><td>${esc(e.payment_method||'—')}</td><td>${money(e.amount)}</td><td>${canAdminManageRecords()?`<button class="secondary" onclick="openExpense('${e.id}')">Editar</button> <button class="danger" onclick="deleteExpense('${e.id}')">Eliminar</button>`:'—'}</td></tr>`).join('')}
 function modal(title,body){$('modalHost').innerHTML=`<div class="modalback" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="pagehead"><h2>${title}</h2><button class="secondary" onclick="closeModal()">Fechar</button></div>${body}</div></div>`}
 function closeModal(){stopBarcodeScanner();$('modalHost').innerHTML=''}
 function val(id){return $(id)?.value?.trim()||''}
@@ -3173,13 +3193,68 @@ function printLastSaleReceipt(){
  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Recibo de venda</title><style>body{font:14px Arial;padding:28px;color:#222}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #ccc;padding:8px;text-align:left}.total{text-align:right;margin-top:20px;font-size:18px;font-weight:bold}</style></head><body><h1>${esc(companyName)}</h1><h2>Recibo de venda</h2><p>${s.receipt_number?'Recibo: '+esc(s.receipt_number)+'<br>':''}Data: ${new Date(s.created_at||Date.now()).toLocaleString('pt-MZ')}<br>Cliente: ${esc(s.customer_name||'Consumidor final')}<br>Pagamento: ${esc(s.payment_method||'—')}</p><table><thead><tr><th>Descrição</th><th>Quantidade</th><th>Preço unitário</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><div class="total">Total: ${money(s.amount)}</div><p>Obrigado pela preferência.</p></body></html>`);
  w.document.close();w.focus();setTimeout(()=>w.print(),300);
 }
-function openExpense(){modal('Nova despesa',`<div class="field"><label>Descrição *</label><input id="edesc"></div><div class="grid2"><div class="field"><label>Categoria</label><input id="ecat" placeholder="Transporte, renda, energia..."></div><div class="field"><label>Valor (MZN) *</label><input id="eamount" type="number" min=".01" step=".01"></div><div class="field"><label>Forma de pagamento</label><select id="epay"><option>Numerário</option><option>MPesa</option><option>e-Mola</option><option>M-Kesh</option><option>Transferência bancária</option><option>POS</option></select></div></div>${branchField()}<button onclick="saveExpense()">Guardar despesa</button>`)}
-async function saveExpense(){
- const amount=Number(val('eamount'));if(!val('edesc')||amount<=0)return toast('Preencha descrição e valor.');
- const payload={id:makeLocalId(),company_id:companyId,branch_id:selectedBranchId(),description:val('edesc'),category:val('ecat'),amount,payment_method:val('epay'),created_by:session.user.id,created_at:new Date().toISOString()};
- if(!navigator.onLine){const rec=await offlineQueueRecord('expenses',payload);addPendingLocalRow('expenses',rec.payload,rec.created_at);await offlineSaveAppCache();closeModal();return toast('Despesa guardada offline. Será sincronizada quando a internet voltar.');}
- const r=await sb.from('expenses').insert(payload).select('id').maybeSingle();if(r.error)return toast(errText(r.error));await logActivity('create','expenses',r.data?.id||payload.id,'Registou a despesa '+payload.description,{amount:payload.amount,category:payload.category});closeModal();toast('Despesa guardada.');await loadAll();
+function openExpense(id=''){
+ if(id&&!canAdminManageRecords())return toast('Apenas administradores podem editar despesas.');
+ const e=expenses.find(x=>x.id===id)||{};
+ modal(id?'Editar despesa':'Nova despesa',`<div class="field"><label>Descrição *</label><input id="edesc" value="${esc(e.description||'')}"></div><div class="grid2"><div class="field"><label>Categoria</label><input id="ecat" placeholder="Transporte, renda, energia..." value="${esc(e.category||'')}"></div><div class="field"><label>Valor (MZN) *</label><input id="eamount" type="number" min=".01" step=".01" value="${e.amount??''}"></div><div class="field"><label>Forma de pagamento</label><select id="epay">${['Numerário','MPesa','e-Mola','M-Kesh','Transferência bancária','POS'].map(x=>`<option ${e.payment_method===x?'selected':''}>${x}</option>`).join('')}</select></div></div>${branchField()}<button onclick="saveExpense('${id}')">${id?'Guardar alterações':'Guardar despesa'}</button>`);
+ if(id&&e.branch_id&&$('branchSelect'))$('branchSelect').value=e.branch_id;
 }
+async function saveExpense(id=''){
+ if(id&&!canAdminManageRecords())return toast('Apenas administradores podem editar despesas.');
+ const amount=Number(val('eamount'));if(!val('edesc')||amount<=0)return toast('Preencha descrição e valor.');
+ const old=expenses.find(x=>x.id===id)||{};
+ const payload={company_id:companyId,branch_id:selectedBranchId()||old.branch_id||null,description:val('edesc'),category:val('ecat'),amount,payment_method:val('epay')||null};
+ if(!id){payload.id=makeLocalId();payload.created_by=session.user.id;payload.created_at=new Date().toISOString();}
+ if(!navigator.onLine)return toast('Esta operação requer internet para manter a Tesouraria sincronizada.');
+ const r=id?await sb.from('expenses').update(payload).eq('id',id).eq('company_id',companyId).select('*').maybeSingle():await sb.from('expenses').insert(payload).select('*').maybeSingle();
+ if(r.error)return toast(errText(r.error));
+ await logActivity(id?'update':'create','expenses',id||r.data?.id||payload.id,(id?'Actualizou':'Registou')+' a despesa '+payload.description,{amount:payload.amount,category:payload.category});
+ closeModal();toast(id?'Despesa actualizada.':'Despesa guardada.');await loadAll();
+}
+async function deleteExpense(id){
+ if(!canAdminManageRecords())return toast('Apenas administradores podem eliminar despesas.');
+ const e=expenses.find(x=>x.id===id);if(!e)return;
+ if(e.sync_status==='pendente')return toast('Sincronize a despesa pendente antes de a eliminar.');
+ if(!navigator.onLine||!sb)return toast('Ligue-se à internet para eliminar uma despesa.');
+ if(!confirm(`Eliminar a despesa “${e.description}” no valor de ${money(e.amount)} MZN? A operação pode afectar os relatórios financeiros.`))return;
+ const r=await sb.from('expenses').delete().eq('id',id).eq('company_id',companyId).select('id').maybeSingle();
+ if(r.error)return toast('Não foi possível eliminar a despesa: '+errText(r.error));
+ await logActivity('delete','expenses',id,'Eliminou a despesa '+e.description,{amount:e.amount,category:e.category});
+ expenses=expenses.filter(x=>x.id!==id);renderExpenses();await loadDashboard();await loadReports();toast('Despesa eliminada.');
+}
+
+// Leitura de PDF: extrai texto e apresenta pré-visualização; não grava nada sem confirmação.
+async function readProductsPDF(file){
+ if(!file)return;if(file.type!=='application/pdf'&&!file.name.toLowerCase().endsWith('.pdf'))return toast('Seleccione um ficheiro PDF válido.');
+ if(!window.pdfjsLib)return toast('Leitor PDF indisponível. Verifique a ligação à Internet e tente novamente.');
+ try{
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const data=new Uint8Array(await file.arrayBuffer()),pdf=await pdfjsLib.getDocument({data}).promise;let lines=[];
+  for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n),content=await page.getTextContent();let items=content.items.filter(x=>x.str&&x.str.trim());let buckets=[];
+   for(const it of items){const y=Math.round(it.transform[5]);let row=buckets.find(b=>Math.abs(b.y-y)<=3);if(!row)buckets.push(row={y,parts:[]});row.parts.push({x:it.transform[4],t:it.str.trim()});}
+   buckets.sort((a,b)=>b.y-a.y).forEach(row=>lines.push(row.parts.sort((a,b)=>a.x-b.x).map(x=>x.t).join(' | ')));
+  }
+  const parsed=[];for(const line of lines){if(!line.trim())continue;const cells=line.split(/\s{2,}|\s*\|\s*/).map(x=>x.trim()).filter(Boolean);if(cells.length<2)continue;const low=line.toLowerCase();if(/produto|descri[cç][aã]o|artigo|quantidade|pre[cç]o/.test(low)&&/produto|descri[cç][aã]o/.test(low))continue;
+   const nums=line.match(/-?\d+[.,]\d{1,2}/g)||[];const name=cells.find(c=>/[a-záàâãéêíóôõúç]/i.test(c)&&!/^\d+$/.test(c));if(!name)continue;
+   const price=nums.length?Number(nums[nums.length-1].replace(',','.')):0;const sku=cells.find(c=>/^[A-Z0-9._/-]{3,}$/i.test(c)&&c!==name)||'';
+   parsed.push({name:name.replace(/^[\d.)-]+\s*/,''),sku,purchase_price:0,sale_price:price,stock_quantity:0,minimum_stock:0,category:'',unit:'unidade'});
+  }
+  const unique=parsed.filter((x,i,a)=>a.findIndex(y=>y.name.toLowerCase()===x.name.toLowerCase()&&y.sku===x.sku)===i);
+  if(!unique.length)return toast('Não foi possível identificar uma tabela de produtos. Se o PDF for digitalizado como imagem, será necessário OCR; por agora, use um PDF com texto seleccionável.');
+  window._pendingProductsPDF=unique;
+  const rows=unique.map((x,i)=>`<tr><td><input data-pdf-name="${i}" value="${esc(x.name)}"></td><td><input data-pdf-sku="${i}" value="${esc(x.sku)}"></td><td><input data-pdf-price="${i}" type="number" min="0" step=".01" value="${x.sale_price}"></td></tr>`).join('');
+  modal('Pré-visualizar produtos extraídos do PDF',`<div class="notice">Foram identificados ${unique.length} produtos. Confirme e corrija os campos antes de importar. Quantidade e custo não são inferidos quando o documento não os identifica com segurança.</div><div class="tablewrap"><table><thead><tr><th>Produto</th><th>Código</th><th>Preço de venda</th></tr></thead><tbody>${rows}</tbody></table></div><div class="actions"><button onclick="confirmProductsPDFImport()">Confirmar importação</button><button class="secondary" onclick="window._pendingProductsPDF=null;closeModal()">Cancelar</button></div>`);
+ }catch(e){console.error(e);toast('Erro ao ler PDF: '+(e.message||e));}
+}
+async function confirmProductsPDFImport(){
+ if(!navigator.onLine||!sb)return toast('A importação de produtos PDF requer ligação à internet.');
+ const rows=window._pendingProductsPDF||[];if(!rows.length)return toast('Não existem produtos para importar.');
+ try{const payload=rows.map((x,i)=>({id:makeLocalId(),company_id:companyId,name:$(`[data-pdf-name="${i}"]`).value.trim(),sku:$(`[data-pdf-sku="${i}"]`).value.trim()||null,purchase_price:0,sale_price:Number($(`[data-pdf-price="${i}"]`).value||0),stock_quantity:0,minimum_stock:0,unit:'unidade',active:true,created_by:session.user.id,created_at:new Date().toISOString()})).filter(x=>x.name);
+  if(!payload.length)return toast('Informe pelo menos um nome de produto.');const r=await sb.from('products').insert(payload).select('*');if(r.error)throw r.error;
+  products.push(...(r.data||[]));await logActivity('create','products',null,'Importou '+payload.length+' produtos através de PDF',{count:payload.length});window._pendingProductsPDF=null;closeModal();renderProducts();await loadDashboard();toast(`${payload.length} produto(s) importado(s).`);
+ }catch(e){console.error(e);toast('Falha na importação PDF: '+errText(e));}
+}
+
 function openOrder(){modal('Nova encomenda',`<div class="grid2"><div class="field"><label>Número da encomenda</label><input id="onum"></div><div class="field"><label>Cliente</label><select id="oclient">${clientOptions()}</select></div><div class="field"><label>Nome do cliente (se não estiver cadastrado)</label><input id="oname"></div><div class="field"><label>Prazo de entrega</label><input id="odue" type="date"></div><div class="field"><label>Quantidade</label><input id="oqty" type="number" min="1" value="1"></div><div class="field"><label>Valor total (MZN)</label><input id="ototal" type="number" min="0" step=".01"></div><div class="field"><label>Adiantamento (MZN)</label><input id="oadvance" type="number" min="0" step=".01" value="0"></div></div><div class="field"><label>Descrição do trabalho/encomenda *</label><textarea id="odesc" rows="3"></textarea></div><div class="field"><label>Observações</label><textarea id="onotes"></textarea></div>${branchField()}<button onclick="saveOrder()">Guardar encomenda</button>`)}
 async function saveOrder(){
  const c=clients.find(x=>x.id===val('oclient'));if(!val('odesc'))return toast('Informe a descrição.');
