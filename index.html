@@ -371,6 +371,23 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
     <div class="pagehead"><div><h1>Administração global</h1><div class="muted">Gestão de empresas, estado e validade das licenças.</div></div><button onclick="loadGlobalCompanies()">Actualizar lista</button></div>
     <div class="notice">Área exclusiva do Super Administrador. Apenas este perfil pode autorizar renovações. Administradores de empresas e outros utilizadores não podem alterar datas nem reactivar licenças. Criar uma empresa não associa automaticamente utilizadores nem concede acesso aos dados.</div>
     <div class="notice" style="border-left:5px solid var(--orange)"><b>Política de renovação:</b> aviso 7 dias antes; 3 dias de tolerância após o vencimento; bloqueio a partir do 4.º dia. A renovação só é confirmada pelo Super Administrador.</div>
+    <div class="panel" id="executiveLicenseDashboard">
+     <div class="pagehead"><div><h2>Dashboard executivo</h2><div class="muted">Indicadores de crescimento, renovações e receitas registadas.</div></div><button class="secondary" onclick="loadExecutiveLicenseDashboard()">Actualizar indicadores</button></div>
+     <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+      <div class="card"><div class="muted">Receita MZN — mês actual</div><div class="num" id="execRevenueMonth">—</div></div>
+      <div class="card"><div class="muted">Receita MZN — ano actual</div><div class="num" id="execRevenueYear">—</div></div>
+      <div class="card"><div class="muted">Renovações este ano</div><div class="num" id="execRenewalsYear">—</div></div>
+      <div class="card"><div class="muted">Renovações sem valor registado</div><div class="num" id="execPendingPayments">—</div></div>
+      <div class="card"><div class="muted">Licenças a vencer (30 dias)</div><div class="num" id="execDue30">—</div></div>
+      <div class="card"><div class="muted">Empresas criadas este ano</div><div class="num" id="execNewCompanies">—</div></div>
+     </div>
+     <div class="grid2" style="margin-top:14px">
+      <div class="card"><h3>Receitas mensais em MZN</h3><canvas id="execRevenueChart" height="190" aria-label="Gráfico de receitas mensais em MZN"></canvas><div class="small muted">Somente pagamentos registados em MZN; moedas diferentes não são somadas.</div></div>
+      <div class="card"><h3>Novas empresas por mês</h3><canvas id="execCompaniesChart" height="190" aria-label="Gráfico de novas empresas por mês"></canvas><div class="small muted">Baseado na data de criação disponível no registo da empresa.</div></div>
+     </div>
+     <div class="actions" style="margin-top:12px"><button class="secondary" onclick="exportExecutiveDashboardCSV()">Exportar resumo executivo CSV</button><button class="secondary" onclick="printExecutiveDashboard()">Imprimir / Guardar PDF</button></div>
+     <div id="execDashboardMessage" class="small muted">Aguardando carregamento dos indicadores.</div>
+    </div>
     <div class="panel">
      <h2>Resumo comercial das licenças</h2>
      <div class="grid2">
@@ -1325,7 +1342,7 @@ document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',async
  if(required&&!await hasCompanyPermission(required)){toast('Não tem permissão para consultar este módulo.');return;}
  document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');
  document.querySelectorAll('.page').forEach(x=>hide(x));show($('page-'+b.dataset.page));
- if(b.dataset.page==='dashboard')loadDashboard();if(b.dataset.page==='reports'){loadReports();loadStockHistory()}if(b.dataset.page==='users'){prepareUserInviteForm();loadCompanyUsers();}if(b.dataset.page==='audit')loadActivityHistory();if(b.dataset.page==='superadmin'){loadGlobalCompanies();loadLicenseCommercial();}if(b.dataset.page==='treasury')loadTreasury();if(b.dataset.page==='finance')loadFinanceAnalysis();if(b.dataset.page==='receivables')loadReceivables();if(b.dataset.page==='quotes')loadQuotations();if(b.dataset.page==='hr')loadHR();if(b.dataset.page==='branches')loadBranches();if(b.dataset.page==='payables')loadPayables();if(b.dataset.page==='notification-settings'){refreshPushSettings();refreshCentralNotifications()}
+ if(b.dataset.page==='dashboard')loadDashboard();if(b.dataset.page==='reports'){loadReports();loadStockHistory()}if(b.dataset.page==='users'){prepareUserInviteForm();loadCompanyUsers();}if(b.dataset.page==='audit')loadActivityHistory();if(b.dataset.page==='superadmin'){loadGlobalCompanies();loadLicenseCommercial();loadExecutiveLicenseDashboard();}if(b.dataset.page==='treasury')loadTreasury();if(b.dataset.page==='finance')loadFinanceAnalysis();if(b.dataset.page==='receivables')loadReceivables();if(b.dataset.page==='quotes')loadQuotations();if(b.dataset.page==='hr')loadHR();if(b.dataset.page==='branches')loadBranches();if(b.dataset.page==='payables')loadPayables();if(b.dataset.page==='notification-settings'){refreshPushSettings();refreshCentralNotifications()}
 }));
 
 async function loadBranches(){
@@ -1553,6 +1570,51 @@ async function confirmLicenseRenewal(id){
  await logActivityForCompany(id,'update','licenses',id,'Renovou a licença da empresa',{new_expiry:expiry,payment_reference:val('licensePaymentRef')||null,amount,currency:paymentMeta.currency,payment_method:paymentMeta.payment_method});
  closeModal();toast('Licença renovada com sucesso.');await loadGlobalCompanies();
 }
+let executiveDashboardData={payments:[],companies:[],monthlyRevenue:[],monthlyCompanies:[]};
+function executiveMonthLabels(){return ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];}
+function drawExecutiveBars(canvasId,values,labels){
+ const canvas=$(canvasId);if(!canvas)return;const rect=canvas.getBoundingClientRect(),w=Math.max(280,Math.floor(rect.width||320)),h=190,dpr=window.devicePixelRatio||1;canvas.width=w*dpr;canvas.height=h*dpr;canvas.style.width='100%';canvas.style.height=h+'px';const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);
+ const pad={l:34,r:8,t:12,b:28},cw=w-pad.l-pad.r,ch=h-pad.t-pad.b,max=Math.max(1,...values.map(Number)),step=cw/Math.max(1,values.length),bar=Math.max(5,step*.56);
+ ctx.font='10px sans-serif';ctx.textAlign='right';ctx.fillStyle='#64748b';for(let i=0;i<=4;i++){const y=pad.t+ch-(ch*i/4);ctx.strokeStyle='rgba(120,130,145,.22)';ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillText(String(Math.round(max*i/4)),pad.l-5,y+3);}
+ values.forEach((v,i)=>{const bh=(Number(v)||0)/max*ch,x=pad.l+i*step+(step-bar)/2,y=pad.t+ch-bh;ctx.fillStyle='#2563eb';ctx.fillRect(x,y,bar,bh);ctx.fillStyle='#64748b';ctx.textAlign='center';ctx.fillText(labels[i]||'',x+bar/2,h-8);});
+}
+async function loadExecutiveLicenseDashboard(){
+ if(!isSuperAdmin)return toast('Acesso reservado ao Super Administrador.');
+ const msg=$('execDashboardMessage');if(msg)msg.textContent='A carregar indicadores executivos…';
+ const now=new Date(),year=now.getFullYear(),month=now.getMonth(),labels=executiveMonthLabels();
+ const [payRes,companyRes,listRes]=await Promise.all([
+  sb.from('company_license_renewals').select('id,company_id,amount,currency,payment_method,payment_date,created_at,new_expiry').order('created_at',{ascending:false}).limit(5000),
+  sb.from('companies').select('id,name,status,created_at,license_expires_at').limit(5000),
+  sb.rpc('superadmin_list_companies')
+ ]);
+ if(payRes.error){if(msg)msg.textContent='Não foi possível carregar os pagamentos: '+errText(payRes.error);return;}
+ if(companyRes.error){if(msg)msg.textContent='Não foi possível carregar as datas das empresas: '+errText(companyRes.error);return;}
+ const payments=payRes.data||[],companies=companyRes.data||[],allCompanies=listRes.data||companies;
+ const paid=payments.filter(x=>x.amount!==null&&x.amount!==undefined&&x.payment_date);
+ const inYear=paid.filter(x=>new Date(x.payment_date).getFullYear()===year),inMonth=inYear.filter(x=>new Date(x.payment_date).getMonth()===month);
+ const sumMzn=rows=>rows.filter(x=>(x.currency||'MZN')==='MZN').reduce((a,x)=>a+Number(x.amount||0),0);
+ const due30=allCompanies.filter(c=>c.status==='active'&&c.license_expires_at&&(()=>{const d=Math.ceil((new Date(c.license_expires_at+'T00:00:00')-new Date(new Date().toDateString()))/86400000);return d>=0&&d<=30;})()).length;
+ const pending=payments.filter(x=>x.amount===null||x.amount===undefined).length;
+ const createdThisYear=companies.filter(c=>c.created_at&&new Date(c.created_at).getFullYear()===year).length;
+ const set=(id,v)=>{if($(id))$(id).textContent=String(v)};
+ const fmt=v=>Number(v||0).toLocaleString('pt-MZ',{minimumFractionDigits:2,maximumFractionDigits:2});
+ set('execRevenueMonth',fmt(sumMzn(inMonth))+' MZN');set('execRevenueYear',fmt(sumMzn(inYear))+' MZN');set('execRenewalsYear',payments.filter(x=>x.created_at&&new Date(x.created_at).getFullYear()===year).length);set('execPendingPayments',pending);set('execDue30',due30);set('execNewCompanies',createdThisYear);
+ const monthlyRevenue=Array(12).fill(0),monthlyCompanies=Array(12).fill(0);
+ inYear.filter(x=>(x.currency||'MZN')==='MZN').forEach(x=>monthlyRevenue[new Date(x.payment_date).getMonth()]+=Number(x.amount||0));
+ companies.filter(c=>c.created_at&&new Date(c.created_at).getFullYear()===year).forEach(c=>monthlyCompanies[new Date(c.created_at).getMonth()]++);
+ executiveDashboardData={payments,companies,monthlyRevenue,monthlyCompanies,year};
+ drawExecutiveBars('execRevenueChart',monthlyRevenue,labels);drawExecutiveBars('execCompaniesChart',monthlyCompanies,labels);
+ if(msg)msg.textContent='Indicadores actualizados em '+now.toLocaleString('pt-MZ')+'. Valores de moedas diferentes são apresentados separadamente no histórico; o gráfico financeiro considera apenas MZN. Pagamentos pendentes representam renovações sem valor registado.';
+}
+function exportExecutiveDashboardCSV(){
+ if(!isSuperAdmin)return toast('Acesso reservado ao Super Administrador.');
+ const d=executiveDashboardData;if(!d.payments.length&&!d.companies.length)return toast('Actualize primeiro os indicadores.');
+ const rows=[['Tipo','Mês','Valor','Moeda','Quantidade'],...d.monthlyRevenue.map((v,i)=>['Receita mensal',executiveMonthLabels()[i],v,'MZN','']),...d.monthlyCompanies.map((v,i)=>['Novas empresas',executiveMonthLabels()[i],'','',v])];
+ const csv='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ProGest_Dashboard_Executivo_'+(d.year||new Date().getFullYear())+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function printExecutiveDashboard(){if(!isSuperAdmin)return toast('Acesso reservado ao Super Administrador.');const el=$('executiveLicenseDashboard');if(!el)return;const w=window.open('','_blank');if(!w)return toast('Permita janelas pop-up para imprimir ou guardar em PDF.');const printable=el.cloneNode(true);el.querySelectorAll('canvas').forEach((c,i)=>{const img=printable.querySelectorAll('canvas')[i];if(img){const image=document.createElement('img');image.src=c.toDataURL('image/png');image.style.width='100%';image.style.maxWidth='700px';img.replaceWith(image);}});w.document.write('<html><head><title>ProGest MZ — Dashboard Executivo</title><style>body{font:14px Arial;padding:24px;color:#172033}h2,h3{margin:8px 0}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.card{border:1px solid #ddd;padding:12px;margin:5px}.num{font-size:22px;font-weight:bold}canvas{max-width:100%}.muted{color:#667}</style></head><body>'+printable.innerHTML+'</body></html>');w.document.close();w.focus();setTimeout(()=>w.print(),400);}
+window.addEventListener('resize',()=>{if(isSuperAdmin&&executiveDashboardData.monthlyRevenue?.length){drawExecutiveBars('execRevenueChart',executiveDashboardData.monthlyRevenue,executiveMonthLabels());drawExecutiveBars('execCompaniesChart',executiveDashboardData.monthlyCompanies,executiveMonthLabels());}});
+
 let licenseCommercialRows=[];
 async function loadLicenseCommercial(){
  if(!isSuperAdmin)return toast('Acesso reservado ao Super Administrador.');
