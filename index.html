@@ -1500,7 +1500,7 @@ async function loadGlobalCompanies(){
   const safeName=escapeHtml(c.name||'');
   const actions=archived
    ? `<button class="secondary" onclick="showCompanyLicenseHistory('${c.id}','${safeName}')">Histórico</button> <button class="success" onclick="restoreGlobalCompany('${c.id}','${safeName}')">Restaurar empresa</button>`
-   : `<button class="secondary" onclick="renewCompanyLicense('${c.id}','${safeName}','${c.license_expires_at||''}')">Renovar licença</button> <button class="secondary" onclick="showCompanyLicenseHistory('${c.id}','${safeName}')">Histórico</button> <button class="secondary" onclick="editGlobalCompany('${c.id}',decodeURIComponent('${encodeURIComponent(c.name||'')}'),decodeURIComponent('${encodeURIComponent(c.nuit||'')}'),decodeURIComponent('${encodeURIComponent(c.business_type||'')}'),decodeURIComponent('${encodeURIComponent(c.status||'')}'),decodeURIComponent('${encodeURIComponent(c.license_expires_at||'')}'))">Editar dados</button> <button class="danger" onclick="deactivateGlobalCompany('${c.id}')" ${c.status==='suspended'?'disabled':''}>Suspender</button> <button class="danger" onclick="archiveGlobalCompany('${c.id}','${safeName}')">Remover empresa</button>`;
+   : `<button class="secondary" onclick="renewCompanyLicense('${c.id}','${safeName}','${c.license_expires_at||''}')">Renovar licença</button> <button class="secondary" onclick="editLicenseBilling('${c.id}','${safeName}')">Pagamento recorrente</button> <button class="secondary" onclick="showCompanyLicenseHistory('${c.id}','${safeName}')">Histórico</button> <button class="secondary" onclick="editGlobalCompany('${c.id}',decodeURIComponent('${encodeURIComponent(c.name||'')}'),decodeURIComponent('${encodeURIComponent(c.nuit||'')}'),decodeURIComponent('${encodeURIComponent(c.business_type||'')}'),decodeURIComponent('${encodeURIComponent(c.status||'')}'),decodeURIComponent('${encodeURIComponent(c.license_expires_at||'')}'))">Editar dados</button> <button class="danger" onclick="deactivateGlobalCompany('${c.id}')" ${c.status==='suspended'?'disabled':''}>Suspender</button> <button class="danger" onclick="archiveGlobalCompany('${c.id}','${safeName}')">Remover empresa</button>`;
   return `<tr><td>${safeName}</td><td>${escapeHtml(c.nuit||'—')}</td><td>${escapeHtml(c.business_type||'—')}</td><td>${escapeHtml(c.status||'')}</td><td>${escapeHtml(c.license_expires_at||'Sem data')}</td><td><span class="badge">${ls.label}</span></td><td>${Number(c.user_count||0)}</td><td>${actions}</td></tr>`;
  }).join('')||'<tr><td colspan="8">Ainda não existem empresas.</td></tr>';
 }
@@ -1548,6 +1548,35 @@ function licenseState(expiry){
  if(days===0)return {state:'vence_hoje',label:'Vence hoje',daysAfterExpiry:0};
  if(days<=3)return {state:'tolerancia',label:'Em tolerância ('+days+'/3)',daysAfterExpiry:days};
  return {state:'bloqueada',label:'Bloqueada',daysAfterExpiry:days};
+}
+async function editLicenseBilling(companyIdValue,companyNameValue){
+ if(!isSuperAdmin)return toast('Operação reservada ao Super Administrador.');
+ modal('Pagamento recorrente — '+escapeHtml(companyNameValue),'<div id="licenseBillingMount"><div id="licenseBillingFormStatus" class="small muted">A carregar configuração…</div></div>');
+ const result=await sb.rpc('superadmin_get_license_billing',{p_company_id:companyIdValue});
+ if(result.error){const el=$('licenseBillingFormStatus');if(el)el.textContent='Não foi possível carregar: '+errText(result.error)+'. Execute a migração V47.19.1.';return;}
+ const d=result.data||{};
+ const period=d.billing_period||'monthly';
+ const method=d.payment_method||'';
+ const form=`<div class="notice">Defina o preço e a periodicidade esperada. Alterar estes dados afecta apenas cobranças futuras; os pagamentos anteriores permanecem no histórico.</div>
+ <div class="grid2"><div class="field"><label>Valor por período</label><input id="licenseBillingAmount" type="number" min="0" step="0.01" value="${d.recurring_amount??''}" placeholder="Ex.: 1500"></div>
+ <div class="field"><label>Moeda</label><select id="licenseBillingCurrency"><option value="MZN" ${d.currency==='MZN'?'selected':''}>MZN</option><option value="USD" ${d.currency==='USD'?'selected':''}>USD</option><option value="ZAR" ${d.currency==='ZAR'?'selected':''}>ZAR</option><option value="EUR" ${d.currency==='EUR'?'selected':''}>EUR</option></select></div>
+ <div class="field"><label>Periodicidade</label><select id="licenseBillingPeriod"><option value="monthly" ${period==='monthly'?'selected':''}>Mensal</option><option value="quarterly" ${period==='quarterly'?'selected':''}>Trimestral</option><option value="annual" ${period==='annual'?'selected':''}>Anual</option></select></div>
+ <div class="field"><label>Método habitual</label><select id="licenseBillingMethod"><option value="">Não definido</option><option value="mpesa" ${method==='mpesa'?'selected':''}>M-Pesa</option><option value="emola" ${method==='emola'?'selected':''}>e-Mola</option><option value="mkesh" ${method==='mkesh'?'selected':''}>mKesh</option><option value="bank" ${method==='bank'?'selected':''}>Banco</option><option value="cash" ${method==='cash'?'selected':''}>Numerário</option><option value="pos" ${method==='pos'?'selected':''}>POS</option><option value="other" ${method==='other'?'selected':''}>Outro</option></select></div>
+ <div class="field"><label>Próxima data de pagamento</label><input id="licenseBillingNextDate" type="date" value="${d.next_payment_date||''}"></div></div>
+ <div class="field"><label>Observações</label><textarea id="licenseBillingNotes" rows="2" maxlength="500">${escapeHtml(d.notes||'')}</textarea></div>
+ <button onclick="saveLicenseBilling('${companyIdValue}')">Guardar configuração</button><div id="licenseBillingFormStatus" class="small muted" aria-live="polite"></div>`;
+ const host=$('licenseBillingMount');if(host)host.innerHTML=form;
+}
+async function saveLicenseBilling(companyIdValue){
+ if(!isSuperAdmin)return toast('Operação reservada ao Super Administrador.');
+ const raw=val('licenseBillingAmount'),amount=raw===''?null:Number(raw);
+ if(raw!==''&&(!Number.isFinite(amount)||amount<0))return toast('Introduza um valor válido, igual ou superior a zero.');
+ const status=$('licenseBillingFormStatus');if(status)status.textContent='A guardar…';
+ const r=await sb.rpc('superadmin_save_license_billing',{p_company_id:companyIdValue,p_recurring_amount:amount,p_currency:val('licenseBillingCurrency'),p_billing_period:val('licenseBillingPeriod'),p_payment_method:val('licenseBillingMethod')||null,p_next_payment_date:val('licenseBillingNextDate')||null,p_notes:val('licenseBillingNotes')||null});
+ if(r.error){if(status)status.textContent='Erro ao guardar: '+errText(r.error);return;}
+ if(status)status.textContent='Configuração guardada.';
+ await logActivityForCompany(companyIdValue,'update','licenses',companyIdValue,'Actualizou a configuração de pagamento recorrente da licença',{amount,currency:val('licenseBillingCurrency'),period:val('licenseBillingPeriod'),next_payment_date:val('licenseBillingNextDate')||null});
+ toast('Configuração de pagamento recorrente guardada.');
 }
 function renewCompanyLicense(id,name,expiry){
  if(!isSuperAdmin)return toast('Só o Super Administrador pode renovar licenças.');
