@@ -369,9 +369,10 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
    </section>
    <section id="page-superadmin" class="page hidden">
     <div class="pagehead"><div><h1>Administração global</h1><div class="muted">Gestão de empresas, estado e validade das licenças.</div></div><button onclick="loadGlobalCompanies()">Actualizar lista</button></div>
-    <div class="notice">Área exclusiva do superadministrador. Criar uma empresa não associa automaticamente utilizadores nem concede acesso aos dados.</div>
+    <div class="notice">Área exclusiva do Super Administrador. Apenas este perfil pode autorizar renovações. Administradores de empresas e outros utilizadores não podem alterar datas nem reactivar licenças. Criar uma empresa não associa automaticamente utilizadores nem concede acesso aos dados.</div>
+    <div class="notice" style="border-left:5px solid var(--orange)"><b>Política de renovação:</b> aviso 7 dias antes; 3 dias de tolerância após o vencimento; bloqueio a partir do 4.º dia. A renovação só é confirmada pelo Super Administrador.</div>
     <div class="panel"><h2>Registar empresa</h2><div class="grid2"><div class="field"><label>Nome da empresa *</label><input id="gaName"></div><div class="field"><label>NUIT</label><input id="gaNuit"></div><div class="field"><label>Tipo de actividade</label><input id="gaType" placeholder="Comércio, serviços, gráfica..."></div><div class="field"><label>Modo de funcionamento *</label><select id="gaBranchMode"><option value="single">Sede única</option><option value="multi">Multifiliais</option></select><small class="muted">Pode alterar esta configuração posteriormente na gestão da empresa.</small></div><div class="field"><label>Validade da licença</label><input id="gaExpiry" type="date"></div><div class="field"><label>Logótipo da empresa</label><input id="gaLogo" type="file" accept="image/png,image/jpeg,image/webp"></div></div><button onclick="createGlobalCompany()">Registar empresa</button><div id="gaMessage" class="small muted"></div></div>
-    <div class="panel tablewrap"><h2>Empresas registadas</h2><table><thead><tr><th>Empresa</th><th>NUIT</th><th>Actividade</th><th>Estado</th><th>Validade</th><th>Utilizadores</th><th>Acção</th></tr></thead><tbody id="globalCompaniesBody"><tr><td colspan="7">Carregue a lista.</td></tr></tbody></table></div>
+    <div class="panel tablewrap"><h2>Empresas registadas</h2><table><thead><tr><th>Empresa</th><th>NUIT</th><th>Actividade</th><th>Estado</th><th>Validade</th><th>Estado da licença</th><th>Utilizadores</th><th>Acção</th></tr></thead><tbody id="globalCompaniesBody"><tr><td colspan="8">Carregue a lista.</td></tr></tbody></table></div>
    </section>
 
    <section id="page-hr" class="page hidden">
@@ -616,6 +617,7 @@ let currentUserName='', currentUsername='';
 let hrEmployees=[],hrDepartments=[],hrPositions=[],hrContracts=[],hrAttendance=[],hrLeaveRequests=[],hrEditingEmployeeId=null,hrCanManage=false;
 let hrPayrollPeriods=[],hrPayrollItems=[],hrPayrollComponents=[],hrEmployeeCompensations=[],hrStatutoryRules=[],hrPayrollLines=[];
 let isSuperAdmin=false;
+let activeLicenseState={expiresAt:null,state:'sem_data',daysAfterExpiry:0};
 let auditRowsCache=[],auditCompanyNames={},auditOffset=0,auditPageSize=200,auditHasMore=false;
 const USER_PERMISSIONS=[['stock_view','Consultar stock'],['stock_manage','Gerir stock/produtos'],['product_photo_manage','Carregar/alterar fotografias'],['product_price_manage','Alterar preços'],['sales_view','Consultar vendas'],['sales_manage','Gerir vendas'],['orders_view','Consultar encomendas'],['orders_manage','Gerir encomendas'],['clients_view','Consultar clientes'],['clients_manage','Gerir clientes'],['services_view','Consultar serviços'],['services_manage','Gerir serviços'],['expenses_view','Consultar despesas'],['expenses_manage','Gerir despesas'],['reports_view','Consultar relatórios'],['treasury_view','Consultar tesouraria'],['treasury_manage','Gerir tesouraria'],['customer_receipts_manage','Registar recebimentos de clientes']];
 const MODULES=[['services','Serviços'],['products','Produtos e stock'],['sales','Vendas'],['purchases','Compras'],['clients','Clientes'],['suppliers','Fornecedores'],['orders','Encomendas / produção'],['expenses','Despesas'],['treasury','Tesouraria'],['finance','Análise financeira'],['receivables','Contas a receber'],['payables','Contas a pagar'],['quotes','Cotações'],['hr','Recursos Humanos'],['reports','Relatórios']];
@@ -1153,11 +1155,11 @@ async function startAppInternal(){
  $('loginmsg').textContent='A localizar as empresas associadas...';
  let memberships=[];
  if(profile?.system_role==='super_admin'){
-  const r=await withTimeout(sb.from('companies').select('id,name,status,business_type').eq('status','active').order('name'),20000,'A consulta das empresas');
+  const r=await withTimeout(sb.from('companies').select('id,name,status,business_type,license_expires_at').eq('status','active').order('name'),20000,'A consulta das empresas');
   if(r.error)throw new Error('Erro ao consultar companies: '+errText(r.error));
   memberships=r.data||[];
  }else{
-  const r=await withTimeout(sb.from('company_users').select('company_id,companies(id,name,status,business_type)').eq('user_id',session.user.id).eq('active',true),20000,'A consulta das empresas do utilizador');
+  const r=await withTimeout(sb.from('company_users').select('company_id,companies(id,name,status,business_type,license_expires_at)').eq('user_id',session.user.id).eq('active',true),20000,'A consulta das empresas do utilizador');
   if(r.error)throw new Error('Erro ao consultar company_users: '+errText(r.error));
   memberships=(r.data||[]).map(x=>x.companies).filter(Boolean);
  }
@@ -1202,6 +1204,8 @@ async function loadActiveCompanyLogo(){
 async function setCompany(c){
  currentCompanyData=(c&&typeof c==='object')?{...c}:{};
  companyId=c.id;companyName=c.name;
+ activeLicenseState=licenseState(c.license_expires_at||null);
+ if(navigator.onLine&&sb){try{const lic=await sb.from('companies').select('license_expires_at,status').eq('id',companyId).maybeSingle();if(!lic.error&&lic.data){currentCompanyData={...currentCompanyData,...lic.data};activeLicenseState=licenseState(lic.data.license_expires_at||null);}}catch(e){console.warn('Não foi possível consultar validade da licença:',e)}}
  await loadActiveCompanyLogo();
  currentCompanyRole='';
  if(navigator.onLine&&sb){try{const rr=await sb.from('company_users').select('role').eq('company_id',companyId).eq('user_id',session.user.id).eq('active',true).maybeSingle();if(!rr.error)currentCompanyRole=rr.data?.role||'';}catch(e){console.warn('Não foi possível determinar o papel:',e)}}
@@ -1217,7 +1221,7 @@ async function setCompany(c){
   const cachedBranch=JSON.parse(localStorage.getItem('progest_branch_mode_'+companyId)||'null');
   if(cachedBranch){companyBranchSettings=cachedBranch;companyBranchMode=cachedBranch.branch_mode==='multi'?'multi':'single';}
  }
- $('companyLabel').textContent=c.name;$('dashboardCompany').textContent=c.name;
+ $('companyLabel').textContent=c.name+((activeLicenseState.state==='tolerancia'||activeLicenseState.state==='bloqueada'||activeLicenseState.state==='vence_hoje')?' · Licença '+activeLicenseState.label:'');$('dashboardCompany').textContent=c.name;
  $('userLabel').textContent=currentUserName||session?.user?.email||'Utilizador';
  $('userRoleLabel').textContent=isSuperAdmin?'Super Administrador':({owner:'Proprietário',admin:'Administrador',employee:'Funcionário'}[currentCompanyRole]||'Utilizador');
  companyType=classifyCompany(c);
@@ -1448,7 +1452,29 @@ async function loadGlobalCompanies(){
  body.innerHTML='<tr><td colspan="7">A carregar empresas...</td></tr>';
  const r=await sb.rpc('superadmin_list_companies');
  if(r.error){body.innerHTML='<tr><td colspan="7">Erro: '+escapeHtml(errText(r.error))+'</td></tr>';return}
- body.innerHTML=(r.data||[]).map(c=>`<tr><td>${escapeHtml(c.name||'')}</td><td>${escapeHtml(c.nuit||'—')}</td><td>${escapeHtml(c.business_type||'—')}</td><td>${escapeHtml(c.status||'')}</td><td>${escapeHtml(c.license_expires_at||'Sem data')}</td><td>${Number(c.user_count||0)}</td><td><button class="secondary" onclick="editGlobalCompany('${c.id}','${String(c.name||'').replace(/'/g,"\\'")}','${String(c.nuit||'').replace(/'/g,"\\'")}','${String(c.business_type||'').replace(/'/g,"\\'")}','${c.status}','${c.license_expires_at||''}')">Editar</button> <button class="danger" onclick="deactivateGlobalCompany('${c.id}')" ${c.status==='suspended'?'disabled':''}>Remover</button></td></tr>`).join('')||'<tr><td colspan="7">Ainda não existem empresas.</td></tr>';
+ body.innerHTML=(r.data||[]).map(c=>{const ls=licenseState(c.license_expires_at);return `<tr><td>${escapeHtml(c.name||'')}</td><td>${escapeHtml(c.nuit||'—')}</td><td>${escapeHtml(c.business_type||'—')}</td><td>${escapeHtml(c.status||'')}</td><td>${escapeHtml(c.license_expires_at||'Sem data')}</td><td><span class="badge">${ls.label}</span></td><td>${Number(c.user_count||0)}</td><td><button class="secondary" onclick="renewCompanyLicense('${c.id}','${escapeHtml(c.name||'')}','${c.license_expires_at||''}')">Renovar licença</button> <button class="secondary" onclick="editGlobalCompany('${c.id}','${String(c.name||'').replace(/'/g,"\\'")}','${String(c.nuit||'').replace(/'/g,"\\'")}','${String(c.business_type||'').replace(/'/g,"\\'")}','${c.status}','${c.license_expires_at||''}')">Editar dados</button> <button class="danger" onclick="deactivateGlobalCompany('${c.id}')" ${c.status==='suspended'?'disabled':''}>Suspender</button></td></tr>`}).join('')||'<tr><td colspan="8">Ainda não existem empresas.</td></tr>';
+}
+function licenseState(expiry){
+ if(!expiry)return {state:'sem_data',label:'Sem validade definida',daysAfterExpiry:0};
+ const today=new Date();today.setHours(0,0,0,0);const end=new Date(expiry+'T00:00:00');const days=Math.floor((today-end)/86400000);
+ if(days<0)return {state:days>=-7?'a_vencer':'activa',label:days>=-7?'A vencer':'Activa',daysAfterExpiry:0};
+ if(days===0)return {state:'vence_hoje',label:'Vence hoje',daysAfterExpiry:0};
+ if(days<=3)return {state:'tolerancia',label:'Em tolerância ('+days+'/3)',daysAfterExpiry:days};
+ return {state:'bloqueada',label:'Bloqueada',daysAfterExpiry:days};
+}
+function renewCompanyLicense(id,name,expiry){
+ if(!isSuperAdmin)return toast('Só o Super Administrador pode renovar licenças.');
+ const suggested=expiry||new Date().toISOString().slice(0,10);
+ modal('Renovar licença — '+escapeHtml(name),`<div class="notice">Esta operação é exclusiva do Super Administrador e ficará registada no histórico. A validade actual é <b>${escapeHtml(expiry||'não definida')}</b>.</div><div class="field"><label>Nova data de validade *</label><input id="licenseNewExpiry" type="date" min="${new Date().toISOString().slice(0,10)}" value="${suggested}"></div><div class="field"><label>Referência do pagamento (opcional)</label><input id="licensePaymentRef" maxlength="120" placeholder="N.º recibo / referência M-Pesa / banco"></div><div class="field"><label>Observações (opcional)</label><textarea id="licenseRenewNotes" rows="3" maxlength="500"></textarea></div><button onclick="confirmLicenseRenewal('${id}')">Confirmar renovação</button><div id="licenseRenewMessage" class="small muted"></div>`);
+}
+async function confirmLicenseRenewal(id){
+ if(!isSuperAdmin)return toast('Operação reservada ao Super Administrador.');
+ const expiry=val('licenseNewExpiry');if(!expiry)return toast('Seleccione a nova data de validade.');
+ const msg=$('licenseRenewMessage');msg.textContent='A confirmar renovação…';
+ const {data,error}=await sb.rpc('superadmin_renew_company_license',{p_company_id:id,p_new_expiry:expiry,p_payment_reference:val('licensePaymentRef')||null,p_notes:val('licenseRenewNotes')||null});
+ if(error){msg.textContent='Não foi possível renovar: '+errText(error)+'. Confirme se a migração SQL V47.17.0 foi executada.';return;}
+ await logActivityForCompany(id,'update','licenses',id,'Renovou a licença da empresa',{new_expiry:expiry,payment_reference:val('licensePaymentRef')||null});
+ closeModal();toast('Licença renovada com sucesso.');await loadGlobalCompanies();
 }
 async function uploadCompanyLogo(companyIdValue,file){
  if(!file)return true;

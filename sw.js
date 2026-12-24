@@ -1,4 +1,4 @@
-/* ProGest MZ PWA — V47.16.1. Importação PDF e gestão de registos; dados financeiros permanecem no IndexedDB da aplicação. */
+/* ProGest MZ PWA — V47.17.0. Importação PDF e gestão de registos; dados financeiros permanecem no IndexedDB da aplicação. */
 const CACHE_PREFIX='progest-mz-shell-';
 const CACHE_NAME=CACHE_PREFIX+'v47.16.1';
 const APP_SHELL=['./','./index.html','./manifest.json','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-192-maskable.png','./icons/icon-512-maskable.png'];
