@@ -1456,7 +1456,15 @@ async function loadGlobalCompanies(){
  body.innerHTML='<tr><td colspan="7">A carregar empresas...</td></tr>';
  const r=await sb.rpc('superadmin_list_companies');
  if(r.error){body.innerHTML='<tr><td colspan="7">Erro: '+escapeHtml(errText(r.error))+'</td></tr>';return}
- body.innerHTML=(r.data||[]).map(c=>{const ls=licenseState(c.license_expires_at);return `<tr><td>${escapeHtml(c.name||'')}</td><td>${escapeHtml(c.nuit||'—')}</td><td>${escapeHtml(c.business_type||'—')}</td><td>${escapeHtml(c.status||'')}</td><td>${escapeHtml(c.license_expires_at||'Sem data')}</td><td><span class="badge">${ls.label}</span></td><td>${Number(c.user_count||0)}</td><td><button class="secondary" onclick="renewCompanyLicense('${c.id}','${escapeHtml(c.name||'')}','${c.license_expires_at||''}')">Renovar licença</button> <button class="secondary" onclick="showCompanyLicenseHistory('${c.id}','${escapeHtml(c.name||'')}')">Histórico</button> <button class="secondary" onclick="editGlobalCompany('${c.id}','${String(c.name||'').replace(/'/g,"\\'")}','${String(c.nuit||'').replace(/'/g,"\\'")}','${String(c.business_type||'').replace(/'/g,"\\'")}','${c.status}','${c.license_expires_at||''}')">Editar dados</button> <button class="danger" onclick="deactivateGlobalCompany('${c.id}')" ${c.status==='suspended'?'disabled':''}>Suspender</button> <button class="danger" onclick="archiveGlobalCompany('${c.id}','${escapeHtml(c.name||'')}')" ${c.status==='archived'?'disabled':''}>Remover empresa</button></td></tr>`}).join('')||'<tr><td colspan="8">Ainda não existem empresas.</td></tr>';
+ const companies=r.data||[];
+ body.innerHTML=companies.map(c=>{
+  const ls=licenseState(c.license_expires_at),archived=c.status==='archived';
+  const safeName=escapeHtml(c.name||'');
+  const actions=archived
+   ? `<button class="secondary" onclick="showCompanyLicenseHistory('${c.id}','${safeName}')">Histórico</button> <button class="success" onclick="restoreGlobalCompany('${c.id}','${safeName}')">Restaurar empresa</button>`
+   : `<button class="secondary" onclick="renewCompanyLicense('${c.id}','${safeName}','${c.license_expires_at||''}')">Renovar licença</button> <button class="secondary" onclick="showCompanyLicenseHistory('${c.id}','${safeName}')">Histórico</button> <button class="secondary" onclick="editGlobalCompany('${c.id}',decodeURIComponent('${encodeURIComponent(c.name||'')}'),decodeURIComponent('${encodeURIComponent(c.nuit||'')}'),decodeURIComponent('${encodeURIComponent(c.business_type||'')}'),decodeURIComponent('${encodeURIComponent(c.status||'')}'),decodeURIComponent('${encodeURIComponent(c.license_expires_at||'')}'))">Editar dados</button> <button class="danger" onclick="deactivateGlobalCompany('${c.id}')" ${c.status==='suspended'?'disabled':''}>Suspender</button> <button class="danger" onclick="archiveGlobalCompany('${c.id}','${safeName}')">Remover empresa</button>`;
+  return `<tr><td>${safeName}</td><td>${escapeHtml(c.nuit||'—')}</td><td>${escapeHtml(c.business_type||'—')}</td><td>${escapeHtml(c.status||'')}</td><td>${escapeHtml(c.license_expires_at||'Sem data')}</td><td><span class="badge">${ls.label}</span></td><td>${Number(c.user_count||0)}</td><td>${actions}</td></tr>`;
+ }).join('')||'<tr><td colspan="8">Ainda não existem empresas.</td></tr>';
 }
 async function archiveGlobalCompany(id,name){
  if(!isSuperAdmin)return toast('Operação reservada ao Super Administrador.');
@@ -1469,6 +1477,16 @@ async function archiveGlobalCompany(id,name){
  if(r.error)return toast('Não foi possível arquivar a empresa: '+errText(r.error));
  try{await logActivityForCompany(id,'update','companies',id,'Arquivou a empresa '+name,{status:'archived',data_preserved:true});}catch(e){console.warn('Falha ao registar actividade de arquivamento:',e);}
  toast('Empresa arquivada. Os dados foram preservados.');
+ await loadGlobalCompanies();
+}
+
+async function restoreGlobalCompany(id,name){
+ if(!isSuperAdmin)return toast('Operação reservada ao Super Administrador.');
+ if(!confirm('RESTAURAR EMPRESA: '+name+'\n\nA empresa voltará ao estado activo. Os dados preservados ficarão novamente disponíveis de acordo com as permissões dos utilizadores. Deseja continuar?'))return;
+ const r=await sb.rpc('superadmin_restore_company',{p_company_id:id});
+ if(r.error)return toast('Não foi possível restaurar a empresa: '+errText(r.error));
+ try{await logActivityForCompany(id,'update','companies',id,'Restaurou a empresa '+name,{previous_status:'archived',status:'active',data_preserved:true});}catch(e){console.warn('Falha ao registar actividade de restauro:',e);}
+ toast('Empresa restaurada e activada. Os dados foram preservados.');
  await loadGlobalCompanies();
 }
 
