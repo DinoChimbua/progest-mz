@@ -1,6 +1,6 @@
-/* ProGest MZ PWA — V47.17.0. Importação PDF e gestão de registos; dados financeiros permanecem no IndexedDB da aplicação. */
+/* ProGest MZ PWA — V47.17.1. Importação PDF e gestão de registos; dados financeiros permanecem no IndexedDB da aplicação. */
 const CACHE_PREFIX='progest-mz-shell-';
-const CACHE_NAME=CACHE_PREFIX+'v47.16.1';
+const CACHE_NAME=CACHE_PREFIX+'v47.17.1';
 const APP_SHELL=['./','./index.html','./manifest.json','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-192-maskable.png','./icons/icon-512-maskable.png'];
 self.addEventListener('install',event=>{event.waitUntil((async()=>{const cache=await caches.open(CACHE_NAME);await Promise.all(APP_SHELL.map(async path=>{try{const r=await fetch(path,{cache:'no-cache'});if(r.ok)await cache.put(path,r);}catch(_){}}));await self.skipWaiting();})());});
 self.addEventListener('activate',event=>{event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith(CACHE_PREFIX)&&k!==CACHE_NAME).map(k=>caches.delete(k)));await self.clients.claim();})());});

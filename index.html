@@ -1452,7 +1452,20 @@ async function loadGlobalCompanies(){
  body.innerHTML='<tr><td colspan="7">A carregar empresas...</td></tr>';
  const r=await sb.rpc('superadmin_list_companies');
  if(r.error){body.innerHTML='<tr><td colspan="7">Erro: '+escapeHtml(errText(r.error))+'</td></tr>';return}
- body.innerHTML=(r.data||[]).map(c=>{const ls=licenseState(c.license_expires_at);return `<tr><td>${escapeHtml(c.name||'')}</td><td>${escapeHtml(c.nuit||'—')}</td><td>${escapeHtml(c.business_type||'—')}</td><td>${escapeHtml(c.status||'')}</td><td>${escapeHtml(c.license_expires_at||'Sem data')}</td><td><span class="badge">${ls.label}</span></td><td>${Number(c.user_count||0)}</td><td><button class="secondary" onclick="renewCompanyLicense('${c.id}','${escapeHtml(c.name||'')}','${c.license_expires_at||''}')">Renovar licença</button> <button class="secondary" onclick="editGlobalCompany('${c.id}','${String(c.name||'').replace(/'/g,"\\'")}','${String(c.nuit||'').replace(/'/g,"\\'")}','${String(c.business_type||'').replace(/'/g,"\\'")}','${c.status}','${c.license_expires_at||''}')">Editar dados</button> <button class="danger" onclick="deactivateGlobalCompany('${c.id}')" ${c.status==='suspended'?'disabled':''}>Suspender</button></td></tr>`}).join('')||'<tr><td colspan="8">Ainda não existem empresas.</td></tr>';
+ body.innerHTML=(r.data||[]).map(c=>{const ls=licenseState(c.license_expires_at);return `<tr><td>${escapeHtml(c.name||'')}</td><td>${escapeHtml(c.nuit||'—')}</td><td>${escapeHtml(c.business_type||'—')}</td><td>${escapeHtml(c.status||'')}</td><td>${escapeHtml(c.license_expires_at||'Sem data')}</td><td><span class="badge">${ls.label}</span></td><td>${Number(c.user_count||0)}</td><td><button class="secondary" onclick="renewCompanyLicense('${c.id}','${escapeHtml(c.name||'')}','${c.license_expires_at||''}')">Renovar licença</button> <button class="secondary" onclick="showCompanyLicenseHistory('${c.id}','${escapeHtml(c.name||'')}')">Histórico</button> <button class="secondary" onclick="editGlobalCompany('${c.id}','${String(c.name||'').replace(/'/g,"\\'")}','${String(c.nuit||'').replace(/'/g,"\\'")}','${String(c.business_type||'').replace(/'/g,"\\'")}','${c.status}','${c.license_expires_at||''}')">Editar dados</button> <button class="danger" onclick="deactivateGlobalCompany('${c.id}')" ${c.status==='suspended'?'disabled':''}>Suspender</button></td></tr>`}).join('')||'<tr><td colspan="8">Ainda não existem empresas.</td></tr>';
+}
+async function showCompanyLicenseHistory(companyIdValue, companyLabel){
+ if(!isSuperAdmin)return toast('Acesso reservado ao Super Administrador.');
+ modal('Histórico de licenças — '+escapeHtml(companyLabel),'<div id="licenseHistoryContent" class="small">A carregar histórico…</div>');
+ const target=$('licenseHistoryContent');
+ const r=await sb.from('company_license_renewals')
+  .select('previous_expiry,new_expiry,payment_reference,notes,authorized_by,created_at')
+  .eq('company_id',companyIdValue).order('created_at',{ascending:false}).limit(100);
+ if(r.error){target.textContent='Não foi possível carregar o histórico: '+errText(r.error);return;}
+ if(!r.data?.length){target.textContent='Ainda não existem renovações registadas.';return;}
+ target.innerHTML='<div class="table-wrap"><table><thead><tr><th>Data</th><th>Validade anterior</th><th>Nova validade</th><th>Referência</th><th>Autorizado por</th><th>Observações</th></tr></thead><tbody>'+
+ r.data.map(x=>'<tr><td>'+escapeHtml(new Date(x.created_at).toLocaleString())+'</td><td>'+escapeHtml(x.previous_expiry||'—')+'</td><td>'+escapeHtml(x.new_expiry||'—')+'</td><td>'+escapeHtml(x.payment_reference||'—')+'</td><td>'+escapeHtml(x.authorized_by||'—')+'</td><td>'+escapeHtml(x.notes||'—')+'</td></tr>').join('')+
+ '</tbody></table></div>';
 }
 function licenseState(expiry){
  if(!expiry)return {state:'sem_data',label:'Sem validade definida',daysAfterExpiry:0};
