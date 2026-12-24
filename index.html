@@ -371,6 +371,27 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
     <div class="pagehead"><div><h1>Administração global</h1><div class="muted">Gestão de empresas, estado e validade das licenças.</div></div><button onclick="loadGlobalCompanies()">Actualizar lista</button></div>
     <div class="notice">Área exclusiva do Super Administrador. Apenas este perfil pode autorizar renovações. Administradores de empresas e outros utilizadores não podem alterar datas nem reactivar licenças. Criar uma empresa não associa automaticamente utilizadores nem concede acesso aos dados.</div>
     <div class="notice" style="border-left:5px solid var(--orange)"><b>Política de renovação:</b> aviso 7 dias antes; 3 dias de tolerância após o vencimento; bloqueio a partir do 4.º dia. A renovação só é confirmada pelo Super Administrador.</div>
+    <div class="panel">
+     <h2>Resumo comercial das licenças</h2>
+     <div class="grid2">
+      <div class="card"><div class="muted">Empresas registadas</div><div class="num" id="licKTotal">—</div></div>
+      <div class="card"><div class="muted">Licenças activas</div><div class="num" id="licKActive">—</div></div>
+      <div class="card"><div class="muted">A vencer (7 dias)</div><div class="num" id="licKDue">—</div></div>
+      <div class="card"><div class="muted">Expiradas / bloqueadas</div><div class="num" id="licKExpired">—</div></div>
+      <div class="card"><div class="muted">Suspensas</div><div class="num" id="licKSuspended">—</div></div>
+      <div class="card"><div class="muted">Arquivadas</div><div class="num" id="licKArchived">—</div></div>
+      <div class="card"><div class="muted">Receita registada (MZN)</div><div class="num" id="licKRevenue">—</div></div>
+     </div>
+     <div class="actions" style="margin-top:12px;gap:8px;flex-wrap:wrap">
+      <div class="field"><label>Data inicial</label><input type="date" id="licFrom"></div>
+      <div class="field"><label>Data final</label><input type="date" id="licTo"></div>
+      <div class="field"><label>Método de pagamento</label><select id="licMethod"><option value="">Todos</option><option value="mpesa">M-Pesa</option><option value="emola">e-Mola</option><option value="mkesh">mKesh</option><option value="bank">Banco</option><option value="cash">Numerário</option><option value="pos">POS</option><option value="other">Outro</option></select></div>
+      <button onclick="loadLicenseCommercial()">Aplicar filtros</button>
+      <button class="secondary" onclick="exportLicenseCommercialCSV()">Exportar CSV</button>
+     </div>
+     <div id="licenseCommercialMessage" class="small muted">Resumo e pagamentos de licenças.</div>
+     <div class="tablewrap"><table><thead><tr><th>Data</th><th>Empresa</th><th>Valor</th><th>Moeda</th><th>Método</th><th>Referência</th></tr></thead><tbody id="licenseCommercialBody"><tr><td colspan="6">Carregue os dados.</td></tr></tbody></table></div>
+    </div>
     <div class="panel"><h2>Registar empresa</h2><div class="grid2"><div class="field"><label>Nome da empresa *</label><input id="gaName"></div><div class="field"><label>NUIT</label><input id="gaNuit"></div><div class="field"><label>Tipo de actividade</label><input id="gaType" placeholder="Comércio, serviços, gráfica..."></div><div class="field"><label>Modo de funcionamento *</label><select id="gaBranchMode"><option value="single">Sede única</option><option value="multi">Multifiliais</option></select><small class="muted">Pode alterar esta configuração posteriormente na gestão da empresa.</small></div><div class="field"><label>Validade da licença</label><input id="gaExpiry" type="date"></div><div class="field"><label>Logótipo da empresa</label><input id="gaLogo" type="file" accept="image/png,image/jpeg,image/webp"></div></div><button onclick="createGlobalCompany()">Registar empresa</button><div id="gaMessage" class="small muted"></div></div>
     <div class="panel tablewrap"><h2>Empresas registadas</h2><table><thead><tr><th>Empresa</th><th>NUIT</th><th>Actividade</th><th>Estado</th><th>Validade</th><th>Estado da licença</th><th>Utilizadores</th><th>Acção</th></tr></thead><tbody id="globalCompaniesBody"><tr><td colspan="8">Carregue a lista.</td></tr></tbody></table></div>
    </section>
@@ -1304,7 +1325,7 @@ document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',async
  if(required&&!await hasCompanyPermission(required)){toast('Não tem permissão para consultar este módulo.');return;}
  document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');
  document.querySelectorAll('.page').forEach(x=>hide(x));show($('page-'+b.dataset.page));
- if(b.dataset.page==='dashboard')loadDashboard();if(b.dataset.page==='reports'){loadReports();loadStockHistory()}if(b.dataset.page==='users'){prepareUserInviteForm();loadCompanyUsers();}if(b.dataset.page==='audit')loadActivityHistory();if(b.dataset.page==='superadmin')loadGlobalCompanies();if(b.dataset.page==='treasury')loadTreasury();if(b.dataset.page==='finance')loadFinanceAnalysis();if(b.dataset.page==='receivables')loadReceivables();if(b.dataset.page==='quotes')loadQuotations();if(b.dataset.page==='hr')loadHR();if(b.dataset.page==='branches')loadBranches();if(b.dataset.page==='payables')loadPayables();if(b.dataset.page==='notification-settings'){refreshPushSettings();refreshCentralNotifications()}
+ if(b.dataset.page==='dashboard')loadDashboard();if(b.dataset.page==='reports'){loadReports();loadStockHistory()}if(b.dataset.page==='users'){prepareUserInviteForm();loadCompanyUsers();}if(b.dataset.page==='audit')loadActivityHistory();if(b.dataset.page==='superadmin'){loadGlobalCompanies();loadLicenseCommercial();}if(b.dataset.page==='treasury')loadTreasury();if(b.dataset.page==='finance')loadFinanceAnalysis();if(b.dataset.page==='receivables')loadReceivables();if(b.dataset.page==='quotes')loadQuotations();if(b.dataset.page==='hr')loadHR();if(b.dataset.page==='branches')loadBranches();if(b.dataset.page==='payables')loadPayables();if(b.dataset.page==='notification-settings'){refreshPushSettings();refreshCentralNotifications()}
 }));
 
 async function loadBranches(){
@@ -1495,12 +1516,12 @@ async function showCompanyLicenseHistory(companyIdValue, companyLabel){
  modal('Histórico de licenças — '+escapeHtml(companyLabel),'<div id="licenseHistoryContent" class="small">A carregar histórico…</div>');
  const target=$('licenseHistoryContent');
  const r=await sb.from('company_license_renewals')
-  .select('previous_expiry,new_expiry,payment_reference,notes,authorized_by,created_at')
+  .select('previous_expiry,new_expiry,payment_reference,notes,authorized_by,created_at,amount,currency,payment_method,payment_date')
   .eq('company_id',companyIdValue).order('created_at',{ascending:false}).limit(100);
  if(r.error){target.textContent='Não foi possível carregar o histórico: '+errText(r.error);return;}
  if(!r.data?.length){target.textContent='Ainda não existem renovações registadas.';return;}
- target.innerHTML='<div class="table-wrap"><table><thead><tr><th>Data</th><th>Validade anterior</th><th>Nova validade</th><th>Referência</th><th>Autorizado por</th><th>Observações</th></tr></thead><tbody>'+
- r.data.map(x=>'<tr><td>'+escapeHtml(new Date(x.created_at).toLocaleString())+'</td><td>'+escapeHtml(x.previous_expiry||'—')+'</td><td>'+escapeHtml(x.new_expiry||'—')+'</td><td>'+escapeHtml(x.payment_reference||'—')+'</td><td>'+escapeHtml(x.authorized_by||'—')+'</td><td>'+escapeHtml(x.notes||'—')+'</td></tr>').join('')+
+ target.innerHTML='<div class="table-wrap"><table><thead><tr><th>Data</th><th>Validade anterior</th><th>Nova validade</th><th>Valor</th><th>Moeda</th><th>Método</th><th>Referência</th><th>Autorizado por</th><th>Observações</th></tr></thead><tbody>'+
+ r.data.map(x=>'<tr><td>'+escapeHtml(new Date(x.created_at).toLocaleString())+'</td><td>'+escapeHtml(x.previous_expiry||'—')+'</td><td>'+escapeHtml(x.new_expiry||'—')+'</td><td>'+escapeHtml(x.amount===null||x.amount===undefined?'—':Number(x.amount).toFixed(2))+'</td><td>'+escapeHtml(x.currency||'—')+'</td><td>'+escapeHtml(x.payment_method||'—')+'</td><td>'+escapeHtml(x.payment_reference||'—')+'</td><td>'+escapeHtml(x.authorized_by||'—')+'</td><td>'+escapeHtml(x.notes||'—')+'</td></tr>').join('')+
  '</tbody></table></div>';
 }
 function licenseState(expiry){
@@ -1514,16 +1535,55 @@ function licenseState(expiry){
 function renewCompanyLicense(id,name,expiry){
  if(!isSuperAdmin)return toast('Só o Super Administrador pode renovar licenças.');
  const suggested=expiry||new Date().toISOString().slice(0,10);
- modal('Renovar licença — '+escapeHtml(name),`<div class="notice">Esta operação é exclusiva do Super Administrador e ficará registada no histórico. A validade actual é <b>${escapeHtml(expiry||'não definida')}</b>.</div><div class="field"><label>Nova data de validade *</label><input id="licenseNewExpiry" type="date" min="${new Date().toISOString().slice(0,10)}" value="${suggested}"></div><div class="field"><label>Referência do pagamento (opcional)</label><input id="licensePaymentRef" maxlength="120" placeholder="N.º recibo / referência M-Pesa / banco"></div><div class="field"><label>Observações (opcional)</label><textarea id="licenseRenewNotes" rows="3" maxlength="500"></textarea></div><button onclick="confirmLicenseRenewal('${id}')">Confirmar renovação</button><div id="licenseRenewMessage" class="small muted"></div>`);
+ modal('Renovar licença — '+escapeHtml(name),`<div class="notice">Esta operação é exclusiva do Super Administrador e ficará registada no histórico. A validade actual é <b>${escapeHtml(expiry||'não definida')}</b>.</div><div class="field"><label>Nova data de validade *</label><input id="licenseNewExpiry" type="date" min="${new Date().toISOString().slice(0,10)}" value="${suggested}"></div><div class="field"><label>Valor recebido</label><input id="licenseAmount" type="number" min="0" step="0.01" placeholder="Ex.: 1500.00"></div><div class="field"><label>Moeda</label><select id="licenseCurrency"><option value="MZN">MZN</option><option value="USD">USD</option><option value="ZAR">ZAR</option><option value="EUR">EUR</option></select></div><div class="field"><label>Método de pagamento</label><select id="licensePaymentMethod"><option value="">Não especificado</option><option value="mpesa">M-Pesa</option><option value="emola">e-Mola</option><option value="mkesh">mKesh</option><option value="bank">Banco</option><option value="cash">Numerário</option><option value="pos">POS</option><option value="other">Outro</option></select></div><div class="field"><label>Referência do pagamento (opcional)</label><input id="licensePaymentRef" maxlength="120" placeholder="N.º recibo / referência M-Pesa / banco"></div><div class="field"><label>Observações (opcional)</label><textarea id="licenseRenewNotes" rows="3" maxlength="500"></textarea></div><button onclick="confirmLicenseRenewal('${id}')">Confirmar renovação</button><div id="licenseRenewMessage" class="small muted"></div>`);
 }
 async function confirmLicenseRenewal(id){
  if(!isSuperAdmin)return toast('Operação reservada ao Super Administrador.');
  const expiry=val('licenseNewExpiry');if(!expiry)return toast('Seleccione a nova data de validade.');
+ const amountRaw=val('licenseAmount'), amount=amountRaw===''?null:Number(amountRaw);
+ if(amountRaw!==''&&(!Number.isFinite(amount)||amount<0))return toast('O valor recebido deve ser zero ou superior.');
  const msg=$('licenseRenewMessage');msg.textContent='A confirmar renovação…';
  const {data,error}=await sb.rpc('superadmin_renew_company_license',{p_company_id:id,p_new_expiry:expiry,p_payment_reference:val('licensePaymentRef')||null,p_notes:val('licenseRenewNotes')||null});
  if(error){msg.textContent='Não foi possível renovar: '+errText(error)+'. Confirme se a migração SQL V47.17.0 foi executada.';return;}
- await logActivityForCompany(id,'update','licenses',id,'Renovou a licença da empresa',{new_expiry:expiry,payment_reference:val('licensePaymentRef')||null});
+ const paymentMeta={amount,currency:val('licenseCurrency')||'MZN',payment_method:val('licensePaymentMethod')||null,payment_date:amount!==null?new Date().toISOString():null};
+ const renewalRow=await sb.from('company_license_renewals').select('id').eq('company_id',id).eq('new_expiry',expiry).order('created_at',{ascending:false}).limit(1);
+ if(renewalRow.error||!renewalRow.data?.length){msg.textContent='Licença renovada, mas não foi possível localizar o registo para associar os dados do pagamento. Verifique o histórico antes de repetir.';return;}
+ const paymentUpdate=await sb.rpc('superadmin_update_license_payment',{p_renewal_id:renewalRow.data[0].id,p_amount:paymentMeta.amount,p_currency:paymentMeta.currency,p_payment_method:paymentMeta.payment_method,p_payment_date:paymentMeta.payment_date});
+ if(paymentUpdate.error){msg.textContent='Licença renovada, mas os dados financeiros não foram guardados: '+errText(paymentUpdate.error)+'. Execute a migração V47.18.0 antes de registar pagamentos.';return;}
+ await logActivityForCompany(id,'update','licenses',id,'Renovou a licença da empresa',{new_expiry:expiry,payment_reference:val('licensePaymentRef')||null,amount,currency:paymentMeta.currency,payment_method:paymentMeta.payment_method});
  closeModal();toast('Licença renovada com sucesso.');await loadGlobalCompanies();
+}
+let licenseCommercialRows=[];
+async function loadLicenseCommercial(){
+ if(!isSuperAdmin)return toast('Acesso reservado ao Super Administrador.');
+ const msg=$('licenseCommercialMessage'),body=$('licenseCommercialBody');
+ if(msg)msg.textContent='A carregar dados comerciais…';
+ if(body)body.innerHTML='<tr><td colspan="6">A carregar…</td></tr>';
+ const from=val('licFrom'),to=val('licTo'),method=val('licMethod');
+ let q=sb.from('company_license_renewals').select('id,company_id,amount,currency,payment_method,payment_date,payment_reference,created_at,new_expiry').order('payment_date',{ascending:false});
+ if(from)q=q.gte('payment_date',from+'T00:00:00');
+ if(to)q=q.lte('payment_date',to+'T23:59:59');
+ if(method)q=q.eq('payment_method',method);
+ const [payments,companiesResult]=await Promise.all([q.limit(1000),sb.rpc('superadmin_list_companies')]);
+ if(payments.error){if(msg)msg.textContent='Erro ao carregar pagamentos: '+errText(payments.error);if(body)body.innerHTML='<tr><td colspan="6">Não foi possível carregar.</td></tr>';return;}
+ const companies=companiesResult.data||[],names=new Map(companies.map(c=>[c.id,c.name||c.id]));
+ licenseCommercialRows=payments.data||[];
+ const paid=licenseCommercialRows.filter(x=>x.amount!==null&&x.amount!==undefined);
+ const totalMzn=paid.filter(x=>(x.currency||'MZN')==='MZN').reduce((s,x)=>s+Number(x.amount||0),0);
+ const all=companies.filter(c=>c.status!=='archived');
+ const active=all.filter(c=>c.status==='active'&&licenseState(c.license_expires_at).state!=='bloqueada');
+ const due=all.filter(c=>c.status==='active'&&licenseState(c.license_expires_at).state==='a_vencer');
+ const expired=all.filter(c=>c.status==='active'&&licenseState(c.license_expires_at).state==='bloqueada');
+ const set=(id,v)=>{if($(id))$(id).textContent=String(v)};
+ set('licKTotal',companies.length);set('licKActive',active.length);set('licKDue',due.length);set('licKExpired',expired.length);set('licKSuspended',companies.filter(c=>c.status==='suspended').length);set('licKArchived',companies.filter(c=>c.status==='archived').length);set('licKRevenue',totalMzn.toLocaleString('pt-MZ',{minimumFractionDigits:2,maximumFractionDigits:2}));
+ if(body)body.innerHTML=licenseCommercialRows.map(x=>`<tr><td>${escapeHtml((x.payment_date||x.created_at||'').slice(0,10))}</td><td>${escapeHtml(names.get(x.company_id)||'Empresa')}</td><td>${x.amount===null||x.amount===undefined?'—':Number(x.amount).toLocaleString('pt-MZ',{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td>${escapeHtml(x.currency||'MZN')}</td><td>${escapeHtml(x.payment_method||'—')}</td><td>${escapeHtml(x.payment_reference||'—')}</td></tr>`).join('')||'<tr><td colspan="6">Não existem pagamentos para os filtros seleccionados.</td></tr>';
+ if(msg)msg.textContent='Registos carregados: '+licenseCommercialRows.length+'. A receita total apresentada considera apenas pagamentos registados em MZN.';
+}
+function exportLicenseCommercialCSV(){
+ if(!isSuperAdmin)return toast('Acesso reservado ao Super Administrador.');
+ const rows=[['Data','Empresa ID','Valor','Moeda','Método','Referência','Nova validade'],...licenseCommercialRows.map(x=>[x.payment_date||x.created_at||'',x.company_id,x.amount??'',x.currency||'MZN',x.payment_method||'',x.payment_reference||'',x.new_expiry||''])];
+ const csv='\\uFEFF'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\\r\\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ProGest_Relatorio_Licencas.csv';a.click();URL.revokeObjectURL(url);
 }
 async function uploadCompanyLogo(companyIdValue,file){
  if(!file)return true;
