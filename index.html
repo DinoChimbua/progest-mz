@@ -1298,6 +1298,8 @@ function resetModuleDefaults(){companyType=val('companyTypeSelect');enabledModul
 
 document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',async()=>{
  if(b.classList.contains('hidden'))return;
+ // Administração global: bloqueio adicional mesmo que alguém tente activar o botão manualmente.
+ if(b.dataset.page==='superadmin'&&!isSuperAdmin){toast('Acesso reservado ao Super Administrador.');return;}
  const required=PAGE_PERMISSION_CODES[b.dataset.page];
  if(required&&!await hasCompanyPermission(required)){toast('Não tem permissão para consultar este módulo.');return;}
  document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');
@@ -1448,7 +1450,9 @@ async function viewBranchTransferItems(id){
 }
 
 async function loadGlobalCompanies(){
- const body=$('globalCompaniesBody'); if(!isSuperAdmin){body.innerHTML='<tr><td colspan="7">Acesso reservado ao superadministrador.</td></tr>';return}
+ const body=$('globalCompaniesBody');
+ if(!isSuperAdmin){if(body)body.innerHTML='<tr><td colspan="8">Acesso reservado ao Super Administrador.</td></tr>';return;}
+ if(!body)return;
  body.innerHTML='<tr><td colspan="7">A carregar empresas...</td></tr>';
  const r=await sb.rpc('superadmin_list_companies');
  if(r.error){body.innerHTML='<tr><td colspan="7">Erro: '+escapeHtml(errText(r.error))+'</td></tr>';return}
@@ -1528,9 +1532,11 @@ async function createGlobalCompany(){
  ['gaName','gaNuit','gaType','gaExpiry','gaLogo'].forEach(id=>{if($(id))$(id).value='';});if($('gaBranchMode'))$('gaBranchMode').value='single';await loadGlobalCompanies();
 }
 function editGlobalCompany(id,name,nuit,type,status,expiry){
+ if(!isSuperAdmin)return toast('Acesso reservado ao Super Administrador.');
  modal('Editar empresa',`<div class="field"><label>Nome</label><input id="geName" value="${escapeHtml(name)}"></div><div class="field"><label>NUIT</label><input id="geNuit" value="${escapeHtml(nuit)}"></div><div class="field"><label>Tipo de actividade</label><input id="geType" value="${escapeHtml(type)}"></div><div class="field"><label>Estado</label><select id="geStatus"><option value="active" ${status==='active'?'selected':''}>Activa</option><option value="suspended" ${status==='suspended'?'selected':''}>Suspensa</option></select></div><div class="field"><label>Validade da licença</label><input id="geExpiry" type="date" value="${expiry||''}"></div><div class="field"><label>Carregar / substituir logótipo</label><input id="geLogo" type="file" accept="image/png,image/jpeg,image/webp"><small>PNG, JPG ou WEBP — máximo 3 MB.</small></div><button onclick="saveGlobalCompany('${id}')">Guardar alterações</button><div id="geMessage" class="error"></div>`);
 }
 async function saveGlobalCompany(id){
+ if(!isSuperAdmin)return toast('Acesso reservado ao Super Administrador.');
  const r=await sb.rpc('superadmin_update_company',{p_company_id:id,p_name:val('geName'),p_nuit:val('geNuit')||null,p_business_type:val('geType')||null,p_status:val('geStatus'),p_license_expires_at:val('geExpiry')||null});
  if(r.error){$('geMessage').textContent=errText(r.error);return}
  await logActivityForCompany(id,'update','companies',id,'Actualizou os dados da empresa '+val('geName'),{status:val('geStatus'),business_type:val('geType')});
