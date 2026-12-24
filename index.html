@@ -1161,7 +1161,7 @@ async function startAppInternal(){
  }else{
   const r=await withTimeout(sb.from('company_users').select('company_id,companies(id,name,status,business_type,license_expires_at)').eq('user_id',session.user.id).eq('active',true),20000,'A consulta das empresas do utilizador');
   if(r.error)throw new Error('Erro ao consultar company_users: '+errText(r.error));
-  memberships=(r.data||[]).map(x=>x.companies).filter(Boolean);
+  memberships=(r.data||[]).map(x=>x.companies).filter(c=>c&&c.status==='active');
  }
  if(!memberships.length)throw new Error('A autenticação foi concluída, mas esta conta não está associada a nenhuma empresa activa. Verifique profiles, companies e company_users.');
  let chosen=memberships[0];
@@ -1456,8 +1456,21 @@ async function loadGlobalCompanies(){
  body.innerHTML='<tr><td colspan="7">A carregar empresas...</td></tr>';
  const r=await sb.rpc('superadmin_list_companies');
  if(r.error){body.innerHTML='<tr><td colspan="7">Erro: '+escapeHtml(errText(r.error))+'</td></tr>';return}
- body.innerHTML=(r.data||[]).map(c=>{const ls=licenseState(c.license_expires_at);return `<tr><td>${escapeHtml(c.name||'')}</td><td>${escapeHtml(c.nuit||'—')}</td><td>${escapeHtml(c.business_type||'—')}</td><td>${escapeHtml(c.status||'')}</td><td>${escapeHtml(c.license_expires_at||'Sem data')}</td><td><span class="badge">${ls.label}</span></td><td>${Number(c.user_count||0)}</td><td><button class="secondary" onclick="renewCompanyLicense('${c.id}','${escapeHtml(c.name||'')}','${c.license_expires_at||''}')">Renovar licença</button> <button class="secondary" onclick="showCompanyLicenseHistory('${c.id}','${escapeHtml(c.name||'')}')">Histórico</button> <button class="secondary" onclick="editGlobalCompany('${c.id}','${String(c.name||'').replace(/'/g,"\\'")}','${String(c.nuit||'').replace(/'/g,"\\'")}','${String(c.business_type||'').replace(/'/g,"\\'")}','${c.status}','${c.license_expires_at||''}')">Editar dados</button> <button class="danger" onclick="deactivateGlobalCompany('${c.id}')" ${c.status==='suspended'?'disabled':''}>Suspender</button></td></tr>`}).join('')||'<tr><td colspan="8">Ainda não existem empresas.</td></tr>';
+ body.innerHTML=(r.data||[]).map(c=>{const ls=licenseState(c.license_expires_at);return `<tr><td>${escapeHtml(c.name||'')}</td><td>${escapeHtml(c.nuit||'—')}</td><td>${escapeHtml(c.business_type||'—')}</td><td>${escapeHtml(c.status||'')}</td><td>${escapeHtml(c.license_expires_at||'Sem data')}</td><td><span class="badge">${ls.label}</span></td><td>${Number(c.user_count||0)}</td><td><button class="secondary" onclick="renewCompanyLicense('${c.id}','${escapeHtml(c.name||'')}','${c.license_expires_at||''}')">Renovar licença</button> <button class="secondary" onclick="showCompanyLicenseHistory('${c.id}','${escapeHtml(c.name||'')}')">Histórico</button> <button class="secondary" onclick="editGlobalCompany('${c.id}','${String(c.name||'').replace(/'/g,"\\'")}','${String(c.nuit||'').replace(/'/g,"\\'")}','${String(c.business_type||'').replace(/'/g,"\\'")}','${c.status}','${c.license_expires_at||''}')">Editar dados</button> <button class="danger" onclick="deactivateGlobalCompany('${c.id}')" ${c.status==='suspended'?'disabled':''}>Suspender</button> <button class="danger" onclick="archiveGlobalCompany('${c.id}','${escapeHtml(c.name||'')}')" ${c.status==='archived'?'disabled':''}>Remover empresa</button></td></tr>`}).join('')||'<tr><td colspan="8">Ainda não existem empresas.</td></tr>';
 }
+async function archiveGlobalCompany(id,name){
+ if(!isSuperAdmin)return toast('Operação reservada ao Super Administrador.');
+ const confirmed=confirm('REMOVER EMPRESA: '+name+'\n\nA empresa será arquivada e deixará de estar disponível para utilização. Os dados, vendas, despesas, stock, clientes e histórico NÃO serão apagados.\n\nDeseja continuar?');
+ if(!confirmed)return;
+ const second=prompt('Para confirmar, escreva REMOVER');
+ if(second!=='REMOVER')return toast('Operação cancelada. A confirmação não corresponde.');
+ const r=await sb.rpc('superadmin_archive_company',{p_company_id:id});
+ if(r.error)return toast('Não foi possível arquivar a empresa: '+errText(r.error));
+ await logActivityForCompany(id,'update','companies',id,'Arquivou a empresa '+name,{status:'archived',data_preserved:true});
+ toast('Empresa arquivada. Os dados foram preservados.');
+ await loadGlobalCompanies();
+}
+
 async function showCompanyLicenseHistory(companyIdValue, companyLabel){
  if(!isSuperAdmin)return toast('Acesso reservado ao Super Administrador.');
  modal('Histórico de licenças — '+escapeHtml(companyLabel),'<div id="licenseHistoryContent" class="small">A carregar histórico…</div>');
