@@ -1553,7 +1553,7 @@ async function editLicenseBilling(companyIdValue,companyNameValue){
  if(!isSuperAdmin)return toast('Operação reservada ao Super Administrador.');
  modal('Pagamento recorrente — '+escapeHtml(companyNameValue),'<div id="licenseBillingMount"><div id="licenseBillingFormStatus" class="small muted">A carregar configuração…</div></div>');
  const result=await sb.rpc('superadmin_get_license_billing',{p_company_id:companyIdValue});
- if(result.error){const el=$('licenseBillingFormStatus');if(el)el.textContent='Não foi possível carregar: '+errText(result.error)+'. Execute a migração V47.19.1.';return;}
+ if(result.error){const el=$('licenseBillingFormStatus');if(el)el.textContent='Não foi possível carregar: '+errText(result.error)+'. Execute a migração V47.19.2.';return;}
  const d=result.data||{};
  const period=d.billing_period||'monthly';
  const method=d.payment_method||'';
@@ -2966,24 +2966,28 @@ async function confirmInventoryCount(){
  toast(`Inventário concluído: ${done} ajuste(s).`);await loadAll();renderInventoryCount();
 }
 
-function renderClients(){const canDelete=['owner','admin'].includes(currentCompanyRole)||isSuperAdmin;$('clientsBody').innerHTML=clients.map(c=>`<tr><td>${esc(c.name)}${c.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}</td><td>${esc(c.phone||'—')}</td><td>${esc(c.email||'—')}</td><td>${esc(c.nuit||'—')}</td><td>${canDelete&&c.sync_status!=='pendente'&&c.id?`<button class="danger" onclick="deleteClient('${c.id}')">Remover</button>`:'—'}</td></tr>`).join('')}
+function renderClients(){const canManage=['owner','admin'].includes(currentCompanyRole)||isSuperAdmin;$('clientsBody').innerHTML=clients.map(c=>`<tr><td>${esc(c.name)}${c.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}</td><td>${esc(c.phone||'—')}</td><td>${esc(c.email||'—')}</td><td>${esc(c.nuit||'—')}</td><td>${canManage&&c.sync_status!=='pendente'&&c.id?`<button class="secondary" onclick="openClient('${c.id}')">Editar</button> <button class="danger" onclick="deleteClient('${c.id}')">Remover</button>`:c.sync_status==='pendente'?'Pendente de sincronização':'—'}</td></tr>`).join('')}
 async function deleteClient(id){
  if(!['owner','admin'].includes(currentCompanyRole)&&!isSuperAdmin)return toast('Apenas administradores podem remover clientes.');
  const client=clients.find(c=>c.id===id);if(!client)return toast('Cliente não encontrado.');
  if(client.sync_status==='pendente'||!navigator.onLine||!sb)return toast('Ligue-se à internet. Clientes pendentes offline não podem ser removidos.');
  if(!confirm(`Tem a certeza de que pretende remover o cliente \"${client.name}\"? Esta operação não pode ser desfeita.`))return;
  // Preservar integridade: não remover clientes associados a operações comerciais.
- const refs=[['sales','customer_id','vendas'],['orders','client_id','encomendas'],['quotations','client_id','cotações']];
+ // Os nomes das colunas seguem o esquema utilizado pelo próprio ProGest:
+ // sales.customer_id, orders.customer_id e quotations.client_id.
+ // Se alguma verificação falhar, a eliminação é interrompida para proteger o histórico.
+ const refs=[['sales','customer_id','vendas'],['orders','customer_id','encomendas/trabalhos'],['quotations','client_id','cotações']];
  for(const [table,column,label] of refs){
-  try{const q=await sb.from(table).select('id',{count:'exact',head:true}).eq('company_id',companyId).eq(column,id);
-   if(q.error){console.warn('Verificação de dependências '+table+':',q.error);return toast(`Não foi possível verificar ${label}. Cliente não removido.`);}
-   if((q.count||0)>0)return toast(`Não é possível remover: existem ${q.count} registo(s) associado(s) em ${label}.`);
-  }catch(e){return toast('Falha ao verificar relações do cliente. Nada foi removido.');}
+  try{
+   const q=await sb.from(table).select('id',{count:'exact',head:true}).eq('company_id',companyId).eq(column,id);
+   if(q.error){console.error('Verificação de dependências '+table+'.'+column,q.error);return toast(`Não foi possível verificar ${label}: ${errText(q.error)}. O cliente foi mantido para proteger o histórico.`);}
+   if(Number(q.count||0)>0)return toast(`Não é possível remover este cliente: existem ${q.count} registo(s) associado(s) em ${label}. Remova ou actualize essas associações primeiro.`);
+  }catch(e){console.error('Falha ao verificar relações do cliente',table,e);return toast(`Falha ao verificar ${label}. O cliente não foi removido.`);}
  }
  const r=await sb.from('clients').delete().eq('id',id).eq('company_id',companyId).select('id').maybeSingle();
- if(r.error)return toast('Não foi possível remover o cliente: '+errText(r.error));
- if(!r.data)return toast('Cliente não removido. Verifique as permissões no Supabase (RLS).');
- await logActivity('delete','clients',id,'Removeu o cliente '+client.name);toast('Cliente removido.');await loadAll();
+ if(r.error){console.error('Erro ao remover cliente',r.error);return toast('Não foi possível remover o cliente: '+errText(r.error));}
+ if(!r.data)return toast('Nenhum registo foi removido. Confirme se o cliente pertence à empresa activa e se as permissões RLS permitem a eliminação.');
+ await logActivity('delete','clients',id,'Removeu o cliente '+client.name);toast('Cliente removido com sucesso.');await loadAll();
 }
 function renderSuppliers(){$('suppliersBody').innerHTML=suppliers.map(c=>`<tr><td>${esc(c.name)}${c.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}</td><td>${esc(c.phone||'—')}</td><td>${esc(c.email||'—')}</td><td>${esc(c.nuit||'—')}</td></tr>`).join('')}
 function renderSales(){$('salesBody').innerHTML=sales.map(s=>`<tr><td>${new Date(s.created_at).toLocaleDateString('pt-MZ')}</td><td>${esc(branchName(s.branch_id))}</td><td>${esc(s.description||'Venda')}</td><td>${esc(s.customer_name||'Consumidor final')}</td><td>${esc(s.quantity)}</td><td>${money(s.amount)}</td><td>${s.sync_status==='pendente'?'<span style="color:#a65b00;font-weight:700">Pendente (offline)</span>':esc(s.status||'completed')}</td></tr>`).join('')}
@@ -3075,12 +3079,29 @@ async function saveProduct(id){
  }
  closeModal();toast('Produto guardado com sucesso.');await loadAll();
 }
-function openClient(){modal('Novo cliente',`<div class="field"><label>Nome *</label><input id="cname"></div><div class="grid2"><div class="field"><label>Telefone</label><input id="cphone"></div><div class="field"><label>NUIT</label><input id="cnuit"></div><div class="field"><label>E-mail</label><input id="cemail"></div><div class="field"><label>Endereço</label><input id="caddress"></div></div><button onclick="saveClient()">Guardar cliente</button>`)}
-async function saveClient(){
+function openClient(id=''){
+ const editing=!!id,client=editing?clients.find(c=>c.id===id):null;
+ if(editing&&!client)return toast('Cliente não encontrado.');
+ if(editing&&(!['owner','admin'].includes(currentCompanyRole)&&!isSuperAdmin))return toast('Apenas administradores podem editar clientes.');
+ if(editing&&(client.sync_status==='pendente'||!navigator.onLine||!sb))return toast('Para editar este cliente, sincronize os dados e ligue-se à internet.');
+ modal(editing?'Editar cliente':'Novo cliente',`<div class="field"><label>Nome *</label><input id="cname" required value="${esc(client?.name||'')}"></div><div class="grid2"><div class="field"><label>Telefone</label><input id="cphone" value="${esc(client?.phone||'')}"></div><div class="field"><label>NUIT</label><input id="cnuit" value="${esc(client?.nuit||'')}"></div><div class="field"><label>E-mail</label><input id="cemail" type="email" value="${esc(client?.email||'')}"></div><div class="field"><label>Endereço</label><input id="caddress" value="${esc(client?.address||'')}"></div></div><button onclick="saveClient('${id}')">${editing?'Actualizar cliente':'Guardar cliente'}</button>`);
+}
+async function saveClient(id=''){
+ const editing=!!id;
  if(!val('cname'))return toast('Informe o nome.');
- const payload={company_id:companyId,name:val('cname'),phone:val('cphone'),nuit:val('cnuit'),email:val('cemail'),address:val('caddress'),created_by:session.user.id};
- if(!navigator.onLine){const rec=await offlineQueueRecord('clients',payload);addPendingLocalRow('clients',rec.payload,rec.created_at);await offlineSaveAppCache();closeModal();return toast('Cliente guardado offline. Será sincronizado quando a internet voltar.');}
- const r=await sb.from('clients').insert(payload).select('id').maybeSingle();if(r.error)return toast(errText(r.error));await logActivity('create','clients',r.data?.id||payload.id,'Registou o cliente '+payload.name);closeModal();toast('Cliente guardado.');await loadAll();
+ if(editing&&(!['owner','admin'].includes(currentCompanyRole)&&!isSuperAdmin))return toast('Apenas administradores podem editar clientes.');
+ if(!navigator.onLine||!sb)return toast(editing?'Ligue-se à internet para actualizar o cliente.':'Ligue-se à internet para guardar o cliente; poderá tentar novamente quando estiver online.');
+ const payload={name:val('cname'),phone:val('cphone'),nuit:val('cnuit'),email:val('cemail'),address:val('caddress')};
+ if(editing){
+  const old=clients.find(c=>c.id===id);if(!old)return toast('Cliente não encontrado.');
+  const r=await sb.from('clients').update(payload).eq('id',id).eq('company_id',companyId).select('id').maybeSingle();
+  if(r.error)return toast('Não foi possível actualizar o cliente: '+errText(r.error));
+  if(!r.data)return toast('Cliente não actualizado. Verifique as permissões no Supabase (RLS).');
+  await logActivity('update','clients',id,'Actualizou os dados do cliente '+payload.name,{before:{name:old.name,phone:old.phone,email:old.email,nuit:old.nuit,address:old.address},after:payload});
+  closeModal();toast('Cliente actualizado com sucesso.');await loadAll();return;
+ }
+ const insertPayload={company_id:companyId,...payload,created_by:session.user.id};
+ const r=await sb.from('clients').insert(insertPayload).select('id').maybeSingle();if(r.error)return toast(errText(r.error));await logActivity('create','clients',r.data?.id||null,'Registou o cliente '+payload.name);closeModal();toast('Cliente guardado.');await loadAll();
 }
 function payableMoney(v,c='MZN'){return new Intl.NumberFormat('pt-MZ',{style:'currency',currency:c,maximumFractionDigits:2}).format(Number(v||0));}
 function payableSupplierName(id){return suppliers.find(s=>s.id===id)?.name||'Fornecedor';}
