@@ -1462,11 +1462,12 @@ async function archiveGlobalCompany(id,name){
  if(!isSuperAdmin)return toast('Operação reservada ao Super Administrador.');
  const confirmed=confirm('REMOVER EMPRESA: '+name+'\n\nA empresa será arquivada e deixará de estar disponível para utilização. Os dados, vendas, despesas, stock, clientes e histórico NÃO serão apagados.\n\nDeseja continuar?');
  if(!confirmed)return;
- const second=prompt('Para confirmar, escreva REMOVER');
- if(second!=='REMOVER')return toast('Operação cancelada. A confirmação não corresponde.');
+ const second=prompt('Para confirmar o arquivamento de '+name+', escreva REMOVER:');
+ if(second===null)return toast('Arquivamento cancelado.');
+ if(String(second).trim().toUpperCase()!=='REMOVER')return toast('Confirmação incorrecta. Escreva apenas REMOVER.');
  const r=await sb.rpc('superadmin_archive_company',{p_company_id:id});
  if(r.error)return toast('Não foi possível arquivar a empresa: '+errText(r.error));
- await logActivityForCompany(id,'update','companies',id,'Arquivou a empresa '+name,{status:'archived',data_preserved:true});
+ try{await logActivityForCompany(id,'update','companies',id,'Arquivou a empresa '+name,{status:'archived',data_preserved:true});}catch(e){console.warn('Falha ao registar actividade de arquivamento:',e);}
  toast('Empresa arquivada. Os dados foram preservados.');
  await loadGlobalCompanies();
 }
