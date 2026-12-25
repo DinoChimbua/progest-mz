@@ -194,7 +194,7 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
    <section id="page-products" class="page hidden">
     <div class="pagehead"><div><h1>Produtos e stock</h1><div class="muted">Fotografias, preços, entradas, saídas e ajustes por contagem física</div></div><div class="actions"><button class="secondary" onclick="toggleInventoryPanel()">📋 Inventário físico</button><button onclick="openProduct()">+ Novo produto</button></div></div>
     <div class="panel"><div class="grid2"><div class="field"><label>Pesquisar produto</label><input id="productSearch" placeholder="Nome, SKU ou código de barras..." oninput="renderProducts()"></div><div class="field" style="align-self:end"><button type="button" onclick="openBarcodeScanner('products')">📷 Ler código com câmara</button></div></div><div class="small muted">Também pode usar um leitor USB/Bluetooth: leia o código no campo de pesquisa.</div><div class="actions" style="margin-top:12px"><button type="button" class="secondary" onclick="exportProductsExcel()">⬇ Exportar Excel</button><button type="button" class="secondary" onclick="$('productsExcelInput').click()">⬆ Importar Excel</button><button type="button" class="secondary" onclick="downloadProductsTemplate()">Modelo Excel</button><button type="button" class="secondary" onclick="$('productsPdfInput').click()">📄 Importar PDF</button><input id="productsPdfInput" type="file" accept="application/pdf,.pdf" style="display:none" onchange="readProductsPDF(this.files[0]);this.value=''"><input id="productsExcelInput" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importProductsExcel(this.files[0]);this.value=''"></div><small class="muted">Importação actualiza produtos pelo ID ou SKU; produtos sem correspondência são criados. Faça cópia de segurança antes de importar.</small></div>
-    <div class="panel tablewrap"><table><thead><tr><th>Foto</th><th>Produto</th><th>Código</th><th>Compra</th><th>Venda</th><th>Stock</th><th>Validade</th><th>Estado</th><th>Acção</th></tr></thead><tbody id="productsBody"></tbody></table></div>
+    <div class="panel tablewrap"><table><thead><tr><th>Foto</th><th>Produto</th><th>Código</th><th>Compra</th><th>Venda</th><th>Stock inicial</th><th>Stock actual</th><th>Validade</th><th>Estado</th><th>Acção</th></tr></thead><tbody id="productsBody"></tbody></table></div>
     <div class="panel hidden" id="inventoryPanel">
      <div class="pagehead"><div><h2>Inventário físico</h2><div class="muted">Conte os produtos e compare as quantidades físicas com o stock registado.</div></div><button class="secondary" onclick="renderInventoryCount()">Actualizar lista</button></div>
      <div class="notice">Informe a quantidade realmente encontrada. Ao confirmar, o sistema actualiza o stock e regista cada diferença no histórico como ajuste de inventário. Esta operação requer internet.</div>
@@ -329,8 +329,10 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
     <div class="pagehead" style="margin-top:24px"><div><h2>Histórico de movimentos de stock</h2><div class="muted">Entradas, saídas e ajustes registados nesta empresa.</div></div><div class="actions"><button class="secondary" onclick="loadStockHistory()">Actualizar histórico</button><button onclick="exportStockHistoryPDF()">Exportar PDF</button><button class="secondary" onclick="exportStockHistoryCSV()">Exportar Excel (CSV)</button></div></div>
     <div class="panel"><div class="grid3"><div class="field"><label>Data inicial</label><input type="date" id="stockFrom" onchange="renderStockHistory()"></div><div class="field"><label>Data final</label><input type="date" id="stockTo" onchange="renderStockHistory()"></div><div class="field"><label>Tipo de movimento</label><select id="stockTypeFilter" onchange="renderStockHistory()"><option value="">Todos</option><option value="entry">Entradas</option><option value="exit">Saídas</option><option value="adjustment">Ajustes</option></select></div></div><div class="field"><label>Produto</label><select id="stockProductFilter" onchange="renderStockHistory()"><option value="">Todos os produtos</option></select></div></div>
     <div class="panel tablewrap"><table><thead><tr><th>Data e hora</th><th>Produto</th><th>Movimento</th><th>Quantidade / diferença</th><th>Responsável (ID)</th><th>Observações</th></tr></thead><tbody id="stockHistoryBody"><tr><td colspan="6">Carregue o histórico para consultar.</td></tr></tbody></table></div>
+    <div class="pagehead" style="margin-top:24px"><div><h2>Posição de stock por produto</h2><div class="muted">Comparação entre o saldo de abertura e a quantidade actualmente disponível.</div></div></div>
+    <div class="panel tablewrap"><table><thead><tr><th>Produto</th><th>Código</th><th>Stock inicial</th><th>Stock actual</th><th>Variação</th></tr></thead><tbody id="stockPositionBody"></tbody></table></div>
     <div class="pagehead" style="margin-top:24px"><div><h2>Produtos com stock baixo ou esgotado</h2><div class="muted">Produtos cuja quantidade actual é igual ou inferior ao stock mínimo.</div></div></div>
-    <div class="panel tablewrap"><table><thead><tr><th>Produto</th><th>Código</th><th>Stock actual</th><th>Stock mínimo</th><th>Estado</th></tr></thead><tbody id="lowStockBody"></tbody></table></div>
+    <div class="panel tablewrap"><table><thead><tr><th>Produto</th><th>Código</th><th>Stock inicial</th><th>Stock actual</th><th>Stock mínimo</th><th>Estado</th></tr></thead><tbody id="lowStockBody"></tbody></table></div>
    </section>
    <section id="page-quotes" class="page hidden">
     <div class="pagehead"><div><h1>Cotações e propostas comerciais</h1><div class="muted">Prepare propostas para os seus clientes e imprima em PDF.</div></div><button onclick="openQuotation()">+ Nova cotação</button></div>
@@ -2516,6 +2518,7 @@ function loadReports(){
  $('rSales').textContent=money(total);$('rExpenses').textContent=money(expenseTotal);$('rBalance').textContent=money(total-expenseTotal);
  $('rLow').textContent=products.filter(p=>Number(p.stock_quantity||0)<=Number(p.minimum_stock||0)).length;
  renderBranchPerformanceReport(getReportSales(),getReportExpenses());
+ renderStockPositionReport();
  renderLowStockReport();
 }
 
@@ -2547,10 +2550,15 @@ function exportFinancialCSV(){
  downloadCSV('ProGest_MZ_Relatorio_Financeiro.csv',data);
 }
 function clearRevenueDates(){if($('revenueFrom'))$('revenueFrom').value='';if($('revenueTo'))$('revenueTo').value='';loadReports();}
+function renderStockPositionReport(){
+ const body=$('stockPositionBody');if(!body)return;
+ const rows=[...products].sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'pt'));
+ body.innerHTML=rows.length?rows.map(p=>{const initial=Number(p.initial_stock??p.stock_quantity??0),current=Number(p.stock_quantity||0),delta=current-initial;return `<tr><td>${esc(p.name)}</td><td>${esc(p.sku||p.barcode||'—')}</td><td>${money(initial)} ${esc(p.unit||'')}</td><td>${money(current)} ${esc(p.unit||'')}</td><td>${delta>0?'+':''}${money(delta)} ${esc(p.unit||'')}</td></tr>`}).join(''):'<tr><td colspan="5">Não existem produtos registados.</td></tr>';
+}
 function renderLowStockReport(){
  const body=$('lowStockBody');if(!body)return;
  const rows=products.filter(p=>Number(p.stock_quantity||0)<=Number(p.minimum_stock||0)).sort((a,b)=>Number(a.stock_quantity||0)-Number(b.stock_quantity||0));
- body.innerHTML=rows.length?rows.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.sku||p.barcode||'—')}</td><td>${esc(p.stock_quantity)} ${esc(p.unit||'')}</td><td>${esc(p.minimum_stock||0)} ${esc(p.unit||'')}</td><td>${Number(p.stock_quantity||0)<=0?'<b style="color:#b42318">Esgotado</b>':'<b style="color:#a65b00">Stock baixo</b>'}</td></tr>`).join(''):'<tr><td colspan="5">Não existem produtos com stock baixo.</td></tr>';
+ body.innerHTML=rows.length?rows.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.sku||p.barcode||'—')}</td><td>${esc(p.initial_stock??p.stock_quantity??0)} ${esc(p.unit||'')}</td><td>${esc(p.stock_quantity)} ${esc(p.unit||'')}</td><td>${esc(p.minimum_stock||0)} ${esc(p.unit||'')}</td><td>${Number(p.stock_quantity||0)<=0?'<b style="color:#b42318">Esgotado</b>':'<b style="color:#a65b00">Stock baixo</b>'}</td></tr>`).join(''):'<tr><td colspan="6">Não existem produtos com stock baixo.</td></tr>';
 }
 async function loadStockHistory(){
  if(!sb||!companyId)return toast('Entre na empresa para consultar o histórico.');
@@ -2575,10 +2583,12 @@ async function exportStockHistoryPDF(){
  const rows=stockMovements.filter(m=>{const d=String(m.created_at||'').slice(0,10);return(!val('stockFrom')||d>=val('stockFrom'))&&(!val('stockTo')||d<=val('stockTo'))&&(!type||m.movement_type===type)&&(!product||m.product_id===product)});
  const labels={entry:'Entrada',exit:'Saída',adjustment:'Ajuste'},escH=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const movementHtml=rows.map(m=>{const pr=products.find(p=>p.id===m.product_id);return `<tr><td>${escH(m.created_at?new Date(m.created_at).toLocaleString('pt-MZ'):'—')}</td><td>${escH(pr?.name||'Produto não encontrado')}</td><td>${escH(labels[m.movement_type]||m.movement_type)}</td><td>${escH(m.quantity)} ${escH(pr?.unit||'')}</td><td>${escH(m.created_by||'—')}</td><td>${escH(m.notes||'—')}</td></tr>`}).join('');
+ const allStockRows=[...products].sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'pt'));
+ const allStockHtml=allStockRows.map(p=>{const initial=Number(p.initial_stock??p.stock_quantity??0),current=Number(p.stock_quantity||0);return `<tr><td>${escH(p.name)}</td><td>${escH(p.sku||p.barcode||'—')}</td><td>${escH(initial)} ${escH(p.unit||'')}</td><td>${escH(current)} ${escH(p.unit||'')}</td><td>${escH(current-initial)} ${escH(p.unit||'')}</td></tr>`}).join('');
  const low=products.filter(p=>Number(p.stock_quantity||0)<=Number(p.minimum_stock||0));
- const lowHtml=low.map(p=>`<tr><td>${escH(p.name)}</td><td>${escH(p.sku||p.barcode||'—')}</td><td>${escH(p.stock_quantity)} ${escH(p.unit||'')}</td><td>${escH(p.minimum_stock||0)} ${escH(p.unit||'')}</td><td>${Number(p.stock_quantity||0)<=0?'Esgotado':'Stock baixo'}</td></tr>`).join('');
+ const lowHtml=low.map(p=>`<tr><td>${escH(p.name)}</td><td>${escH(p.sku||p.barcode||'—')}</td><td>${escH(p.initial_stock??p.stock_quantity??0)} ${escH(p.unit||'')}</td><td>${escH(p.stock_quantity)} ${escH(p.unit||'')}</td><td>${escH(p.minimum_stock||0)} ${escH(p.unit||'')}</td><td>${Number(p.stock_quantity||0)<=0?'Esgotado':'Stock baixo'}</td></tr>`).join('');
  const reportLogo=await getReportLogoHtml();
- const html=`<!doctype html><html lang="pt"><meta charset="utf-8"><title>Relatório de stock</title><style>body{font:13px Arial;margin:28px;color:#182230}.report-brand{margin-bottom:12px}.report-brand img{max-width:180px;max-height:85px;object-fit:contain}h1,h2{color:#123d70}p{color:#667085}table{width:100%;border-collapse:collapse;margin:12px 0 28px}th,td{text-align:left;padding:7px;border-bottom:1px solid #ddd}th{background:#f2f4f7}@media print{body{margin:15mm}}</style>${reportLogo}<h1>ProGest MZ — Relatório de Stock</h1><b>${escH(companyName||'Empresa')}</b><p>Período: ${escH(from)} a ${escH(to)}<br>Emitido em: ${new Date().toLocaleString('pt-MZ')}</p><h2>Histórico de movimentos</h2><table><thead><tr><th>Data/hora</th><th>Produto</th><th>Movimento</th><th>Quantidade</th><th>Responsável</th><th>Observações</th></tr></thead><tbody>${movementHtml||'<tr><td colspan="6">Sem movimentos.</td></tr>'}</tbody></table><h2>Produtos com stock baixo ou esgotado</h2><table><thead><tr><th>Produto</th><th>Código</th><th>Stock actual</th><th>Stock mínimo</th><th>Estado</th></tr></thead><tbody>${lowHtml||'<tr><td colspan="5">Nenhum produto com stock baixo.</td></tr>'}</tbody></table><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></html>`;
+ const html=`<!doctype html><html lang="pt"><meta charset="utf-8"><title>Relatório de stock</title><style>body{font:13px Arial;margin:28px;color:#182230}.report-brand{margin-bottom:12px}.report-brand img{max-width:180px;max-height:85px;object-fit:contain}h1,h2{color:#123d70}p{color:#667085}table{width:100%;border-collapse:collapse;margin:12px 0 28px}th,td{text-align:left;padding:7px;border-bottom:1px solid #ddd}th{background:#f2f4f7}@media print{body{margin:15mm}}</style>${reportLogo}<h1>ProGest MZ — Relatório de Stock</h1><b>${escH(companyName||'Empresa')}</b><p>Período: ${escH(from)} a ${escH(to)}<br>Emitido em: ${new Date().toLocaleString('pt-MZ')}</p><h2>Histórico de movimentos</h2><table><thead><tr><th>Data/hora</th><th>Produto</th><th>Movimento</th><th>Quantidade</th><th>Responsável</th><th>Observações</th></tr></thead><tbody>${movementHtml||'<tr><td colspan="6">Sem movimentos.</td></tr>'}</tbody></table><h2>Posição de stock por produto</h2><table><thead><tr><th>Produto</th><th>Código</th><th>Stock inicial</th><th>Stock actual</th><th>Variação</th></tr></thead><tbody>${allStockHtml||'<tr><td colspan="5">Sem produtos.</td></tr>'}</tbody></table><h2>Produtos com stock baixo ou esgotado</h2><table><thead><tr><th>Produto</th><th>Código</th><th>Stock inicial</th><th>Stock actual</th><th>Stock mínimo</th><th>Estado</th></tr></thead><tbody>${lowHtml||'<tr><td colspan="6">Nenhum produto com stock baixo.</td></tr>'}</tbody></table><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></html>`;
  const w=window.open('','_blank');if(!w)return toast('Permita janelas pop-up para gerar o PDF.');w.document.open();w.document.write(html);w.document.close();
 }
 function exportStockHistoryCSV(){
@@ -2586,7 +2596,7 @@ function exportStockHistoryCSV(){
  const from=val('stockFrom'),to=val('stockTo'),type=val('stockTypeFilter'),product=val('stockProductFilter');
  const rows=stockMovements.filter(m=>{const d=String(m.created_at||'').slice(0,10);return(!from||d>=from)&&(!to||d<=to)&&(!type||m.movement_type===type)&&(!product||m.product_id===product)});
  const labels={entry:'Entrada',exit:'Saída',adjustment:'Ajuste'};
- const data=[['RELATORIO DE STOCK - PROGEST MZ'],['Empresa',companyName||'Empresa'],['Data inicial',from||'Não definida'],['Data final',to||'Até hoje'],[],['HISTORICO DE MOVIMENTOS'],['Data e hora','Produto','Tipo','Quantidade/diferença','Responsável (ID)','Observações'],...rows.map(m=>[m.created_at||'',products.find(p=>p.id===m.product_id)?.name||'Produto não encontrado',labels[m.movement_type]||m.movement_type,m.quantity,m.created_by||'',m.notes||'']),[],['PRODUTOS COM STOCK BAIXO OU ESGOTADO'],['Produto','Código','Stock actual','Stock mínimo','Estado'],...products.filter(p=>Number(p.stock_quantity||0)<=Number(p.minimum_stock||0)).map(p=>[p.name,p.sku||p.barcode||'',p.stock_quantity,p.minimum_stock,Number(p.stock_quantity||0)<=0?'Esgotado':'Stock baixo'])];
+ const data=[['RELATORIO DE STOCK - PROGEST MZ'],['Empresa',companyName||'Empresa'],['Data inicial',from||'Não definida'],['Data final',to||'Até hoje'],[],['HISTORICO DE MOVIMENTOS'],['Data e hora','Produto','Tipo','Quantidade/diferença','Responsável (ID)','Observações'],...rows.map(m=>[m.created_at||'',products.find(p=>p.id===m.product_id)?.name||'Produto não encontrado',labels[m.movement_type]||m.movement_type,m.quantity,m.created_by||'',m.notes||'']),[],['POSICAO DE STOCK POR PRODUTO'],['Produto','Código','Stock inicial','Stock actual','Variação'],...products.map(p=>[p.name,p.sku||p.barcode||'',Number(p.initial_stock??p.stock_quantity??0),Number(p.stock_quantity||0),Number(p.stock_quantity||0)-Number(p.initial_stock??p.stock_quantity??0)]),[],['PRODUTOS COM STOCK BAIXO OU ESGOTADO'],['Produto','Código','Stock inicial','Stock actual','Stock mínimo','Estado'],...products.filter(p=>Number(p.stock_quantity||0)<=Number(p.minimum_stock||0)).map(p=>[p.name,p.sku||p.barcode||'',Number(p.initial_stock??p.stock_quantity??0),p.stock_quantity,p.minimum_stock,Number(p.stock_quantity||0)<=0?'Esgotado':'Stock baixo'])];
  downloadCSV('ProGest_MZ_Relatorio_Stock.csv',data);
 }
 
@@ -2724,7 +2734,7 @@ function printProductBarcode(id){
 async 
 function downloadProductsTemplate(){
  if(!window.XLSX)return toast('Biblioteca Excel indisponível. Verifique a ligação à internet.');
- const rows=[{nome:'Exemplo de produto',sku:'PROD-001',codigo_barras:'6001234567890',categoria:'Geral',unidade:'unidade',preco_compra:100,preco_venda:150,stock:10,stock_minimo:2,data_validade:''}];
+ const rows=[{nome:'Exemplo de produto',sku:'PROD-001',codigo_barras:'6001234567890',categoria:'Geral',unidade:'unidade',preco_compra:100,preco_venda:150,stock_inicial:10,stock_actual:10,stock_minimo:2,data_validade:''}];
  const ws=XLSX.utils.json_to_sheet(rows);
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Produtos');
  XLSX.writeFile(wb,'Modelo_Importacao_Produtos_ProGest.xlsx');
@@ -2811,9 +2821,9 @@ async function exportCompanyData(){
 function exportProductsExcel(){
  if(!products.length)return toast('Não existem produtos carregados para exportar.');
  if(!window.XLSX)return toast('Biblioteca Excel indisponível. Verifique a ligação à internet.');
- const rows=products.map(p=>({id:p.id,nome:p.name||'',sku:p.sku||'',codigo_barras:p.barcode||'',categoria:p.category||'',unidade:p.unit||'unidade',preco_compra:Number(p.purchase_price||0),preco_venda:Number(p.sale_price||0),stock:Number(p.stock_quantity||0),stock_minimo:Number(p.minimum_stock||0),data_validade:p.expiry_date||'',activo:p.active!==false}));
+ const rows=products.map(p=>({id:p.id,nome:p.name||'',sku:p.sku||'',codigo_barras:p.barcode||'',categoria:p.category||'',unidade:p.unit||'unidade',preco_compra:Number(p.purchase_price||0),preco_venda:Number(p.sale_price||0),stock_inicial:Number(p.initial_stock??p.stock_quantity??0),stock_actual:Number(p.stock_quantity||0),stock_minimo:Number(p.minimum_stock||0),data_validade:p.expiry_date||'',activo:p.active!==false}));
  const ws=XLSX.utils.json_to_sheet(rows);
- ws['!cols']=[{wch:38},{wch:32},{wch:18},{wch:22},{wch:20},{wch:14},{wch:16},{wch:16},{wch:12},{wch:15},{wch:16},{wch:12}];
+ ws['!cols']=[{wch:38},{wch:32},{wch:18},{wch:22},{wch:20},{wch:14},{wch:16},{wch:16},{wch:16},{wch:16},{wch:15},{wch:16},{wch:12}];
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Produtos');
  XLSX.writeFile(wb,'ProGest_MZ_Produtos_'+new Date().toISOString().slice(0,10)+'.xlsx');
 }
@@ -2841,20 +2851,21 @@ async function importProductsExcel(file){
    unit:String(excelCell(r,'unidade','Unidade','unit')||'unidade').trim(),
    purchase_price:Number(String(excelCell(r,'preco_compra','Preço de compra','purchase_price')||0).replace(',','.')),
    sale_price:Number(String(excelCell(r,'preco_venda','Preço de venda','sale_price')||0).replace(',','.')),
-   stock_quantity:Number(String(excelCell(r,'stock','Stock','stock_quantity','quantidade')||0).replace(',','.')),
+   stock_quantity:Number(String(excelCell(r,'stock_actual','Stock actual','stock','Stock','stock_quantity','quantidade')||0).replace(',','.')),
+   initial_stock:Number(String(excelCell(r,'stock_inicial','Stock inicial','initial_stock')||excelCell(r,'stock_actual','Stock actual','stock','Stock','stock_quantity','quantidade')||0).replace(',','.')),
    minimum_stock:Number(String(excelCell(r,'stock_minimo','Stock mínimo','minimum_stock')||0).replace(',','.')),
    expiry_date:String(excelCell(r,'data_validade','Data de validade','expiry_date')||'').trim()||null,
    active:true,company_id:companyId
   }));
-  const errors=normalized.filter(x=>!x.name||![x.purchase_price,x.sale_price,x.stock_quantity,x.minimum_stock].every(Number.isFinite)||[x.purchase_price,x.sale_price,x.stock_quantity,x.minimum_stock].some(n=>n<0));
+  const errors=normalized.filter(x=>!x.name||![x.purchase_price,x.sale_price,x.stock_quantity,x.initial_stock,x.minimum_stock].every(Number.isFinite)||[x.purchase_price,x.sale_price,x.stock_quantity,x.initial_stock,x.minimum_stock].some(n=>n<0));
   if(errors.length)return modal('Erros na importação',`<div class="notice">Existem ${errors.length} linha(s) inválida(s). Corrija nome vazio, valores não numéricos ou negativos.</div><p>Linhas: ${errors.slice(0,20).map(x=>x.line).join(', ')}</p><button class="secondary" onclick="closeModal()">Fechar</button>`);
   const existingById=new Map(products.map(p=>[String(p.id),p]));
   const existingBySku=new Map(products.filter(p=>p.sku).map(p=>[String(p.sku).toLowerCase(),p]));
   const payload=normalized.map(x=>{
    const old=(x.id&&existingById.get(x.id))||(x.sku&&existingBySku.get(x.sku.toLowerCase()));
    const item={company_id:companyId,name:x.name,sku:x.sku,barcode:x.barcode,category:x.category,unit:x.unit,purchase_price:x.purchase_price,sale_price:x.sale_price,minimum_stock:x.minimum_stock,expiry_date:x.expiry_date,active:true};
-   if(old){item.id=old.id;item.stock_quantity=old.stock_quantity;}
-   else {item.id=makeLocalId();item.stock_quantity=x.stock_quantity;item.created_by=session.user.id;item.created_at=new Date().toISOString();}
+   if(old){item.id=old.id;item.stock_quantity=old.stock_quantity;item.initial_stock=Number(old.initial_stock??old.stock_quantity??0);}
+   else {item.id=makeLocalId();item.stock_quantity=x.stock_quantity;item.initial_stock=x.initial_stock;item.created_by=session.user.id;item.created_at=new Date().toISOString();}
    return item;
   });
   const creates=payload.filter(x=>!products.some(p=>p.id===x.id)).length;
@@ -2878,7 +2889,7 @@ async function confirmProductsExcelImport(){
 function renderProducts(){
  const q=($('productSearch')?.value||'').toLowerCase();
  const rows=products.filter(p=>[p.name,p.sku,p.barcode,p.category].join(' ').toLowerCase().includes(q));
- $('productsBody').innerHTML=rows.map(p=>`<tr><td><img class="productimg" id="img-${p.id}" src="" alt=""></td><td><b>${esc(p.name)}</b>${p.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}<br><span class="small muted">${esc(p.category||'')}</span></td><td>${esc(p.sku||p.barcode||'—')}</td><td>${money(p.purchase_price)}</td><td>${money(p.sale_price)}</td><td>${esc(p.stock_quantity)} ${esc(p.unit||'')}</td><td>${p.expiry_date?`${esc(p.expiry_date)} ${p.expiry_date<new Date().toISOString().slice(0,10)?'<b style="color:#b42318">Vencido</b>':p.expiry_date<=new Date(Date.now()+30*86400000).toISOString().slice(0,10)?'<b style="color:#a65b00">A vencer</b>':''}`:'—'}</td><td>${Number(p.stock_quantity||0)<=0?'<span style="color:#b42318;font-weight:700">Esgotado</span>':Number(p.stock_quantity||0)<=Number(p.minimum_stock||0)?'<span style="color:#a65b00;font-weight:700">Stock baixo</span>':'<span style="color:#167647;font-weight:700">Disponível</span>'}</td><td><button class="secondary" onclick="openProduct('${p.id}')">Editar</button> <button class="danger" onclick="deleteProduct('${p.id}')">Remover</button> <button class="secondary" onclick="printProductBarcode('${p.id}')">Etiqueta</button> <button onclick="openStockMovement('${p.id}')">Movimentar</button></td></tr>`).join('');
+ $('productsBody').innerHTML=rows.map(p=>`<tr><td><img class="productimg" id="img-${p.id}" src="" alt=""></td><td><b>${esc(p.name)}</b>${p.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}<br><span class="small muted">${esc(p.category||'')}</span></td><td>${esc(p.sku||p.barcode||'—')}</td><td>${money(p.purchase_price)}</td><td>${money(p.sale_price)}</td><td>${esc(p.initial_stock??p.stock_quantity??0)} ${esc(p.unit||'')}</td><td>${esc(p.stock_quantity)} ${esc(p.unit||'')}</td><td>${p.expiry_date?`${esc(p.expiry_date)} ${p.expiry_date<new Date().toISOString().slice(0,10)?'<b style="color:#b42318">Vencido</b>':p.expiry_date<=new Date(Date.now()+30*86400000).toISOString().slice(0,10)?'<b style="color:#a65b00">A vencer</b>':''}`:'—'}</td><td>${Number(p.stock_quantity||0)<=0?'<span style="color:#b42318;font-weight:700">Esgotado</span>':Number(p.stock_quantity||0)<=Number(p.minimum_stock||0)?'<span style="color:#a65b00;font-weight:700">Stock baixo</span>':'<span style="color:#167647;font-weight:700">Disponível</span>'}</td><td><button class="secondary" onclick="openProduct('${p.id}')">Editar</button> <button class="danger" onclick="deleteProduct('${p.id}')">Remover</button> <button class="secondary" onclick="printProductBarcode('${p.id}')">Etiqueta</button> <button onclick="openStockMovement('${p.id}')">Movimentar</button></td></tr>`).join('');
  rows.forEach(async p=>{
   let u='';
   if(p.photo_asset_id){try{const blob=await offlineAssetGet(p.photo_asset_id);if(blob){if(productPhotoUrls[p.id])URL.revokeObjectURL(productPhotoUrls[p.id]);productPhotoUrls[p.id]=URL.createObjectURL(blob);u=productPhotoUrls[p.id]}}catch(e){}}
@@ -3019,7 +3030,7 @@ function openProduct(id=''){
  <div class="field"><label>Unidade</label><input id="punit" value="${esc(p.unit||'unidade')}"></div>
  <div class="field"><label>Preço de compra (MZN)</label><input id="pcost" type="number" min="0" step=".01" value="${p.purchase_price??0}"></div>
  <div class="field"><label>Preço de venda (MZN)</label><input id="psale" type="number" min="0" step=".01" value="${p.sale_price??0}"></div>
- <div class="field"><label>Stock inicial / actual</label><input id="pstock" type="number" min="0" step=".001" value="${p.stock_quantity??0}" ${id?'disabled title="Use compras ou movimentos autorizados para alterar stock"':''}></div>
+ <div class="field"><label>Stock inicial</label><input id="pstock" type="number" min="0" step=".001" value="${p.initial_stock??p.stock_quantity??0}" ${id?'disabled title="O stock inicial é o saldo de abertura e não deve ser alterado após a criação"':''}><span class="small muted">Quantidade existente no momento do cadastro. Para alterar o stock actual, use compras ou movimentos.</span></div>
  <div class="field"><label>Stock mínimo</label><input id="pmin" type="number" min="0" step=".001" value="${p.minimum_stock??0}"></div>
  <div class="field"><label>Data de validade</label><input id="pexpiry" type="date" value="${p.expiry_date||''}"><span class="small muted">Deixe vazio se o produto não tiver validade controlada.</span></div>
  <div class="field"><label>Fotografia do produto</label><input id="pphoto" type="file" accept="image/jpeg,image/png,image/webp"><span class="small muted">JPG, PNG ou WEBP. Máximo 5 MB. A fotografia será guardada offline ou enviada ao Supabase. Formatos JPG, PNG e WEBP até 5 MB.</span></div>
@@ -3034,9 +3045,10 @@ function productPhotoMime(file){
 }
 async function saveProduct(id){
  const name=val('pname');if(!name){toast('Informe o nome do produto.');return}
+ const initialStock=Number(val('pstock')||0);if(!id&&(!Number.isFinite(initialStock)||initialStock<0)){toast('Informe um stock inicial válido, igual ou superior a zero.');return}
  const old=products.find(x=>x.id===id)||{};
  const payload={id:id||makeLocalId(),company_id:companyId,name,sku:val('psku')||null,barcode:val('pbarcode')||null,category:val('pcat')||null,unit:val('punit')||'unidade',purchase_price:Number(val('pcost')||0),sale_price:Number(val('psale')||0),minimum_stock:Number(val('pmin')||0),expiry_date:val('pexpiry')||null,active:true};
- if(!id){payload.stock_quantity=Number(val('pstock')||0);payload.created_by=session.user.id;payload.created_at=new Date().toISOString();}
+ if(!id){payload.initial_stock=initialStock;payload.stock_quantity=payload.initial_stock;payload.created_by=session.user.id;payload.created_at=new Date().toISOString();}
  const file=$('pphoto').files[0];
  const photoMime=file?productPhotoMime(file):'';
  if(file&&(file.size>5242880||!photoMime)){toast('A fotografia deve ser JPG, PNG ou WEBP e não pode exceder 5 MB. Verifique também a extensão do ficheiro.');return}
@@ -3044,7 +3056,7 @@ async function saveProduct(id){
   let action=id?'update':'insert';
   const pending=await offlineGetPendingRecords();const existing=pending.find(x=>x.local_id===payload.id&&x.table==='products'&&x.status==='pendente');
   if(existing?.action==='insert')action='insert';
-  if(id){payload.stock_quantity=old.stock_quantity;payload.created_by=old.created_by||session.user.id;}
+  if(id){payload.initial_stock=Number(old.initial_stock??old.stock_quantity??0);payload.stock_quantity=old.stock_quantity;payload.created_by=old.created_by||session.user.id;}
   let newAssetId=null;
   if(file){
    newAssetId=makeLocalId();
@@ -3486,7 +3498,7 @@ async function readProductsPDF(file){
   const parsed=[];for(const line of lines){if(!line.trim())continue;const cells=line.split(/\s{2,}|\s*\|\s*/).map(x=>x.trim()).filter(Boolean);if(cells.length<2)continue;const low=line.toLowerCase();if(/produto|descri[cç][aã]o|artigo|quantidade|pre[cç]o/.test(low)&&/produto|descri[cç][aã]o/.test(low))continue;
    const nums=line.match(/-?\d+[.,]\d{1,2}/g)||[];const name=cells.find(c=>/[a-záàâãéêíóôõúç]/i.test(c)&&!/^\d+$/.test(c));if(!name)continue;
    const price=nums.length?Number(nums[nums.length-1].replace(',','.')):0;const sku=cells.find(c=>/^[A-Z0-9._/-]{3,}$/i.test(c)&&c!==name)||'';
-   parsed.push({name:name.replace(/^[\d.)-]+\s*/,''),sku,purchase_price:0,sale_price:price,stock_quantity:0,minimum_stock:0,category:'',unit:'unidade'});
+   parsed.push({name:name.replace(/^[\d.)-]+\s*/,''),sku,purchase_price:0,sale_price:price,stock_quantity:0,initial_stock:0,minimum_stock:0,category:'',unit:'unidade'});
   }
   const unique=parsed.filter((x,i,a)=>a.findIndex(y=>y.name.toLowerCase()===x.name.toLowerCase()&&y.sku===x.sku)===i);
   if(!unique.length)return toast('Não foi possível identificar uma tabela de produtos. Se o PDF for digitalizado como imagem, será necessário OCR; por agora, use um PDF com texto seleccionável.');
@@ -3498,7 +3510,7 @@ async function readProductsPDF(file){
 async function confirmProductsPDFImport(){
  if(!navigator.onLine||!sb)return toast('A importação de produtos PDF requer ligação à internet.');
  const rows=window._pendingProductsPDF||[];if(!rows.length)return toast('Não existem produtos para importar.');
- try{const payload=rows.map((x,i)=>({id:makeLocalId(),company_id:companyId,name:$(`[data-pdf-name="${i}"]`).value.trim(),sku:$(`[data-pdf-sku="${i}"]`).value.trim()||null,purchase_price:0,sale_price:Number($(`[data-pdf-price="${i}"]`).value||0),stock_quantity:0,minimum_stock:0,unit:'unidade',active:true,created_by:session.user.id,created_at:new Date().toISOString()})).filter(x=>x.name);
+ try{const payload=rows.map((x,i)=>({id:makeLocalId(),company_id:companyId,name:$(`[data-pdf-name="${i}"]`).value.trim(),sku:$(`[data-pdf-sku="${i}"]`).value.trim()||null,purchase_price:0,sale_price:Number($(`[data-pdf-price="${i}"]`).value||0),stock_quantity:0,initial_stock:0,minimum_stock:0,unit:'unidade',active:true,created_by:session.user.id,created_at:new Date().toISOString()})).filter(x=>x.name);
   if(!payload.length)return toast('Informe pelo menos um nome de produto.');const r=await sb.from('products').insert(payload).select('*');if(r.error)throw r.error;
   products.push(...(r.data||[]));await logActivity('create','products',null,'Importou '+payload.length+' produtos através de PDF',{count:payload.length});window._pendingProductsPDF=null;closeModal();renderProducts();await loadDashboard();toast(`${payload.length} produto(s) importado(s).`);
  }catch(e){console.error(e);toast('Falha na importação PDF: '+errText(e));}
