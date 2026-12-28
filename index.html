@@ -1206,17 +1206,20 @@ async function startAppInternal(){
  }
  if(!memberships.length)throw new Error('A autenticação foi concluída, mas esta conta não está associada a nenhuma empresa activa. Verifique profiles, companies e company_users.');
  let chosen=memberships[0];
- // Em actualizações da página, reutiliza a empresa anteriormente seleccionada.
+ // Super Administrador escolhe sempre a empresa, inclusive após actualizar a página.
+ // Os restantes utilizadores recuperam a última empresa válida para acelerar a entrada.
  let rememberedCompanyId='';
  try{rememberedCompanyId=localStorage.getItem('progest_last_company_'+session.user.id)||'';}catch(e){}
  const rememberedCompany=rememberedCompanyId?memberships.find(c=>String(c.id)===String(rememberedCompanyId)):null;
- if(rememberedCompany){chosen=rememberedCompany;}
- else if(memberships.length>1){
-  const choice=prompt('Escolha a empresa:\n'+memberships.map((c,i)=>(i+1)+'. '+c.name).join('\n'),'1');
+ const mustAskCompany=!!isSuperAdmin || (!rememberedCompany && memberships.length>1);
+ if(mustAskCompany){
+  const choice=prompt('SUPER ADMINISTRADOR — escolha a empresa em que pretende entrar:\n'+memberships.map((c,i)=>(i+1)+'. '+c.name).join('\n')+'\n\nIntroduza o número da empresa:', '1');
   if(choice===null)throw new Error('Selecção da empresa cancelada.');
-  const idx=Number(choice)-1;
-  if(!Number.isInteger(idx)||idx<0||idx>=memberships.length)throw new Error('Número de empresa inválido.');
+  const idx=Number(String(choice).trim())-1;
+  if(!Number.isInteger(idx)||idx<0||idx>=memberships.length)throw new Error('Número de empresa inválido. Actualize a página e seleccione uma empresa da lista.');
   chosen=memberships[idx];
+ }else if(rememberedCompany){
+  chosen=rememberedCompany;
  }
  try{localStorage.setItem('progest_last_company_'+session.user.id,chosen.id);}catch(e){}
  $('loginmsg').textContent='A abrir '+chosen.name+' e a carregar os dados...';
