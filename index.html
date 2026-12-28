@@ -183,6 +183,11 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
      <div class="chartpanel"><h2>Situação do stock</h2><div class="muted small">Estado dos produtos activos</div><canvas id="chartStock" class="chartcanvas" aria-label="Gráfico de situação do stock"></canvas><div id="chartStockNote" class="chartnote"></div></div>
      <div class="chartpanel"><h2>Resumo operacional</h2><div class="muted small">Actividade registada no período seleccionado</div><canvas id="chartActivity" class="chartcanvas" aria-label="Gráfico de actividade mensal"></canvas><div id="chartActivityNote" class="chartnote"></div></div>
     </div>
+    <div class="panel" id="productExpiryAlertsPanel" style="border-left:5px solid #d97706;display:none">
+     <div class="pagehead"><div><h2>⚠️ Alertas de validade dos produtos</h2><div class="muted">Produtos com validade terminada ou a terminar nos próximos 30 dias.</div></div><button class="secondary" onclick="showPage('products')">Ver produtos</button></div>
+     <div class="cards" style="margin:12px 0"><div class="card"><div class="muted">Validade terminada</div><div class="num" id="expiryExpiredCount">0</div></div><div class="card"><div class="muted">A vencer (30 dias)</div><div class="num" id="expirySoonCount">0</div></div></div>
+     <div class="tablewrap"><table><thead><tr><th>Produto</th><th>Código</th><th>Data de validade</th><th>Situação</th></tr></thead><tbody id="productExpiryAlertsBody"></tbody></table></div>
+    </div>
     <div class="panel"><h2 id="welcomeTitle">Bem-vindo ao ProGest MZ</h2><p id="welcomeText" class="muted">O painel e os módulos são ajustados à actividade da empresa.</p><div class="notice" id="welcomeNotice">Os serviços são registados sem movimentar stock. Os produtos físicos continuam a usar as regras de inventário.</div></div>
    </section>
 
@@ -2385,11 +2390,35 @@ async function loadAll(){
  }
 }
 function loadDashboard(){
+ renderProductExpiryAlerts();
  $('kProducts').textContent=(companyType==='services'?services:products).filter(p=>p.active!==false).length;
  $('kClients').textContent=clients.length;$('kSales').textContent=(companyType==='services'?orders:sales).filter(s=>s.status!=='cancelled').length;
  $('kRevenue').textContent=money(sales.filter(s=>s.status!=='cancelled').reduce((a,s)=>a+Number(s.amount||0),0));
  renderDashboardCharts();
 }
+
+function renderProductExpiryAlerts(){
+ const panel=$('productExpiryAlertsPanel'),body=$('productExpiryAlertsBody');
+ if(!panel||!body)return;
+ if(companyType==='services'||!Array.isArray(products)){panel.style.display='none';return;}
+ const today=new Date();today.setHours(0,0,0,0);
+ const limit=new Date(today);limit.setDate(limit.getDate()+30);
+ const alerts=products.filter(p=>p.active!==false&&p.expiry_date).map(p=>{
+  const parts=String(p.expiry_date).slice(0,10).split('-').map(Number);
+  if(parts.length!==3||!parts[0]||!parts[1]||!parts[2])return null;
+  const date=new Date(parts[0],parts[1]-1,parts[2]);date.setHours(0,0,0,0);
+  const days=Math.round((date-today)/86400000);
+  return {p,date,days};
+ }).filter(x=>x&&(x.days<0||x.days<=30)).sort((a,b)=>a.days-b.days);
+ const expired=alerts.filter(x=>x.days<0),soon=alerts.filter(x=>x.days>=0);
+ $('expiryExpiredCount').textContent=String(expired.length);$('expirySoonCount').textContent=String(soon.length);
+ panel.style.display=alerts.length?'block':'none';
+ body.innerHTML=alerts.map(x=>{
+  const status=x.days<0?`<b style="color:#b42318">Expirado há ${Math.abs(x.days)} dia(s)</b>`:x.days===0?'<b style="color:#b42318">Termina hoje</b>':`<b style="color:#a65b00">Termina em ${x.days} dia(s)</b>`;
+  return `<tr><td><b>${esc(x.p.name||'Produto')}</b></td><td>${esc(x.p.sku||x.p.barcode||'—')}</td><td>${esc(String(x.p.expiry_date).slice(0,10))}</td><td>${status}</td></tr>`;
+ }).join('')||'<tr><td colspan="4">Não existem produtos com validade próxima ou terminada.</td></tr>';
+}
+
 function dashboardMonthKey(d){const x=new Date(d);return Number.isNaN(x.getTime())?'':x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')}
 function dashboardMonthLabel(key){const [y,m]=key.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('pt-MZ',{month:'short'})}
 function dashboardCanvas(id){
