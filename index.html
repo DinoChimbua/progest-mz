@@ -1061,6 +1061,7 @@ function initSupabase(){
  }
  sb=window.supabase.createClient(url,key,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
  show($('login'));
+ $('loginmsg').textContent='A recuperar a sessão guardada neste dispositivo...';
  // IMPORTANTE: não executar operações assíncronas do Supabase dentro deste callback.
  // O listener é chamado sob o lock interno do Auth; o arranque é colocado na fila seguinte.
  sb.auth.onAuthStateChange((event,newSession)=>{
@@ -1205,13 +1206,19 @@ async function startAppInternal(){
  }
  if(!memberships.length)throw new Error('A autenticação foi concluída, mas esta conta não está associada a nenhuma empresa activa. Verifique profiles, companies e company_users.');
  let chosen=memberships[0];
- if(memberships.length>1){
+ // Em actualizações da página, reutiliza a empresa anteriormente seleccionada.
+ let rememberedCompanyId='';
+ try{rememberedCompanyId=localStorage.getItem('progest_last_company_'+session.user.id)||'';}catch(e){}
+ const rememberedCompany=rememberedCompanyId?memberships.find(c=>String(c.id)===String(rememberedCompanyId)):null;
+ if(rememberedCompany){chosen=rememberedCompany;}
+ else if(memberships.length>1){
   const choice=prompt('Escolha a empresa:\n'+memberships.map((c,i)=>(i+1)+'. '+c.name).join('\n'),'1');
   if(choice===null)throw new Error('Selecção da empresa cancelada.');
   const idx=Number(choice)-1;
   if(!Number.isInteger(idx)||idx<0||idx>=memberships.length)throw new Error('Número de empresa inválido.');
   chosen=memberships[idx];
  }
+ try{localStorage.setItem('progest_last_company_'+session.user.id,chosen.id);}catch(e){}
  $('loginmsg').textContent='A abrir '+chosen.name+' e a carregar os dados...';
  await setCompany(chosen);
  hide($('login'));show($('app'));
@@ -1219,8 +1226,10 @@ async function startAppInternal(){
 async function signOut(){
  manualSignOutInProgress=true;
  try{if(sb?.auth)await sb.auth.signOut({scope:'local'})}catch(e){console.warn('Não foi possível encerrar a sessão remota/local:',e)}
+ const signedOutUserId=session?.user?.id;
  session=null;companyId=null;appReadyUserId=null;appStartPromise=null;
  localStorage.removeItem('progest_offline_context');
+ if(signedOutUserId)localStorage.removeItem('progest_last_company_'+signedOutUserId);
  hide($('app'));show($('login'));
  $('loginmsg').textContent='Sessão terminada neste dispositivo.';
  manualSignOutInProgress=false;
@@ -1244,6 +1253,8 @@ async function loadActiveCompanyLogo(){
 async function setCompany(c){
  currentCompanyData=(c&&typeof c==='object')?{...c}:{};
  companyId=c.id;companyName=c.name;
+ // Memoriza a última empresa escolhida por utilizador para restaurar a mesma empresa após refresh.
+ try{if(session?.user?.id&&companyId)localStorage.setItem('progest_last_company_'+session.user.id,companyId);}catch(e){console.warn('Não foi possível memorizar a empresa:',e);}
  activeLicenseState=licenseState(c.license_expires_at||null);
  currentCompanyRole='';
  companyBranchMode='single';companyBranchSettings=null;
