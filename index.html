@@ -114,7 +114,9 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
 <section id="login" class="hidden">
  <div class="brand">ProGest <span>MZ</span></div><h2>Entrar na plataforma</h2>
  <div class="field"><label>E-mail</label><input id="email" type="email" autocomplete="username"></div>
- <div class="field"><label>Palavra-passe</label><input id="password" type="password" autocomplete="current-password"></div>
+ <div class="field"><label for="password">Palavra-passe</label><div style="display:flex;gap:8px;align-items:center"><input id="password" type="password" autocomplete="current-password" style="flex:1;min-width:0"><button type="button" id="togglePasswordVisibility" class="secondary" style="width:auto;white-space:nowrap" aria-pressed="false" onclick="toggleLoginPassword()">Mostrar</button></div></div>
+ <label style="display:flex;gap:9px;align-items:center;margin:12px 0;font-size:14px"><input id="rememberDevice" type="checkbox" style="width:auto"> Memorizar acesso neste dispositivo e entrar automaticamente</label>
+ <p class="small muted">Se não activar esta opção, a sessão não será recuperada quando fechar ou actualizar a página. Não guardamos a sua palavra-passe.</p>
  <button style="width:100%" onclick="signIn()">Iniciar sessão</button>
  <div class="actions"><button class="secondary" onclick="openSignUp()">Criar conta</button><button class="secondary" onclick="recoverAccount()">Recuperar palavra-passe</button></div>
  <div id="loginmsg" class="error"></div>
@@ -1040,6 +1042,15 @@ function saveConfig(){
  }catch(e){msg.textContent='Não foi possível guardar neste navegador: '+errText(e);}
 }
 let passwordRecoveryMode=false;
+function toggleLoginPassword(){
+ const input=$('password'),button=$('togglePasswordVisibility');if(!input||!button)return;
+ const reveal=input.type==='password';input.type=reveal?'text':'password';button.textContent=reveal?'Ocultar':'Mostrar';button.setAttribute('aria-pressed',String(reveal));
+}
+function createAuthStorage(remember){
+ if(remember)return window.localStorage;
+ const memory=new Map();
+ return {getItem:async k=>memory.has(k)?memory.get(k):null,setItem:async(k,v)=>{memory.set(k,v)},removeItem:async k=>{memory.delete(k)}};
+}
 function initSupabase(){
  if(location.hash.includes('type=recovery') || new URLSearchParams(location.search).get('type')==='recovery'){
   passwordRecoveryMode=true;
@@ -1066,9 +1077,13 @@ function initSupabase(){
   if(!navigator.onLine&&cached){session={user:cached.user};startApp()}
   return;
  }
- sb=window.supabase.createClient(url,key,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
+ const remember=localStorage.getItem('progest_remember_device')==='1';
+ if($('rememberDevice'))$('rememberDevice').checked=remember;
+ if(!remember){for(const k of Object.keys(localStorage)){if(/^sb-.+-auth-token$/.test(k))localStorage.removeItem(k);}}
+ const authStorage=createAuthStorage(remember);
+ sb=window.supabase.createClient(url,key,{auth:{autoRefreshToken:true,persistSession:true,storage:authStorage,detectSessionInUrl:true}});
  show($('login'));
- $('loginmsg').textContent='A recuperar a sessão guardada neste dispositivo...';
+ $('loginmsg').textContent=remember?'A verificar o acesso memorizado neste dispositivo...':'Introduza as suas credenciais para iniciar sessão.';
  // IMPORTANTE: não executar operações assíncronas do Supabase dentro deste callback.
  // O listener é chamado sob o lock interno do Auth; o arranque é colocado na fila seguinte.
  sb.auth.onAuthStateChange((event,newSession)=>{
@@ -1097,10 +1112,7 @@ function initSupabase(){
   if(error)throw error;
   if(passwordRecoveryMode)return;
   if(data.session){session=data.session;await startApp()}
-  else if(!navigator.onLine){
-   const cached=JSON.parse(localStorage.getItem('progest_offline_context')||'null');
-   if(cached){session={user:cached.user};await startApp()}
-  }
+  else { session=null; show($('login')); }
  }).catch(e=>{
   console.error('ProGest getSession:',e);
   $('loginmsg').textContent='Não foi possível recuperar a sessão: '+errText(e);
@@ -1153,15 +1165,15 @@ async function signIn(){
  const btn=document.querySelector('#login button');
  if(btn)btn.disabled=true;
  try{
-  if(!navigator.onLine){
-   const cached=JSON.parse(localStorage.getItem('progest_offline_context')||'null');
-   if(!cached?.user?.id){$('loginmsg').textContent='Para entrar offline, é necessário ter iniciado sessão anteriormente neste navegador e ter aberto a empresa pelo menos uma vez online.';return}
-   session={user:cached.user};$('loginmsg').textContent='A recuperar sessão local...';
-   await startApp();return;
-  }
+  if(!navigator.onLine){$('loginmsg').textContent='É necessária uma ligação à internet para autenticar. A sessão anterior não será recuperada automaticamente.';return;}
   if(!sb){$('loginmsg').textContent='Supabase não está disponível. Verifique a ligação à internet e actualize a página.';return}
   const email=$('email').value.trim(),password=$('password').value;
   if(!email||!password){$('loginmsg').textContent='Introduza o seu e-mail e palavra-passe.';return}
+  const remember=!!$('rememberDevice')?.checked;
+  if(remember)localStorage.setItem('progest_remember_device','1');else localStorage.removeItem('progest_remember_device');
+  // Recria o cliente para aplicar armazenamento persistente apenas quando o utilizador opta por memorizar este dispositivo.
+  try{await sb.auth.signOut({scope:'local'});}catch(e){}
+  initSupabase();
   $('loginmsg').textContent='A verificar as credenciais no Supabase...';
   const result=await withTimeout(sb.auth.signInWithPassword({email,password}),20000,'A autenticação');
   if(result.error){$('loginmsg').textContent='Não foi possível entrar: '+errText(result.error);return}
@@ -1239,6 +1251,8 @@ async function signOut(){
  const signedOutUserId=session?.user?.id;
  session=null;companyId=null;appReadyUserId=null;appStartPromise=null;
  localStorage.removeItem('progest_offline_context');
+ localStorage.removeItem('progest_remember_device');
+ if($('rememberDevice'))$('rememberDevice').checked=false;
  if(signedOutUserId)localStorage.removeItem('progest_last_company_'+signedOutUserId);
  hide($('app'));show($('login'));
  $('loginmsg').textContent='Sessão terminada neste dispositivo.';
