@@ -382,6 +382,8 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
     <div class="pagehead"><div><h1>Administração global</h1><div class="muted">Gestão de empresas, estado e validade das licenças.</div></div><button onclick="loadGlobalCompanies()">Actualizar lista</button></div>
     <div class="notice">Área exclusiva do Super Administrador. Apenas este perfil pode autorizar renovações. Administradores de empresas e outros utilizadores não podem alterar datas nem reactivar licenças. Criar uma empresa não associa automaticamente utilizadores nem concede acesso aos dados.</div>
     <div class="notice" style="border-left:5px solid var(--orange)"><b>Política de renovação:</b> aviso 7 dias antes; 3 dias de tolerância após o vencimento; bloqueio a partir do 4.º dia. A renovação só é confirmada pelo Super Administrador.</div>
+    <div class="panel" id="companyPhotoPermissionsPanel"><div class="pagehead"><div><h2>Permissões de fotografias por empresa</h2><div class="muted">Controle individualmente quem pode carregar fotografias de produtos. A remoção de fotografias continua disponível aos membros autorizados da empresa.</div></div><button class="secondary" onclick="loadCompanyPhotoPermissions()">Actualizar</button></div><div id="companyPhotoPermissionsMessage" class="small muted">A carregar permissões...</div><div class="tablewrap"><table><thead><tr><th>Empresa</th><th>Carregar fotografias</th><th>Tamanho máximo</th><th>Estado</th></tr></thead><tbody id="companyPhotoPermissionsBody"><tr><td colspan="4">A carregar...</td></tr></tbody></table></div></div>
+    <div class="panel" id="companyDownloadPermissionsPanel"><div class="pagehead"><div><h2>Permissões de downloads por empresa</h2><div class="muted">Controla exportações PDF, Excel, CSV e transferências de ficheiros. Esta permissão é independente do carregamento de fotografias.</div></div><button class="secondary" onclick="loadCompanyDownloadPermissions()">Actualizar</button></div><div id="companyDownloadPermissionsMessage" class="small muted">A carregar permissões...</div><div class="tablewrap"><table><thead><tr><th>Empresa</th><th>Permitir downloads e exportações</th><th>Estado</th></tr></thead><tbody id="companyDownloadPermissionsBody"><tr><td colspan="3">A carregar...</td></tr></tbody></table></div></div>
     <div class="panel" id="executiveLicenseDashboard">
      <div class="pagehead"><div><h2>Dashboard executivo</h2><div class="muted">Indicadores de crescimento, renovações e receitas registadas.</div></div><button class="secondary" onclick="loadExecutiveLicenseDashboard()">Actualizar indicadores</button></div>
      <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
@@ -823,10 +825,17 @@ async function syncOfflineProduct(item){
   const blob=await offlineAssetGet(item.photo_asset_id);if(!blob)throw new Error('Fotografia pendente não encontrada neste dispositivo.');
   const ext=(item.photo_name||'produto.jpg').split('.').pop().toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
   const path=`${companyId}/${item.local_id}/offline-${item.photo_asset_id}.${ext}`;
-  const up=await sb.storage.from('product-photos').upload(path,blob,{upsert:true,contentType:item.photo_type||blob.type||'image/jpeg'});
+  const up=await sb.storage.from('product-photos').upload(path,blob,{upsert:true,contentType:item.photo_type||blob.type||'image/webp'});
   if(up.error)throw up.error;
+  const thumbBlob=item.photo_thumbnail_blob||blob;
+  const thumbPath=`${companyId}/${item.local_id}/offline-${item.photo_asset_id}-thumb.webp`;
+  const thumbUp=await sb.storage.from('product-photos').upload(thumbPath,thumbBlob,{upsert:true,contentType:thumbBlob.type||'image/webp'});
+  if(thumbUp.error)throw thumbUp.error;
   const upd=await sb.rpc('update_product_photo',{p_company_id:companyId,p_product_id:item.local_id,p_photo_url:null,p_photo_path:path});
   if(upd.error)throw upd.error;
+  const thumbUpdate=await sb.from('products').update({photo_thumbnail_path:thumbPath}).eq('id',item.local_id).eq('company_id',companyId);
+  if(thumbUpdate.error)throw thumbUpdate.error;
+  if(item.old_photo_path||item.old_photo_thumbnail_path){const oldPaths=[item.old_photo_path,item.old_photo_thumbnail_path].filter(Boolean);const removed=await sb.storage.from('product-photos').remove(oldPaths);if(removed.error)console.warn('Ficheiros antigos pendentes de limpeza:',removed.error);}
   item.synced_photo_path=path;
  }
 }
@@ -1561,7 +1570,47 @@ async function loadGlobalCompanies(){
    : `<button class="secondary" onclick="renewCompanyLicense('${c.id}','${safeName}','${c.license_expires_at||''}')">Renovar licença</button> <button class="secondary" onclick="editLicenseBilling('${c.id}','${safeName}')">Pagamento recorrente</button> <button class="secondary" onclick="showCompanyLicenseHistory('${c.id}','${safeName}')">Histórico</button> <button class="secondary" onclick="editGlobalCompany('${c.id}',decodeURIComponent('${encodeURIComponent(c.name||'')}'),decodeURIComponent('${encodeURIComponent(c.nuit||'')}'),decodeURIComponent('${encodeURIComponent(c.business_type||'')}'),decodeURIComponent('${encodeURIComponent(c.status||'')}'),decodeURIComponent('${encodeURIComponent(c.license_expires_at||'')}'))">Editar dados</button> <button class="danger" onclick="deactivateGlobalCompany('${c.id}')" ${c.status==='suspended'?'disabled':''}>Suspender</button> <button class="danger" onclick="archiveGlobalCompany('${c.id}','${safeName}')">Remover empresa</button>`;
   return `<tr><td>${safeName}</td><td>${escapeHtml(c.nuit||'—')}</td><td>${escapeHtml(c.business_type||'—')}</td><td>${escapeHtml(c.status||'')}</td><td>${escapeHtml(c.license_expires_at||'Sem data')}</td><td><span class="badge">${ls.label}</span></td><td>${Number(c.user_count||0)}</td><td>${actions}</td></tr>`;
  }).join('')||'<tr><td colspan="8">Ainda não existem empresas.</td></tr>';
+ await loadCompanyPhotoPermissions();
+ await loadCompanyDownloadPermissions();
 }
+async function loadCompanyPhotoPermissions(){
+ const body=$('companyPhotoPermissionsBody'),msg=$('companyPhotoPermissionsMessage');if(!isSuperAdmin||!body)return;body.innerHTML='<tr><td colspan="3">A carregar...</td></tr>';
+ const r=await sb.rpc('superadmin_list_company_photo_settings');if(r.error){body.innerHTML='<tr><td colspan="4">Não foi possível carregar: '+escapeHtml(errText(r.error))+'</td></tr>';if(msg)msg.textContent='Execute a migração SQL V47.19.13.';return;}
+ body.innerHTML=(r.data||[]).map(c=>`<tr><td>${escapeHtml(c.company_name||c.company_id)}</td><td><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" ${c.allow_product_photos?'checked':''} onchange="setCompanyPhotoPermission('${c.company_id}',this.checked)"> Permitir carregamento</label></td><td><select onchange="setCompanyPhotoMaxSize('${c.company_id}',this.value)"><option value="256" ${Number(c.max_photo_size_kb)===256?'selected':''}>256 KB</option><option value="512" ${Number(c.max_photo_size_kb)===512?'selected':''}>512 KB</option><option value="1024" ${Number(c.max_photo_size_kb)===1024?'selected':''}>1 MB</option><option value="2048" ${Number(c.max_photo_size_kb)===2048?'selected':''}>2 MB</option><option value="3072" ${Number(c.max_photo_size_kb)===3072?'selected':''}>3 MB</option><option value="5120" ${Number(c.max_photo_size_kb)===5120?'selected':''}>5 MB</option></select></td><td><span class="badge">${c.allow_product_photos?'Activado':'Desactivado'}</span></td></tr>`).join('')||'<tr><td colspan="4">Sem empresas.</td></tr>';
+ if(msg)msg.textContent='O limite aplica-se depois da compressão. Desactivar carregamentos não elimina fotografias existentes.';
+}
+async function setCompanyPhotoPermission(companyId,enabled){
+ if(!isSuperAdmin)return toast('Operação reservada ao Super Administrador.');const r=await sb.rpc('superadmin_set_company_photo_permission',{p_company_id:companyId,p_enabled:!!enabled});if(r.error){toast('Não foi possível guardar a permissão: '+errText(r.error));await loadCompanyPhotoPermissions();return;}toast(enabled?'Carregamento de fotografias activado.':'Carregamento de fotografias desactivado.');await loadCompanyPhotoPermissions();
+}
+
+async function setCompanyPhotoMaxSize(id,kb){
+ if(!isSuperAdmin)return toast('Operação reservada ao Super Administrador.');
+ const r=await sb.rpc('superadmin_set_company_photo_max_size',{p_company_id:id,p_max_size_kb:Number(kb)});
+ if(r.error){toast('Não foi possível guardar o limite: '+errText(r.error));await loadCompanyPhotoPermissions();return;}
+ toast('Limite de fotografia actualizado.');
+}
+
+async function loadCompanyDownloadPermissions(){
+ const body=$('companyDownloadPermissionsBody'),msg=$('companyDownloadPermissionsMessage');if(!isSuperAdmin||!body)return;body.innerHTML='<tr><td colspan="3">A carregar...</td></tr>';
+ const r=await sb.rpc('superadmin_list_company_download_permissions');if(r.error){body.innerHTML='<tr><td colspan="3">Não foi possível carregar: '+escapeHtml(errText(r.error))+'</td></tr>';if(msg)msg.textContent='Execute a migração SQL V47.19.13.';return;}
+ body.innerHTML=(r.data||[]).map(c=>`<tr><td>${escapeHtml(c.company_name||c.company_id)}</td><td><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" ${c.allow_downloads?'checked':''} onchange="setCompanyDownloadPermission('${c.company_id}',this.checked)"> Permitir downloads e exportações</label></td><td><span class="badge">${c.allow_downloads?'Activado':'Desactivado'}</span></td></tr>`).join('')||'<tr><td colspan="3">Sem empresas.</td></tr>';
+ if(msg)msg.textContent='A alteração é verificada pelo Supabase antes das exportações. Desactivar não apaga ficheiros nem dados existentes.';
+}
+async function setCompanyDownloadPermission(id,enabled){
+ if(!isSuperAdmin)return toast('Operação reservada ao Super Administrador.');const r=await sb.rpc('superadmin_set_company_download_permission',{p_company_id:id,p_enabled:!!enabled});if(r.error){toast('Não foi possível guardar a permissão: '+errText(r.error));await loadCompanyDownloadPermissions();return;}toast(enabled?'Downloads e exportações autorizados.':'Downloads e exportações bloqueados.');await loadCompanyDownloadPermissions();
+}
+async function requireCompanyDownloads(){
+ if(!sb||!session?.user?.id)return false;
+ if(isSuperAdmin)return true;
+ if(!companyId){toast('Seleccione uma empresa antes de exportar.');return false;}
+ try{const r=await sb.rpc('progest_company_downloads_enabled',{p_company_id:companyId});if(r.error){console.error('Verificação de download:',r.error);toast('Não foi possível confirmar a permissão de download. A operação foi bloqueada.');return false;}if(r.data===true)return true;toast('A empresa não tem autorização para descarregar ficheiros ou exportar relatórios. Contacte o Super Administrador.');return false;}catch(e){toast('Falha ao verificar a permissão de download. A operação foi bloqueada.');return false;}
+}
+// Intercepta as acções de exportação/transferência sem alterar a lógica interna dos relatórios.
+(function(){
+ const guarded=['exportCompanyData','exportExecutiveDashboardCSV','printExecutiveDashboard','exportLicenseCommercialCSV','exportActivityHistoryCSV','exportTreasuryCashSessionsCSV','exportTreasuryCashSessionsExcel','printTreasuryCashSessions','printTreasuryCashSession','exportTreasuryCashFlowCSV','exportFinancialPDF','exportFinancialCSV','exportStockHistoryPDF','exportStockHistoryCSV','exportProductsExcel','exportInventoryCountCSV','printLastSaleReceipt','printPurchaseReceipt','printHRPayslip'];
+ guarded.forEach(name=>{const original=window[name];if(typeof original!=='function')return;window[name]=async function(...args){if(!(await requireCompanyDownloads()))return;return await original.apply(this,args);};});
+})();
+
 async function archiveGlobalCompany(id,name){
  if(!isSuperAdmin)return toast('Operação reservada ao Super Administrador.');
  const confirmed=confirm('REMOVER EMPRESA: '+name+'\n\nA empresa será arquivada e deixará de estar disponível para utilização. Os dados, vendas, despesas, stock, clientes e histórico NÃO serão apagados.\n\nDeseja continuar?');
@@ -2682,7 +2731,25 @@ function exportStockHistoryCSV(){
  downloadCSV('ProGest_MZ_Relatorio_Stock.csv',data);
 }
 
+let companyPhotoMaxSizeCache={companyId:null,maxKb:1024,loadedAt:0};
+async function getCompanyPhotoMaxSize(){
+ if(companyPhotoMaxSizeCache.companyId===companyId&&Date.now()-companyPhotoMaxSizeCache.loadedAt<60000)return companyPhotoMaxSizeCache.maxKb;
+ let maxKb=1024;
+ if(sb&&navigator.onLine){
+  const r=await sb.rpc('progest_company_photo_max_size_kb',{p_company_id:companyId});
+  if(r.error)throw new Error('Não foi possível consultar o limite de fotografias da empresa: '+errText(r.error));
+  const value=Number(r.data);if(Number.isFinite(value)&&value>0)maxKb=value;
+ }
+ companyPhotoMaxSizeCache={companyId,maxKb,loadedAt:Date.now()};return maxKb;
+}
+async function compressProductPhoto(file,maxBytes,maxDimension,quality){
+ const image=await new Promise((resolve,reject)=>{const u=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(u);resolve(img)};img.onerror=()=>{URL.revokeObjectURL(u);reject(new Error('Formato de imagem inválido.'))};img.src=u});
+ const scale=Math.min(1,maxDimension/Math.max(image.naturalWidth,image.naturalHeight));const w=Math.max(1,Math.round(image.naturalWidth*scale)),h=Math.max(1,Math.round(image.naturalHeight*scale));
+ const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.drawImage(image,0,0,w,h);
+ let q=quality,blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',q));while(blob&&blob.size>maxBytes&&q>0.4){q-=0.08;blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',q))}if(!blob)throw new Error('O navegador não conseguiu comprimir a imagem.');return new File([blob],'photo.webp',{type:'image/webp',lastModified:Date.now()});
+}
 async function photoUrl(path){if(!path)return '';const {data}=await sb.storage.from('product-photos').createSignedUrl(path,3600);return data?.signedUrl||''}
+async function photoThumbnailUrl(product){return await photoUrl(product?.photo_thumbnail_path||product?.photo_path)}
 async function loadPosProductPhotos(list=products){
  await Promise.all((list||[]).map(async p=>{if(!p||productPhotoUrls[p.id])return;try{let u='';if(p.photo_asset_id){const blob=await offlineAssetGet(p.photo_asset_id);if(blob)u=URL.createObjectURL(blob)}if(!u&&p.photo_path&&navigator.onLine&&sb)u=await photoUrl(p.photo_path);if(u)productPhotoUrls[p.id]=u;}catch(e){console.warn('Fotografia do produto indisponível:',p.id,e)}}));
  if($('posProductGrid'))filterPosProducts();
@@ -2971,13 +3038,9 @@ async function confirmProductsExcelImport(){
 function renderProducts(){
  const q=($('productSearch')?.value||'').toLowerCase();
  const rows=products.filter(p=>[p.name,p.sku,p.barcode,p.category].join(' ').toLowerCase().includes(q));
- $('productsBody').innerHTML=rows.map(p=>`<tr><td><img class="productimg" id="img-${p.id}" src="" alt=""></td><td><b>${esc(p.name)}</b>${p.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}<br><span class="small muted">${esc(p.category||'')}</span></td><td>${esc(p.sku||p.barcode||'—')}</td><td>${money(p.purchase_price)}</td><td>${money(p.sale_price)}</td><td>${esc(p.initial_stock??p.stock_quantity??0)} ${esc(p.unit||'')}</td><td>${esc(p.stock_quantity)} ${esc(p.unit||'')}</td><td>${p.expiry_date?`${esc(p.expiry_date)} ${p.expiry_date<new Date().toISOString().slice(0,10)?'<b style="color:#b42318">Vencido</b>':p.expiry_date<=new Date(Date.now()+30*86400000).toISOString().slice(0,10)?'<b style="color:#a65b00">A vencer</b>':''}`:'—'}</td><td>${Number(p.stock_quantity||0)<=0?'<span style="color:#b42318;font-weight:700">Esgotado</span>':Number(p.stock_quantity||0)<=Number(p.minimum_stock||0)?'<span style="color:#a65b00;font-weight:700">Stock baixo</span>':'<span style="color:#167647;font-weight:700">Disponível</span>'}</td><td><button class="secondary" onclick="openProduct('${p.id}')">Editar</button> <button class="danger" onclick="deleteProduct('${p.id}')">Remover</button> <button class="secondary" onclick="printProductBarcode('${p.id}')">Etiqueta</button> <button onclick="openStockMovement('${p.id}')">Movimentar</button></td></tr>`).join('');
- rows.forEach(async p=>{
-  let u='';
-  if(p.photo_asset_id){try{const blob=await offlineAssetGet(p.photo_asset_id);if(blob){if(productPhotoUrls[p.id])URL.revokeObjectURL(productPhotoUrls[p.id]);productPhotoUrls[p.id]=URL.createObjectURL(blob);u=productPhotoUrls[p.id]}}catch(e){}}
-  if(!u&&p.photo_path&&navigator.onLine)u=await photoUrl(p.photo_path);
-  const im=$('img-'+p.id);if(im&&u)im.src=u;
- });
+ $('productsBody').innerHTML=rows.map(p=>`<tr><td><img class="productimg" id="img-${p.id}" loading="lazy" decoding="async" src="" alt=""></td><td><b>${esc(p.name)}</b>${p.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}<br><span class="small muted">${esc(p.category||'')}</span></td><td>${esc(p.sku||p.barcode||'—')}</td><td>${money(p.purchase_price)}</td><td>${money(p.sale_price)}</td><td>${esc(p.initial_stock??p.stock_quantity??0)} ${esc(p.unit||'')}</td><td>${esc(p.stock_quantity)} ${esc(p.unit||'')}</td><td>${p.expiry_date?`${esc(p.expiry_date)} ${p.expiry_date<new Date().toISOString().slice(0,10)?'<b style="color:#b42318">Vencido</b>':p.expiry_date<=new Date(Date.now()+30*86400000).toISOString().slice(0,10)?'<b style="color:#a65b00">A vencer</b>':''}`:'—'}</td><td>${Number(p.stock_quantity||0)<=0?'<span style="color:#b42318;font-weight:700">Esgotado</span>':Number(p.stock_quantity||0)<=Number(p.minimum_stock||0)?'<span style="color:#a65b00;font-weight:700">Stock baixo</span>':'<span style="color:#167647;font-weight:700">Disponível</span>'}</td><td><button class="secondary" onclick="openProduct('${p.id}')">Editar</button> <button class="danger" onclick="deleteProduct('${p.id}')">Remover</button> <button class="secondary" onclick="printProductBarcode('${p.id}')">Etiqueta</button> <button onclick="openStockMovement('${p.id}')">Movimentar</button></td></tr>`).join('');
+ const photoObserver=new IntersectionObserver(entries=>{entries.forEach(async entry=>{if(!entry.isIntersecting)return;const im=entry.target;photoObserver.unobserve(im);const p=rows.find(x=>String(x.id)===im.dataset.productId);if(!p)return;try{let u='';if(p.photo_asset_id){const blob=await offlineAssetGet(p.photo_asset_id);if(blob){u=URL.createObjectURL(blob);productPhotoUrls[p.id]=u;}}if(!u&&p.photo_path&&navigator.onLine)u=await photoThumbnailUrl(p);if(u&&im.isConnected)im.src=u;}catch(e){console.warn('Miniatura indisponível:',p.id,e)}})},{rootMargin:'180px 0px'});
+ rows.forEach(p=>{const im=$('img-'+p.id);if(im){im.dataset.productId=String(p.id);photoObserver.observe(im);}});
 }
 
 function openStockMovement(id){
@@ -3115,7 +3178,7 @@ function openProduct(id=''){
  <div class="field"><label>Stock inicial</label><input id="pstock" type="number" min="0" step=".001" value="${p.initial_stock??p.stock_quantity??0}" ${id?'disabled title="O stock inicial é o saldo de abertura e não deve ser alterado após a criação"':''}><span class="small muted">Quantidade existente no momento do cadastro. Para alterar o stock actual, use compras ou movimentos.</span></div>
  <div class="field"><label>Stock mínimo</label><input id="pmin" type="number" min="0" step=".001" value="${p.minimum_stock??0}"></div>
  <div class="field"><label>Data de validade</label><input id="pexpiry" type="date" value="${p.expiry_date||''}"><span class="small muted">Deixe vazio se o produto não tiver validade controlada.</span></div>
- <div class="field"><label>Fotografia do produto</label><input id="pphoto" type="file" accept="image/jpeg,image/png,image/webp"><span class="small muted">JPG, PNG ou WEBP. Máximo 5 MB. A fotografia será guardada offline ou enviada ao Supabase. Formatos JPG, PNG e WEBP até 5 MB.</span></div>
+ <div class="field"><label>Fotografia do produto</label><input id="pphoto" type="file" accept="image/jpeg,image/png,image/webp"><span class="small muted">JPG, PNG ou WEBP. Máximo 5 MB. O carregamento depende da permissão definida pelo Super Administrador.</span>${p.photo_path||p.photo_asset_id?`<div class="actions"><button type="button" class="danger" onclick="removeProductPhoto('${id}')">Remover fotografia actual</button></div>`:''}</div>
  </form><div class="actions"><button onclick="saveProduct('${id}')">Guardar produto</button></div>`);
 }
 function productPhotoMime(file){
@@ -3133,7 +3196,10 @@ async function saveProduct(id){
  if(!id){payload.initial_stock=initialStock;payload.stock_quantity=payload.initial_stock;payload.created_by=session.user.id;payload.created_at=new Date().toISOString();}
  const file=$('pphoto').files[0];
  const photoMime=file?productPhotoMime(file):'';
- if(file&&(file.size>5242880||!photoMime)){toast('A fotografia deve ser JPG, PNG ou WEBP e não pode exceder 5 MB. Verifique também a extensão do ficheiro.');return}
+ if(file){if(!navigator.onLine||!sb){toast('Para validar a permissão de fotografias, ligue-se à internet antes de carregar uma imagem.');return;}const permission=await sb.rpc('progest_company_product_photos_enabled',{p_company_id:companyId});if(permission.error||permission.data!==true){toast('Esta empresa não tem permissão para carregar fotografias de produtos. Contacte o Super Administrador.');return;}}
+ if(file&&!photoMime){toast('A fotografia deve ser JPG, PNG ou WEBP.');return}
+ let processedPhoto=null,processedThumb=null;
+ if(file){try{const limit=await getCompanyPhotoMaxSize();processedPhoto=await compressProductPhoto(file,limit*1024,1600,0.82);processedThumb=await compressProductPhoto(file,120*1024,360,0.72);if(processedPhoto.size>limit*1024){toast(`Não foi possível reduzir a fotografia ao limite configurado de ${limit} KB. Escolha uma imagem mais pequena.`);return;}}catch(e){toast('Não foi possível processar a fotografia: '+(e.message||e));return}}
  if(!navigator.onLine){
   let action=id?'update':'insert';
   const pending=await offlineGetPendingRecords();const existing=pending.find(x=>x.local_id===payload.id&&x.table==='products'&&x.status==='pendente');
@@ -3142,11 +3208,11 @@ async function saveProduct(id){
   let newAssetId=null;
   if(file){
    newAssetId=makeLocalId();
-   try{await offlineAssetPut(newAssetId,file)}
+   try{await offlineAssetPut(newAssetId,processedPhoto)}
    catch(e){toast('Não foi possível guardar a fotografia neste dispositivo. O produto não foi enviado.');return}
   }
   const rec=await offlineQueueRecord('products',payload);rec.action=action;
-  if(newAssetId){rec.photo_asset_id=newAssetId;rec.photo_type=photoMime;rec.photo_name=file.name;}
+  if(newAssetId){rec.photo_asset_id=newAssetId;rec.photo_type=processedPhoto.type||'image/webp';rec.photo_name=file.name;rec.photo_thumbnail_blob=processedThumb;rec.old_photo_path=old.photo_path||null;rec.old_photo_thumbnail_path=old.photo_thumbnail_path||null;}
   else if(existing?.photo_asset_id){rec.photo_asset_id=existing.photo_asset_id;rec.photo_type=existing.photo_type;rec.photo_name=existing.photo_name;}
   await offlineUpdateQueuedRecord(rec);
   const localRow={...payload,sync_status:'pendente',photo_asset_id:rec.photo_asset_id||old.photo_asset_id||null,photo_path:old.photo_path||null};
@@ -3163,16 +3229,32 @@ async function saveProduct(id){
   if(priceResult.error){toast('Produto guardado, mas não foi possível actualizar o preço: '+errText(priceResult.error));return}
  }
  if(file){
-  const ext=file.name.split('.').pop().toLowerCase(),path=`${companyId}/${product.id}/${Date.now()}.${ext}`;
-  const up=await sb.storage.from('product-photos').upload(path,file,{upsert:true,contentType:photoMime});
+  const stamp=Date.now(),path=`${companyId}/${product.id}/${stamp}.webp`,thumbPath=`${companyId}/${product.id}/${stamp}-thumb.webp`;
+  const up=await sb.storage.from('product-photos').upload(path,processedPhoto,{upsert:false,contentType:processedPhoto.type||'image/webp'});
   if(up.error){toast('Produto guardado, mas falhou o envio da foto: '+errText(up.error));return}
-  const oldPath=old.photo_path;
+  const thumbUp=await sb.storage.from('product-photos').upload(thumbPath,processedThumb,{upsert:false,contentType:processedThumb.type||'image/webp'});
+  if(thumbUp.error){await sb.storage.from('product-photos').remove([path]);toast('Falhou o envio da miniatura: '+errText(thumbUp.error));return}
+  const oldPath=old.photo_path,oldThumb=old.photo_thumbnail_path;
   const upd=await sb.rpc('update_product_photo',{p_company_id:companyId,p_product_id:product.id,p_photo_url:null,p_photo_path:path});
-  if(upd.error){toast('Foto enviada, mas não foi possível guardar o caminho: '+errText(upd.error));return}
+  if(upd.error){await sb.storage.from('product-photos').remove([path,thumbPath]);toast('Foto enviada, mas não foi possível guardar o caminho: '+errText(upd.error));return}
+  const thumbUpdate=await sb.from('products').update({photo_thumbnail_path:thumbPath}).eq('id',product.id).eq('company_id',companyId);
+  if(thumbUpdate.error){console.error('Falha ao guardar miniatura:',thumbUpdate.error);toast('Fotografia principal guardada; miniatura pendente de correcção.');}
   if(oldPath&&oldPath!==path)await sb.storage.from('product-photos').remove([oldPath]);
+  if(oldThumb&&oldThumb!==thumbPath)await sb.storage.from('product-photos').remove([oldThumb]);
  }
  closeModal();toast('Produto guardado com sucesso.');await loadAll();
 }
+async function removeProductPhoto(id){
+ const item=products.find(x=>x.id===id);if(!item)return toast('Produto não encontrado.');if(!item.photo_path&&!item.photo_asset_id)return toast('Este produto não tem fotografia.');if(!confirm('Remover a fotografia deste produto? O produto e os restantes dados serão mantidos.'))return;
+ if(item.sync_status==='pendente'||!navigator.onLine||!sb)return toast('Sincronize o produto e ligue-se à internet para remover a fotografia.');
+ const r=await sb.rpc('update_product_photo',{p_company_id:companyId,p_product_id:id,p_photo_url:null,p_photo_path:null});if(r.error)return toast('Não foi possível remover a fotografia: '+errText(r.error));
+ const clearThumb=await sb.from('products').update({photo_thumbnail_path:null}).eq('id',id).eq('company_id',companyId);
+ if(clearThumb.error)return toast('A fotografia principal foi removida, mas não foi possível limpar a referência da miniatura. Os ficheiros antigos foram preservados para evitar perda. '+errText(clearThumb.error));
+ if(item.photo_path||item.photo_thumbnail_path){const paths=[item.photo_path,item.photo_thumbnail_path].filter(Boolean);const del=await sb.storage.from('product-photos').remove(paths);if(del.error)toast('As referências foram limpas, mas alguns ficheiros no Storage ficaram pendentes de limpeza: '+errText(del.error));}
+ if(item.photo_asset_id)await offlineAssetDelete(item.photo_asset_id);if(productPhotoUrls[id]){URL.revokeObjectURL(productPhotoUrls[id]);delete productPhotoUrls[id];}
+ toast('Fotografia e referência da miniatura removidas. Os dados do produto foram preservados.');await loadAll();
+}
+
 function openClient(id=''){
  const editing=!!id,client=editing?clients.find(c=>c.id===id):null;
  if(editing&&!client)return toast('Cliente não encontrado.');
