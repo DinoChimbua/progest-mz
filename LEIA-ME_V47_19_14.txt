@@ -1,0 +1,17 @@
+PROGEST MZ V47.19.14 — CORREÇÕES DO SISTEMA DE FOTOGRAFIAS
+
+Base: V47.19.13
+
+Alterações:
+1. Consulta do limite de fotografia por RPC, sem leitura directa da tabela protegida company_photo_settings.
+2. A remoção da fotografia limpa também photo_thumbnail_path antes de remover os objectos do Storage.
+3. Se a limpeza da referência da miniatura falhar, os ficheiros antigos são preservados para evitar perda.
+4. Mantém compressão WebP, miniaturas, lazy loading e fila de sincronização offline existentes na V47.19.13.
+
+Instalação:
+1. Fazer backup da versão actualmente publicada.
+2. Executar MIGRACAO_V47_19_14_CORRECOES_FOTOGRAFIAS.sql no Supabase.
+3. Publicar os ficheiros deste ZIP no GitHub.
+4. Testar com uma empresa autorizada e uma empresa sem permissão de upload.
+
+Nota: a sincronização offline e as operações de Storage devem ser testadas no projecto Supabase real. Esta versão não apaga fotografias antigas em massa.
