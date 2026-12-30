@@ -103,15 +103,15 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
 <style id="progest-launch-splash-style">
 #progestLaunchSplash{position:fixed;inset:0;z-index:99999;background:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;opacity:1;visibility:visible;transition:opacity .28s ease,visibility .28s ease}
 #progestLaunchSplash.dismissed{opacity:0;visibility:hidden;pointer-events:none}
-#progestLaunchSplash img{width:148px;height:148px;object-fit:contain;border-radius:26px}
+#progestLaunchSplash img{width:156px;height:156px;object-fit:contain;border-radius:0;background:transparent}
 #progestLaunchSplash strong{font-family:Arial,Helvetica,sans-serif;font-size:27px;font-weight:800;letter-spacing:.2px;color:#16477d}
 #progestLaunchSplash strong span{color:#f39a27}
-@media(min-width:700px){#progestLaunchSplash img{width:160px;height:160px}}
+@media(min-width:700px){#progestLaunchSplash img{width:168px;height:168px}}
 </style>
 </head>
 <body>
 <div id="progestLaunchSplash" aria-label="A iniciar ProGest MZ">
- <img src="./icons/icon-192.png" alt="Logótipo ProGest MZ">
+ <img src="./icons/splash-logo.png" alt="Logótipo ProGest MZ">
  <strong>ProGest <span>MZ</span></strong>
 </div>
 <section id="setup" class="hidden">
@@ -4473,13 +4473,15 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
 <script id="progest-launch-splash-controller">
 (function(){
  const splash=document.getElementById('progestLaunchSplash'); if(!splash)return;
- let hidden=false;
- function hide(){if(hidden)return;hidden=true;splash.classList.add('dismissed');setTimeout(()=>splash.remove(),350);}
- const targets=['setup','login','app','passwordReset'];
- function check(){if(targets.some(id=>{const el=document.getElementById(id);return el&&!el.classList.contains('hidden')&&getComputedStyle(el).display!=='none';}))hide();}
+ const started=Date.now(); let hidden=false, ready=false;
+ function hide(){if(hidden||!ready)return;hidden=true;splash.classList.add('dismissed');setTimeout(()=>splash.remove(),350);}
+ function check(){const visible=['setup','login','app','passwordReset'].some(id=>{const el=document.getElementById(id);return el&&!el.classList.contains('hidden')&&getComputedStyle(el).display!=='none';});
+   if(visible){const wait=Math.max(0,1600-(Date.now()-started));setTimeout(()=>{ready=true;hide();},wait);}
+ }
  const observer=new MutationObserver(check);
- targets.forEach(id=>{const el=document.getElementById(id);if(el)observer.observe(el,{attributes:true,attributeFilter:['class','style']});});
- check(); setTimeout(hide,8000);
+ ['setup','login','app','passwordReset'].forEach(id=>{const el=document.getElementById(id);if(el)observer.observe(el,{attributes:true,attributeFilter:['class','style']});});
+ window.addEventListener('load',()=>{setTimeout(()=>{ready=true;check();if(!document.querySelector('#setup:not(.hidden),#login:not(.hidden),#app:not(.hidden),#passwordReset:not(.hidden)'))hide();},1600);},{once:true});
+ check(); setTimeout(()=>{ready=true;hide();},10000);
 })();
 </script>
 </body>
