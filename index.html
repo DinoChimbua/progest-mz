@@ -1761,18 +1761,16 @@ function exportExecutiveDashboardCSV(){
  const rows=[['Tipo','Mês','Valor','Moeda','Quantidade'],...d.monthlyRevenue.map((v,i)=>['Receita mensal',executiveMonthLabels()[i],v,'MZN','']),...d.monthlyCompanies.map((v,i)=>['Novas empresas',executiveMonthLabels()[i],'','',v])];
  const csv='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ProGest_Dashboard_Executivo_'+(d.year||new Date().getFullYear())+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-function printExecutiveDashboard(){if(!isSuperAdmin)return toast('Acesso reservado ao Super Administrador.');const el=$('executiveLicenseDashboard');if(!el)return;const w=window.open('','_blank');if(!w)return toast('Permita janelas pop-up para imprimir ou guardar em PDF.');const printable=el.cloneNode(true);el.querySelectorAll('canvas').forEach((c,i)=>{const img=printable.querySelectorAll('canvas')[i];if(img){const image=document.createElement('img');image.src=c.toDataURL('image/png');image.style.width='100%';image.style.maxWidth='700px';img.replaceWith(image);}});w.document.write('<html><head><title>ProGest MZ — Dashboard Executivo</title><style>body{font:14px Arial;padding:24px;color:#172033}h2,h3{margin:8px 0}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.card{border:1px solid #ddd;padding:12px;margin:5px}.num{font-size:22px;font-weight:bold}canvas{max-width:100%}.muted{color:#667}</style></head><body>'+printable.innerHTML+'
-<script id="progest-launch-splash-controller">
-(function(){
- const splash=document.getElementById('progestLaunchSplash');if(!splash)return;
- let hidden=false;function hide(){if(hidden)return;hidden=true;splash.classList.add('dismissed');setTimeout(()=>splash.remove(),350);}
- const targets=['setup','login','app','passwordReset'];
- function check(){if(targets.some(id=>{const el=document.getElementById(id);return el&&!el.classList.contains('hidden')&&getComputedStyle(el).display!=='none';}))hide();}
- const observer=new MutationObserver(check);targets.forEach(id=>{const el=document.getElementById(id);if(el)observer.observe(el,{attributes:true,attributeFilter:['class','style']});});
- document.addEventListener('DOMContentLoaded',check,{once:true});setTimeout(hide,8000);
-})();
-</script>
-</body></html>');w.document.close();w.focus();setTimeout(()=>w.print(),400);}
+function printExecutiveDashboard(){
+ if(!isSuperAdmin)return toast('Acesso reservado ao Super Administrador.');
+ const el=$('executiveLicenseDashboard'); if(!el)return;
+ const w=window.open('','_blank'); if(!w)return toast('Permita janelas pop-up para imprimir ou guardar em PDF.');
+ const printable=el.cloneNode(true);
+ el.querySelectorAll('canvas').forEach((c,i)=>{const img=printable.querySelectorAll('canvas')[i];if(img){const image=document.createElement('img');image.src=c.toDataURL('image/png');image.style.width='100%';image.style.maxWidth='700px';img.replaceWith(image);}});
+ w.document.open();
+ w.document.write('<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>ProGest MZ — Dashboard Executivo</title><style>body{font:14px Arial;padding:24px;color:#172033}h2,h3{margin:8px 0}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.card{border:1px solid #ddd;padding:12px;margin:5px}.num{font-size:22px;font-weight:bold}img{max-width:100%}.muted{color:#667}</style></head><body>'+printable.innerHTML+'</body></html>');
+ w.document.close();w.focus();setTimeout(()=>w.print(),400);
+}
 window.addEventListener('resize',()=>{if(isSuperAdmin&&executiveDashboardData.monthlyRevenue?.length){drawExecutiveBars('execRevenueChart',executiveDashboardData.monthlyRevenue,executiveMonthLabels());drawExecutiveBars('execCompaniesChart',executiveDashboardData.monthlyCompanies,executiveMonthLabels());}});
 
 let licenseCommercialRows=[];
@@ -4470,6 +4468,18 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
   } else {
     window.addEventListener('load', startProGestSafely, { once: true });
   }
+})();
+</script>
+<script id="progest-launch-splash-controller">
+(function(){
+ const splash=document.getElementById('progestLaunchSplash'); if(!splash)return;
+ let hidden=false;
+ function hide(){if(hidden)return;hidden=true;splash.classList.add('dismissed');setTimeout(()=>splash.remove(),350);}
+ const targets=['setup','login','app','passwordReset'];
+ function check(){if(targets.some(id=>{const el=document.getElementById(id);return el&&!el.classList.contains('hidden')&&getComputedStyle(el).display!=='none';}))hide();}
+ const observer=new MutationObserver(check);
+ targets.forEach(id=>{const el=document.getElementById(id);if(el)observer.observe(el,{attributes:true,attributeFilter:['class','style']});});
+ check(); setTimeout(hide,8000);
 })();
 </script>
 </body>

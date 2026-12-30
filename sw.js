@@ -1,4 +1,4 @@
-/* ProGest MZ PWA — V47.19.11. Permissões de fotografias por empresa e remoção de fotografias de produtos. */
+/* ProGest MZ PWA — V47.19.16 — correcção do arranque. Permissões de fotografias por empresa e remoção de fotografias de produtos. */
 const CACHE_PREFIX='progest-mz-shell-';
 const CACHE_NAME=CACHE_PREFIX+'v47.19.11';
 const APP_SHELL=['./','./index.html','./manifest.json','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-192-maskable.png','./icons/icon-512-maskable.png','./icons/apple-touch-icon.png','./favicon.ico','./favicon-16.png','./favicon-32.png'];
