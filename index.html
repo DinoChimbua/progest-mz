@@ -345,12 +345,13 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
     <div class="cards">
      <div class="card"><div class="muted">Vendas totais</div><div class="num" id="finRevenue">—</div></div>
      <div class="card"><div class="muted">Custo estimado dos produtos</div><div class="num" id="finCogs">—</div></div>
-     <div class="card"><div class="muted">Lucro bruto estimado</div><div class="num" id="finGross">—</div></div>
+     <div class="card"><div class="muted">Lucro bruto estimado — produtos</div><div class="num" id="finGross">—</div></div>
      <div class="card"><div class="muted">Margem bruta estimada</div><div class="num" id="finMargin">—</div></div>
      <div class="card"><div class="muted">Despesas registadas</div><div class="num" id="finExpenses">—</div></div>
-     <div class="card"><div class="muted">Resultado operacional simples</div><div class="num" id="finOperating">—</div></div>
+     <div class="card"><div class="muted">Resultado operacional estimado</div><div class="num" id="finOperating">—</div></div>
      <div class="card"><div class="muted">Saldo das contas de tesouraria (MZN)</div><div class="num" id="finCash">—</div></div>
-     <div class="card"><div class="muted">Vendas de serviços</div><div class="num" id="finServices">—</div></div>
+     <div class="card"><div class="muted">Receitas de serviços (antes dos custos)</div><div class="num" id="finServices">—</div></div>
+     <div class="card"><div class="muted">Vendas de produtos</div><div class="num" id="finProductRevenue">—</div></div>
     </div>
     <div class="panel"><h2>Rentabilidade por produto</h2><p class="small muted">O custo é estimado com o preço de compra actualmente registado no cadastro do produto. Para apuramento contabilístico rigoroso, será necessário manter custo histórico por lote/movimento.</p><div class="tablewrap"><table><thead><tr><th>Produto</th><th>Quantidade vendida</th><th>Vendas</th><th>Custo estimado</th><th>Lucro bruto estimado</th></tr></thead><tbody id="finProductBody"><tr><td colspan="5">Carregue a análise financeira.</td></tr></tbody></table></div></div>
     <div class="panel"><h2>Resumo de caixa e pagamentos</h2><div class="tablewrap"><table><thead><tr><th>Conta</th><th>Tipo</th><th>Moeda</th><th>Saldo calculado</th></tr></thead><tbody id="finAccountsBody"><tr><td colspan="4">A carregar...</td></tr></tbody></table></div><p id="finNote" class="small muted" aria-live="polite"></p></div>
@@ -2625,18 +2626,19 @@ function renderFinanceAnalysis(){
   if(!grouped[key])grouped[key]={name:p?.name||sale.description||'Produto não identificado',qty:0,sales:0,cost:0};
   grouped[key].qty+=qty;grouped[key].sales+=Number(sale.amount||0);grouped[key].cost+=cost;
  }
- const gross=productRows.reduce((a,x)=>a+Number(x.amount||0),0)-cogs;
+ const productRevenue=productRows.reduce((a,x)=>a+Number(x.amount||0),0);
+ const gross=productRevenue-cogs;
  const expenseTotal=expenseRows.reduce((a,x)=>a+Number(x.amount||0),0);
  const operating=(gross+serviceRevenue)-expenseTotal;
  const cashBalances={};treasuryAccounts.forEach(a=>cashBalances[a.id]=0);
  treasuryMovements.forEach(m=>{if(cashBalances[m.account_id]!==undefined)cashBalances[m.account_id]+=(m.direction==='in'?1:-1)*Number(m.amount_mzn||0)});
  const cashTotal=Object.values(cashBalances).reduce((a,b)=>a+b,0);
  const put=(id,value)=>{const el=$(id);if(el)el.textContent=value};
- put('finRevenue',money(revenue));put('finCogs',money(cogs));put('finGross',money(gross));put('finMargin',(productRows.reduce((a,x)=>a+Number(x.amount||0),0)>0?(gross/productRows.reduce((a,x)=>a+Number(x.amount||0),0)*100).toFixed(1)+'%':'—'));
+ put('finRevenue',money(revenue));put('finProductRevenue',money(productRevenue));put('finCogs',money(cogs));put('finGross',money(gross));put('finMargin',(productRevenue>0?(gross/productRevenue*100).toFixed(1)+'%':'—'));
  put('finExpenses',money(expenseTotal));put('finOperating',money(operating));put('finCash',money(cashTotal));put('finServices',money(serviceRevenue));
  const body=$('finProductBody');if(body){const list=Object.values(grouped).sort((a,b)=>(b.sales-b.cost)-(a.sales-a.cost));body.innerHTML=list.length?list.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.qty)}</td><td>${money(x.sales)}</td><td>${money(x.cost)}</td><td><b>${money(x.sales-x.cost)}</b></td></tr>`).join(''):'<tr><td colspan="5">Sem vendas de produtos neste período.</td></tr>'}
  const ab=$('finAccountsBody');if(ab){ab.innerHTML=treasuryAccounts.length?treasuryAccounts.map(a=>`<tr><td>${esc(a.name)}</td><td>${esc(a.account_type||'—')}</td><td>${esc(a.currency_code||'MZN')}</td><td>${money(treasuryMovements.filter(m=>m.account_id===a.id).reduce((z,m)=>z+(m.direction==='in'?1:-1)*Number(m.amount||0),0))} ${esc(a.currency_code||'MZN')}</td></tr>`).join(''):'<tr><td colspan="4">Não existem contas financeiras cadastradas.</td></tr>'}
- const warnings=[];if(unpriced)warnings.push(`${unpriced} registo(s) de venda sem custo histórico válido; vendas antigas sem snapshot usam o custo actual do produto como estimativa.`);if(!treasuryAccounts.length)warnings.push('Cadastre contas e movimentos na Tesouraria para consultar o saldo disponível.');warnings.push('O saldo de tesouraria é calculado pelos movimentos registados e não representa necessariamente o dinheiro físico contado.');warnings.push('Resultado operacional simples = lucro bruto estimado de produtos + vendas de serviços - despesas registadas; não inclui impostos, salários ou outros custos ainda não lançados.');if(note)note.textContent=warnings.join(' ');
+ const warnings=[];if(unpriced)warnings.push(`${unpriced} registo(s) de venda sem custo histórico válido; vendas antigas sem snapshot usam o custo actual do produto como estimativa.`);if(!treasuryAccounts.length)warnings.push('Cadastre contas e movimentos na Tesouraria para consultar o saldo disponível.');warnings.push('O saldo de tesouraria é calculado pelos movimentos registados e não representa necessariamente o dinheiro físico contado.');warnings.push('Leitura dos resultados: lucro bruto dos produtos = vendas de produtos − custo estimado dos produtos vendidos. As receitas de serviços são apresentadas antes dos custos, porque o sistema ainda não apura custos directos por serviço. Resultado operacional estimado = lucro bruto dos produtos + receitas de serviços − despesas registadas. Não inclui impostos, salários ou outros custos ainda não lançados.');if(note)note.textContent=warnings.join(' ');
 }
 
 async function getReportLogoHtml(){
