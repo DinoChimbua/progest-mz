@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://dinochimbua.github.io/progest-mz/sitemap.xml
