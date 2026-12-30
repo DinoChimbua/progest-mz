@@ -16,7 +16,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png">
 
-<title>ProGest MZ V47.16.0 — Importação PDF e Gestão de Registos</title>
+<title>ProGest MZ V47.19.19</title>
 <script>
 // Estado do monitor guardado numa propriedade global, evitando conflitos de escopo/TDZ.
 window.__progestReceivableMonitorBusy = false;
@@ -103,16 +103,15 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
 <style id="progest-launch-splash-style">
 #progestLaunchSplash{position:fixed;inset:0;z-index:99999;background:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;opacity:1;visibility:visible;transition:opacity .28s ease,visibility .28s ease}
 #progestLaunchSplash.dismissed{opacity:0;visibility:hidden;pointer-events:none}
-#progestLaunchSplash img{width:156px;height:156px;object-fit:contain;border-radius:0;background:transparent}
+#progestLaunchSplash img{width:min(76vw,320px);height:min(76vw,320px);object-fit:contain;border-radius:0;background:transparent}
 #progestLaunchSplash strong{font-family:Arial,Helvetica,sans-serif;font-size:27px;font-weight:800;letter-spacing:.2px;color:#16477d}
 #progestLaunchSplash strong span{color:#f39a27}
-@media(min-width:700px){#progestLaunchSplash img{width:168px;height:168px}}
+@media(min-width:700px){#progestLaunchSplash img{width:340px;height:340px}}
 </style>
 </head>
 <body>
 <div id="progestLaunchSplash" aria-label="A iniciar ProGest MZ">
- <img src="./icons/splash-logo.png" alt="Logótipo ProGest MZ">
- <strong>ProGest <span>MZ</span></strong>
+ <img src="./icons/splash-logo.png?v=47.19.19" alt="ProGest MZ">
 </div>
 <section id="setup" class="hidden">
  <div class="brand">ProGest <span>MZ</span></div>
@@ -4480,8 +4479,8 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
  }
  const observer=new MutationObserver(check);
  ['setup','login','app','passwordReset'].forEach(id=>{const el=document.getElementById(id);if(el)observer.observe(el,{attributes:true,attributeFilter:['class','style']});});
- window.addEventListener('load',()=>{setTimeout(()=>{ready=true;check();if(!document.querySelector('#setup:not(.hidden),#login:not(.hidden),#app:not(.hidden),#passwordReset:not(.hidden)'))hide();},1600);},{once:true});
- check(); setTimeout(()=>{ready=true;hide();},10000);
+ window.addEventListener('load',()=>{setTimeout(()=>{check();},500);},{once:true});
+ check(); setTimeout(()=>{if(!hidden){ready=true;check();}},12000);
 })();
 </script>
 </body>
