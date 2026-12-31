@@ -4396,52 +4396,70 @@ const HR_CONTRACT_TYPES=[
  {value:'other',label:'Outro'}
 ];
 function hrContractTypeLabel(value){return HR_CONTRACT_TYPES.find(x=>x.value===String(value||'').trim())?.label||String(value||'—');}
-function hrSelectContractType(current=''){
- const currentIndex=HR_CONTRACT_TYPES.findIndex(x=>x.value===current);
- const options=HR_CONTRACT_TYPES.map((x,i)=>`${i+1}. ${x.label}`).join('\n');
- const choice=prompt(`Seleccione o tipo de contrato pelo NÚMERO:\n\n${options}`,currentIndex>=0?String(currentIndex+1):'');
- if(choice===null)return null;
- const value=choice.trim();
- if(/^\d+$/.test(value)){const selected=HR_CONTRACT_TYPES[Number(value)-1];if(selected)return selected.value;}
- const normalized=value.toLocaleLowerCase();
- const byLabel=HR_CONTRACT_TYPES.find(x=>x.label.toLocaleLowerCase()===normalized||x.value===normalized);
- if(byLabel)return byLabel.value;
- toast('Tipo inválido. Escolha um dos seis tipos apresentados.');return null;
+function hrContractFormClose(){
+ const el=document.getElementById('hrContractFormOverlay');if(el)el.remove();
 }
-async function createHRContract(){
+function hrContractFormOpen(contractId=null){
  if(!hrIsAdmin())return toast('Acesso reservado à administração.');
- const employee=hrSelectEmployee('Novo contrato — funcionário');if(!employee)return;
- const type=hrSelectContractType();if(!type)return;
- const amount=Number(prompt('Valor base (MZN):','0'));if(!Number.isFinite(amount)||amount<0)return toast('Valor inválido.');
- const start=prompt('Data de início (AAAA-MM-DD):',new Date().toISOString().slice(0,10));if(!start)return;
- const end=prompt('Data de fim (AAAA-MM-DD), deixe vazio se não se aplicar:','');if(end===null)return;
- const remuneration=prompt('Tipo de remuneração (monthly/hourly/daily):','monthly')||'monthly';
- const r=await sb.from('hr_employment_contracts').insert({company_id:companyId,employee_id:employee.id,contract_type:type,remuneration_type:remuneration.trim(),base_amount:amount,currency_code:'MZN',start_date:start,end_date:end.trim()||null,contract_status:'active',created_by:session.user.id});
- if(r.error)return toast('Não foi possível criar contrato: '+errText(r.error));
- toast(`Contrato registado para ${employee.full_name}.`);await loadHR();
+ const editing=!!contractId;
+ const c=editing?hrContracts.find(x=>x.id===contractId):null;
+ if(editing&&!c)return toast('Contrato não encontrado.');
+ const employees=(hrEmployees||[]).filter(e=>e&&e.id).slice().sort((a,b)=>String(a.employee_number||'').localeCompare(String(b.employee_number||''),undefined,{numeric:true})||String(a.full_name||'').localeCompare(String(b.full_name||'')));
+ if(!employees.length)return toast('Não existem funcionários disponíveis. Registe primeiro um funcionário.');
+ const today=new Date().toISOString().slice(0,10);
+ const employeeOptions=employees.map((e,i)=>`<option value="${hrEsc(e.id)}" ${c&&c.employee_id===e.id?'selected':''}>${String(i+1).padStart(3,'0')} — ${hrEsc(e.employee_number?`N.º ${e.employee_number} · `:'')}${hrEsc(e.full_name||'Sem nome')}</option>`).join('');
+ const typeOptions=HR_CONTRACT_TYPES.map((x,i)=>`<option value="${x.value}" ${c&&c.contract_type===x.value?'selected':''}>${i+1}. ${x.label}</option>`).join('');
+ const overlay=document.createElement('div');overlay.id='hrContractFormOverlay';
+ overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto;';
+ overlay.innerHTML=`<form id="hrContractForm" style="background:var(--panel,#202b3b);color:var(--text,#fff);border:1px solid var(--border,#3b4658);border-radius:16px;padding:20px;width:min(680px,100%);max-height:94vh;overflow:auto;box-shadow:0 18px 60px #0008">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 style="margin:0">${editing?'Editar contrato':'Novo contrato'}</h2><button type="button" class="secondary" id="hrContractClose">Fechar</button></div>
+ <p class="muted">Seleccione os elementos nas listas. Os números são apenas referências; o sistema guarda os identificadores correctos.</p>
+ <label style="display:block;margin:12px 0 5px">Funcionário</label><select id="hrcfEmployee" required style="width:100%">${employeeOptions}</select>
+ <label style="display:block;margin:12px 0 5px">Tipo de contrato</label><select id="hrcfType" required style="width:100%"><option value="">Seleccione o tipo de contrato</option>${typeOptions}</select>
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px">
+ <div><label style="display:block;margin:12px 0 5px">Tipo de remuneração</label><select id="hrcfRemuneration" required style="width:100%"><option value="monthly">Mensal</option><option value="daily">Diária</option><option value="hourly">Por hora</option></select></div>
+ <div><label style="display:block;margin:12px 0 5px">Valor base (MZN)</label><input id="hrcfAmount" type="number" min="0" step="0.01" required value="${c?Number(c.base_amount||0):0}" style="width:100%"></div>
+ <div><label style="display:block;margin:12px 0 5px">Data de início</label><input id="hrcfStart" type="date" required value="${hrEsc(c&&c.start_date||today)}" style="width:100%"></div>
+ <div><label style="display:block;margin:12px 0 5px">Data de fim (opcional)</label><input id="hrcfEnd" type="date" value="${hrEsc(c&&c.end_date||'')}" style="width:100%"></div>
+ <div><label style="display:block;margin:12px 0 5px">Estado</label><select id="hrcfStatus" style="width:100%"><option value="active">Activo</option><option value="expired">Expirado</option><option value="terminated">Terminado</option></select></div>
+ </div><div id="hrcfError" role="alert" style="color:#ffb4ab;margin-top:12px;display:none"></div>
+ <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap"><button type="button" class="secondary" id="hrContractCancel">Cancelar</button><button type="submit" id="hrContractSave">${editing?'Guardar alterações':'Guardar contrato'}</button></div>
+ </form>`;
+ document.body.appendChild(overlay);
+ const form=overlay.querySelector('#hrContractForm');
+ if(c){form.querySelector('#hrcfRemuneration').value=c.remuneration_type||'monthly';form.querySelector('#hrcfStatus').value=c.contract_status||'active';}
+ const close=()=>hrContractFormClose();overlay.querySelector('#hrContractClose').addEventListener('click',close);overlay.querySelector('#hrContractCancel').addEventListener('click',close);
+ overlay.addEventListener('click',ev=>{if(ev.target===overlay)close();});
+ form.addEventListener('submit',async ev=>{
+  ev.preventDefault();const error=overlay.querySelector('#hrcfError');const save=overlay.querySelector('#hrContractSave');error.style.display='none';
+  const employeeId=overlay.querySelector('#hrcfEmployee').value;
+  const employee=employees.find(e=>String(e.id)===String(employeeId));
+  const type=overlay.querySelector('#hrcfType').value;
+  const remuneration=overlay.querySelector('#hrcfRemuneration').value;
+  const amount=Number(overlay.querySelector('#hrcfAmount').value);
+  const startDate=overlay.querySelector('#hrcfStart').value;
+  const endDate=overlay.querySelector('#hrcfEnd').value||null;
+  const status=overlay.querySelector('#hrcfStatus').value;
+  if(!employee||!type||!HR_CONTRACT_TYPES.some(x=>x.value===type)){error.textContent='Seleccione um funcionário e um tipo de contrato válido.';error.style.display='block';return;}
+  if(!Number.isFinite(amount)||amount<0||!startDate){error.textContent='Indique um valor válido e a data de início.';error.style.display='block';return;}
+  if(endDate&&endDate<startDate){error.textContent='A data de fim não pode ser anterior à data de início.';error.style.display='block';return;}
+  const payload={employee_id:employee.id,contract_type:type,remuneration_type:remuneration,base_amount:amount,currency_code:'MZN',start_date:startDate,end_date:endDate,contract_status:status};
+  save.disabled=true;save.textContent='A guardar…';
+  try{
+   const result=editing?await sb.from('hr_employment_contracts').update({...payload,updated_at:new Date().toISOString()}).eq('id',contractId).eq('company_id',companyId):await sb.from('hr_employment_contracts').insert({...payload,company_id:companyId,created_by:session.user.id});
+   if(result.error)throw result.error;
+   toast(editing?'Contrato actualizado.':'Contrato registado para '+employee.full_name+'.');
+   close();await loadHR();
+  }catch(err){error.textContent='Não foi possível '+(editing?'actualizar':'criar')+' o contrato: '+errText(err);error.style.display='block';save.disabled=false;save.textContent=editing?'Guardar alterações':'Guardar contrato';}
+ });
 }
-async function editHRContract(id){
- if(!hrIsAdmin())return toast('Acesso reservado à administração.');
- const c=hrContracts.find(x=>x.id===id);if(!c)return toast('Contrato não encontrado.');
- const currentEmployee=hrEmployees.find(e=>e.id===c.employee_id);
- const changeEmployee=confirm(`Funcionário actual: ${currentEmployee?.full_name||'Não identificado'}.\n\nPretende alterar o funcionário?\nOK = escolher outro; Cancelar = manter o actual.`);
- let employeeId=c.employee_id;
- if(changeEmployee){const employee=hrSelectEmployee('Editar contrato — seleccionar funcionário');if(!employee)return;employeeId=employee.id;}
- const type=hrSelectContractType(c.contract_type||'');if(!type)return;
- const remuneration=prompt('Tipo de remuneração (monthly/hourly/daily):',c.remuneration_type||'monthly');if(remuneration===null)return;
- const amount=Number(prompt('Valor base (MZN):',String(c.base_amount??0)));if(!Number.isFinite(amount)||amount<0)return toast('Valor inválido.');
- const start=prompt('Data de início (AAAA-MM-DD):',c.start_date||'');if(start===null||!start.trim())return toast('A data de início é obrigatória.');
- const end=prompt('Data de fim (AAAA-MM-DD), vazio se não se aplicar:',c.end_date||'');if(end===null)return;
- const status=prompt('Estado do contrato (active/expired/terminated):',c.contract_status||'active');if(status===null)return;
- const r=await sb.from('hr_employment_contracts').update({employee_id:employeeId,contract_type:type,remuneration_type:remuneration.trim()||'monthly',base_amount:amount,start_date:start.trim(),end_date:end.trim()||null,contract_status:status.trim()||'active',updated_at:new Date().toISOString()}).eq('id',id).eq('company_id',companyId);
- if(r.error)return toast('Não foi possível editar contrato: '+errText(r.error));
- toast('Contrato actualizado.');await loadHR();
-}
+async function createHRContract(){return hrContractFormOpen();}
+async function editHRContract(id){return hrContractFormOpen(id);}
 async function deleteHRContract(id){
  if(!hrIsAdmin())return toast('Acesso reservado à administração.');
  const c=hrContracts.find(x=>x.id===id);if(!c)return toast('Contrato não encontrado.');
  const employee=hrEmployees.find(e=>e.id===c.employee_id);
- if(!confirm(`Eliminar o contrato de ${employee?.full_name||'funcionário'} (${c.contract_type||'contrato'})? Esta operação não pode ser desfeita.`))return;
+ if(!confirm(`Eliminar o contrato de ${employee?.full_name||'funcionário'} (${hrContractTypeLabel(c.contract_type)})? Esta operação não pode ser desfeita.`))return;
  const r=await sb.from('hr_employment_contracts').delete().eq('id',id).eq('company_id',companyId);
  if(r.error)return toast('Não foi possível eliminar contrato: '+errText(r.error));
  toast('Contrato eliminado.');await loadHR();
