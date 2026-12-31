@@ -225,7 +225,7 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
      <div class="chartpanel"><h2>Resumo operacional</h2><div class="muted small">Actividade registada no período seleccionado</div><canvas id="chartActivity" class="chartcanvas" aria-label="Gráfico de actividade mensal"></canvas><div id="chartActivityNote" class="chartnote"></div></div>
     </div>
     <div class="panel" id="productExpiryAlertsPanel" style="border-left:5px solid #d97706;display:none">
-     <div class="pagehead"><div><h2>⚠️ Alertas de validade dos produtos</h2><div class="muted">Produtos com validade terminada ou a terminar nos próximos 30 dias.</div></div><button class="secondary" onclick="showPage('products')">Ver produtos</button></div>
+     <div class="pagehead"><div><h2>⚠️ Alertas de validade dos produtos</h2><div class="muted">Produtos com validade terminada ou a terminar nos próximos 30 dias.</div></div><button type="button" class="secondary" id="productExpiryViewProductsBtn" onclick="openProductsFromExpiryAlert()">Ver produtos</button></div>
      <div class="cards" style="margin:12px 0"><div class="card"><div class="muted">Validade terminada</div><div class="num" id="expiryExpiredCount">0</div></div><div class="card"><div class="muted">A vencer (30 dias)</div><div class="num" id="expirySoonCount">0</div></div></div>
      <div class="tablewrap"><table><thead><tr><th>Produto</th><th>Código</th><th>Data de validade</th><th>Situação</th></tr></thead><tbody id="productExpiryAlertsBody"></tbody></table></div>
     </div>
@@ -1448,6 +1448,21 @@ async function saveModuleSettings(){
  applyCompanyModules();
 }
 function resetModuleDefaults(){companyType=val('companyTypeSelect');enabledModules=defaultModules(companyType);applyCompanyModules()}
+
+async function openProductsFromExpiryAlert(){
+ const nav=document.querySelector('.navbtn[data-page="products"]');
+ const page=$('page-products');
+ if(!nav||!page){toast('Não foi possível abrir o módulo Produtos e stock.');return;}
+ if(enabledModules&&enabledModules.products===false){toast('O módulo Produtos e stock está desactivado nas definições da empresa.');return;}
+ if(!await hasCompanyPermission('stock_view')){toast('Não tem permissão para consultar Produtos e stock.');return;}
+ document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));
+ nav.classList.add('active');
+ document.querySelectorAll('.page').forEach(x=>hide(x));
+ show(page);
+ if(typeof renderProducts==='function')renderProducts();
+ if(typeof loadAll==='function'&&(!Array.isArray(products)||!products.length))await loadAll();
+ window.scrollTo({top:0,behavior:'smooth'});
+}
 
 document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',async()=>{
  if(b.classList.contains('hidden'))return;
