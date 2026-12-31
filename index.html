@@ -172,7 +172,7 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
 
 <div id="pwaUpdateNotice" class="hidden" role="status" style="position:sticky;top:64px;z-index:8;background:#fff4dc;border-bottom:1px solid #f2cf8b;padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between"><span>Nova versão do ProGest MZ disponível.</span><button id="pwaApplyUpdateBtn" onclick="applyProGestUpdate()">Actualizar agora</button></div>
 <div id="app" class="hidden">
- <header class="topbar"><div class="brand">ProGest <span>MZ</span></div><div class="topidentity"><span id="offlineStatus" class="network-status">ONLINE</span><div class="identitytext"><span id="userLabel" class="identityname">Utilizador</span><span id="companyLabel" class="identitycompany">Empresa</span><span id="userRoleLabel" class="identityrole"></span></div><button id="installPwaBtn" class="install-btn hidden" onclick="installProGestPWA()">Instalar app</button><button class="secondary" onclick="signOut()">Sair</button></div></header>
+ <header class="topbar"><div class="brand">ProGest <span>MZ</span></div><div class="topidentity"><div class="pg-preferences" aria-label="Aparência"><button type="button" id="pgThemeToggle" class="secondary" aria-label="Alternar tema" title="Alternar tema">☾</button></div><span id="offlineStatus" class="network-status">ONLINE</span><div class="identitytext"><span id="userLabel" class="identityname">Utilizador</span><span id="companyLabel" class="identitycompany">Empresa</span><span id="userRoleLabel" class="identityrole"></span></div><button id="installPwaBtn" class="install-btn hidden" onclick="installProGestPWA()">Instalar app</button><button class="secondary" onclick="signOut()">Sair</button></div></header>
  <div class="layout">
   <aside id="nav">
    <button class="navbtn active" data-page="dashboard">▦ Painel principal</button>
@@ -4510,5 +4510,69 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
  check(); setTimeout(()=>{if(!hidden){ready=true;check();}},12000);
 })();
 </script>
+
+<style id="progest-preferences-style">
+.pg-preferences{display:flex;align-items:center;gap:7px;margin-right:5px}
+.pg-preferences select{width:auto;min-width:58px;padding:8px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.35);background:#fff;color:#16477d;font-weight:800}
+.pg-preferences button{min-width:39px;padding:8px 10px;font-size:17px;line-height:1}
+@media(max-width:650px){.pg-preferences{gap:4px;margin-right:0}.pg-preferences select{min-width:49px;padding:7px 5px}.pg-preferences button{min-width:34px;padding:7px}}
+html[data-pg-theme="dark"]{color-scheme:dark}
+html[data-pg-theme="dark"] body{background:#111827!important;color:#e5e7eb!important}
+html[data-pg-theme="dark"] .topbar{background:#0b2545!important;color:#f8fafc!important}
+html[data-pg-theme="dark"] #nav{background:#172334!important;border-color:#293548!important}
+html[data-pg-theme="dark"] main{background:#111827!important}
+html[data-pg-theme="dark"] .card,html[data-pg-theme="dark"] .panel,html[data-pg-theme="dark"] .modal,html[data-pg-theme="dark"] .table-wrap,html[data-pg-theme="dark"] .form-card{background:#1f2937!important;color:#e5e7eb!important;border-color:#374151!important}
+html[data-pg-theme="dark"] input,html[data-pg-theme="dark"] select,html[data-pg-theme="dark"] textarea{background:#111827!important;color:#f3f4f6!important;border-color:#4b5563!important}
+html[data-pg-theme="dark"] table{color:#e5e7eb!important}
+html[data-pg-theme="dark"] th{background:#263449!important;color:#f9fafb!important}
+html[data-pg-theme="dark"] td{border-color:#374151!important}
+html[data-pg-theme="dark"] .muted,html[data-pg-theme="dark"] small{color:#aab6c5!important}
+html[data-pg-theme="dark"] .navbtn{color:#dbeafe!important}
+html[data-pg-theme="dark"] .navbtn.active,html[data-pg-theme="dark"] .navbtn:hover{background:#29486b!important;color:#fff!important}
+html[data-pg-theme="dark"] .pagehead,html[data-pg-theme="dark"] .section-head{color:#f3f4f6!important}
+html[data-pg-theme="dark"] .hr-empty,html[data-pg-theme="dark"] .cash-session-detail{background:#1f2937!important;color:#d1d5db!important;border-color:#4b5563!important}
+html[data-pg-theme="dark"] .toast,html[data-pg-theme="dark"] .alert{filter:brightness(.9)}
+html[data-pg-theme="dark"] .tablewrap,html[data-pg-theme="dark"] .table-wrap,html[data-pg-theme="dark"] .notice,html[data-pg-theme="dark"] .empty-state,html[data-pg-theme="dark"] .stat-card{background:#1f2937!important;color:#e5e7eb!important;border-color:#374151!important}
+html[data-pg-theme="dark"] .card h1,html[data-pg-theme="dark"] .card h2,html[data-pg-theme="dark"] .card h3,html[data-pg-theme="dark"] .panel h1,html[data-pg-theme="dark"] .panel h2,html[data-pg-theme="dark"] .panel h3{color:#f9fafb!important}
+html[data-pg-theme="dark"] input::placeholder,html[data-pg-theme="dark"] textarea::placeholder{color:#9ca3af!important}
+html[data-pg-theme="dark"] a{color:#93c5fd}
+html[data-pg-theme="dark"] .pg-preferences select{background:#1f2937;color:#f9fafb;border-color:#526174}
+html[data-pg-theme="dark"] .secondary{background:#334155!important;color:#f8fafc!important}
+html[data-pg-theme="dark"] .topbar .secondary{background:#e5edf7!important;color:#123d70!important}
+</style>
+<script>
+(function(){
+ const themeKey='progest_theme';
+ let theme=localStorage.getItem(themeKey)||'light';
+ function applyTheme(){
+  document.documentElement.dataset.pgTheme=theme;
+  document.documentElement.lang='pt';
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.content=theme==='dark'?'#111827':'#ffffff';
+  const b=document.getElementById('pgThemeToggle');
+  if(b){
+   b.textContent=theme==='dark'?'☀':'☾';
+   b.title=theme==='dark'?'Activar modo claro':'Activar modo escuro';
+   b.setAttribute('aria-label',b.title);
+  }
+ }
+ function init(){
+  const b=document.getElementById('pgThemeToggle');
+  if(b)b.addEventListener('click',function(){
+   theme=theme==='dark'?'light':'dark';
+   localStorage.setItem(themeKey,theme);
+   applyTheme();
+  });
+  applyTheme();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
+ else init();
+ window.proGestSetTheme=function(v){
+  if(v!=='light'&&v!=='dark')return;
+  theme=v;localStorage.setItem(themeKey,v);applyTheme();
+ };
+})();
+</script>
+
 </body>
 </html>
