@@ -3807,6 +3807,7 @@ async function loadHR(){
  $('hrNotice').textContent=admin?'Modo de gestão: pode administrar os registos de RH desta empresa.':'Área pessoal: apenas os dados permitidos para a sua conta são apresentados.';
  ['hrAddEmployeeBtn','hrAddDepartmentBtn','hrAddPositionBtn','hrAddContractBtn','hrAddAttendanceBtn'].forEach(id=>$(id)?.classList.toggle('hidden',!admin));
  $('hrAddLeaveBtn')?.classList.remove('hidden');
+ const contractBtn=$('hrAddContractBtn');if(contractBtn)contractBtn.onclick=()=>createHRContract();
  try{
   const jobs=[
    sb.from('hr_employees').select('*').eq('company_id',companyId).order('full_name'),
@@ -3835,7 +3836,7 @@ async function loadHR(){
   $('hrDepartmentsBody').innerHTML=hrDepartments.map(d=>`<tr><td>${hrEsc(d.name)}</td><td>${hrEsc(d.description||'—')}</td><td>${d.active?'Activo':'Inactivo'}</td><td>${admin?`<button class="secondary" onclick="editHRDepartment('${d.id}')">Editar</button> <button class="danger" onclick="deleteHRDepartment('${d.id}')">Eliminar</button>`:'—'}</td></tr>`).join('')||'<tr><td colspan="4">Sem departamentos registados.</td></tr>';
   $('hrPositionsBody').innerHTML=hrPositions.map(p=>`<tr><td>${hrEsc(p.name)}</td><td>${hrEsc(hrDepartments.find(d=>d.id===p.department_id)?.name||'—')}</td><td>${hrEsc(p.description||'—')}</td><td>${p.active?'Activo':'Inactivo'}</td><td>${admin?`<button class="secondary" onclick="editHRPosition('${p.id}')">Editar</button> <button class="danger" onclick="deleteHRPosition('${p.id}')">Eliminar</button>`:'—'}</td></tr>`).join('')||'<tr><td colspan="5">Sem cargos registados.</td></tr>';
   $('hrContractsBody').innerHTML=hrContracts.map(c=>`<tr><td>${hrEsc(hrEmployees.find(e=>e.id===c.employee_id)?.full_name||'—')}</td><td>${hrEsc(hrContractTypeLabel(c.contract_type))}</td><td>${hrEsc(c.remuneration_type)}</td><td>${money(c.base_amount)} ${hrEsc(c.currency_code||'MZN')}</td><td>${hrDate(c.start_date)}</td><td>${hrDate(c.end_date)}</td><td>${hrEsc(c.contract_status)}</td><td>${admin?`<button class="secondary" onclick="editHRContract('${c.id}')">Editar</button> <button class="danger" onclick="deleteHRContract('${c.id}')">Eliminar</button>`:'—'}</td></tr>`).join('')||'<tr><td colspan="8">Sem contratos registados.</td></tr>';
-  $('hrAttendanceBody').innerHTML=hrAttendance.map(a=>`<tr><td>${hrDate(a.work_date)}</td><td>${hrEsc(hrEmployees.find(e=>e.id===a.employee_id)?.full_name||'—')}</td><td>${hrEsc(a.check_in||'—')}</td><td>${hrEsc(a.check_out||'—')}</td><td>${hrEsc(a.attendance_status||'—')}</td><td>${hrEsc(a.notes||'')}</td></tr>`).join('')||'<tr><td colspan="6">Sem presenças visíveis.</td></tr>';
+  $('hrAttendanceBody').innerHTML=hrAttendance.map(a=>{const emp=hrEmployees.find(e=>String(e.id)===String(a.employee_id));return `<tr><td>${hrDate(a.work_date)}</td><td>${hrEsc(emp?.employee_number||'—')} — ${hrEsc(emp?.full_name||'Funcionário não encontrado')}</td><td>${hrEsc(a.check_in||'—')}</td><td>${hrEsc(a.check_out||'—')}</td><td>${hrEsc(a.attendance_status||'—')}</td><td>${hrEsc(a.notes||'')}</td></tr>`}).join('')||'<tr><td colspan="6">Sem presenças visíveis.</td></tr>';
   $('hrLeaveBody').innerHTML=hrLeaveRequests.map(l=>`<tr><td>${hrEsc(hrEmployees.find(e=>e.id===l.employee_id)?.full_name||'Meu pedido')}</td><td>${hrEsc(l.leave_type)}</td><td>${hrDate(l.start_date)}</td><td>${hrDate(l.end_date)}</td><td>${hrEsc(l.requested_days)}</td><td>${hrEsc(l.request_status)}</td><td>${admin&&l.request_status==='pending'?`<button onclick="reviewHRLeave('${l.id}','approved')">Aprovar</button> <button class="danger" onclick="reviewHRLeave('${l.id}','rejected')">Rejeitar</button>`:'—'}</td></tr>`).join('')||'<tr><td colspan="7">Sem pedidos visíveis.</td></tr>';
   $('hreDepartment').innerHTML=hrOptions(hrDepartments,'Sem departamento');$('hrePosition').innerHTML=hrOptions(hrPositions,'Sem cargo');
   await loadHRPayroll();
@@ -4370,23 +4371,6 @@ async function createHRPosition(){
  toast('Cargo criado e associado ao departamento '+(selectedDepartment.name||'seleccionado')+'.');
  await loadHR();
 }
-function hrSelectEmployee(promptTitle='Seleccione o funcionário'){
- const employees=(hrEmployees||[]).filter(e=>e?.id);
- if(!employees.length){toast('Não existem funcionários disponíveis.');return null;}
- const lines=employees.map((e,i)=>`${i+1}. ${e.employee_number?`N.º ${e.employee_number} — `:''}${e.full_name}`).join('\n');
- const choice=prompt(`${promptTitle}\n\nIntroduza o NÚMERO da lista ou o NOME exacto:\n\n${lines}`);
- if(choice===null||!choice.trim())return null;
- const value=choice.trim();
- if(/^\d+$/.test(value)){
-  const index=Number(value)-1;
-  if(index>=0&&index<employees.length)return employees[index];
-  toast('Número inválido. Escolha um número apresentado na lista.');return null;
- }
- const matches=employees.filter(e=>(e.full_name||'').trim().toLocaleLowerCase()===value.toLocaleLowerCase());
- if(matches.length===1)return matches[0];
- if(matches.length>1){toast('Existem funcionários com esse nome. Seleccione pelo número da lista.');return null;}
- toast('Funcionário não encontrado. Use o número ou o nome exacto da lista.');return null;
-}
 const HR_CONTRACT_TYPES=[
  {value:'permanent',label:'Contrato sem termo'},
  {value:'fixed_term',label:'Contrato a prazo certo'},
@@ -4395,86 +4379,56 @@ const HR_CONTRACT_TYPES=[
  {value:'internship',label:'Contrato de estágio'},
  {value:'other',label:'Outro'}
 ];
-function hrContractTypeLabel(value){return HR_CONTRACT_TYPES.find(x=>x.value===String(value||'').trim())?.label||String(value||'—');}
-function hrContractFormClose(){
- const el=document.getElementById('hrContractFormOverlay');if(el)el.remove();
+function hrContractTypeLabel(v){return HR_CONTRACT_TYPES.find(x=>x.value===String(v||''))?.label||String(v||'—');}
+function hrEmployeeSelectOptions(selectedId=''){
+ const list=(hrEmployees||[]).filter(e=>e&&e.id).slice().sort((a,b)=>String(a.employee_number||'').localeCompare(String(b.employee_number||''),undefined,{numeric:true})||String(a.full_name||'').localeCompare(String(b.full_name||'')));
+ return list.map((e,i)=>`<option value="${hrEsc(e.id)}" ${String(e.id)===String(selectedId)?'selected':''}>${hrEsc(e.employee_number||String(i+1).padStart(3,'0'))} — ${hrEsc(e.full_name||'Sem nome')}</option>`).join('');
+}
+function hrOpenSimpleModal(id,title,body){
+ document.getElementById(id)?.remove();
+ const wrap=document.createElement('div');wrap.id=id;
+ wrap.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto;';
+ wrap.innerHTML=`<section style="width:min(620px,100%);max-height:94vh;overflow:auto;background:var(--panel,#202b3b);color:var(--text,#fff);border:1px solid var(--border,#3b4658);border-radius:16px;padding:20px;box-shadow:0 18px 60px #0008"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 style="margin:0">${title}</h2><button type="button" class="secondary" data-close>Fechar</button></div>${body}</section>`;
+ document.body.appendChild(wrap);wrap.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>wrap.remove()));wrap.addEventListener('click',e=>{if(e.target===wrap)wrap.remove()});return wrap;
 }
 function hrContractFormOpen(contractId=null){
  if(!hrIsAdmin())return toast('Acesso reservado à administração.');
- const editing=!!contractId;
- const c=editing?hrContracts.find(x=>x.id===contractId):null;
+ const editing=!!contractId,c=editing?hrContracts.find(x=>String(x.id)===String(contractId)):null;
  if(editing&&!c)return toast('Contrato não encontrado.');
- const employees=(hrEmployees||[]).filter(e=>e&&e.id).slice().sort((a,b)=>String(a.employee_number||'').localeCompare(String(b.employee_number||''),undefined,{numeric:true})||String(a.full_name||'').localeCompare(String(b.full_name||'')));
- if(!employees.length)return toast('Não existem funcionários disponíveis. Registe primeiro um funcionário.');
+ if(!hrEmployees.length)return toast('Não existem funcionários disponíveis. Registe primeiro um funcionário.');
  const today=new Date().toISOString().slice(0,10);
- const employeeOptions=employees.map((e,i)=>`<option value="${hrEsc(e.id)}" ${c&&c.employee_id===e.id?'selected':''}>${String(i+1).padStart(3,'0')} — ${hrEsc(e.employee_number?`N.º ${e.employee_number} · `:'')}${hrEsc(e.full_name||'Sem nome')}</option>`).join('');
- const typeOptions=HR_CONTRACT_TYPES.map((x,i)=>`<option value="${x.value}" ${c&&c.contract_type===x.value?'selected':''}>${i+1}. ${x.label}</option>`).join('');
- const overlay=document.createElement('div');overlay.id='hrContractFormOverlay';
- overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto;';
- overlay.innerHTML=`<form id="hrContractForm" style="background:var(--panel,#202b3b);color:var(--text,#fff);border:1px solid var(--border,#3b4658);border-radius:16px;padding:20px;width:min(680px,100%);max-height:94vh;overflow:auto;box-shadow:0 18px 60px #0008">
- <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 style="margin:0">${editing?'Editar contrato':'Novo contrato'}</h2><button type="button" class="secondary" id="hrContractClose">Fechar</button></div>
- <p class="muted">Seleccione os elementos nas listas. Os números são apenas referências; o sistema guarda os identificadores correctos.</p>
- <label style="display:block;margin:12px 0 5px">Funcionário</label><select id="hrcfEmployee" required style="width:100%">${employeeOptions}</select>
- <label style="display:block;margin:12px 0 5px">Tipo de contrato</label><select id="hrcfType" required style="width:100%"><option value="">Seleccione o tipo de contrato</option>${typeOptions}</select>
- <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px">
- <div><label style="display:block;margin:12px 0 5px">Tipo de remuneração</label><select id="hrcfRemuneration" required style="width:100%"><option value="monthly">Mensal</option><option value="daily">Diária</option><option value="hourly">Por hora</option></select></div>
- <div><label style="display:block;margin:12px 0 5px">Valor base (MZN)</label><input id="hrcfAmount" type="number" min="0" step="0.01" required value="${c?Number(c.base_amount||0):0}" style="width:100%"></div>
- <div><label style="display:block;margin:12px 0 5px">Data de início</label><input id="hrcfStart" type="date" required value="${hrEsc(c&&c.start_date||today)}" style="width:100%"></div>
- <div><label style="display:block;margin:12px 0 5px">Data de fim (opcional)</label><input id="hrcfEnd" type="date" value="${hrEsc(c&&c.end_date||'')}" style="width:100%"></div>
- <div><label style="display:block;margin:12px 0 5px">Estado</label><select id="hrcfStatus" style="width:100%"><option value="active">Activo</option><option value="expired">Expirado</option><option value="terminated">Terminado</option></select></div>
- </div><div id="hrcfError" role="alert" style="color:#ffb4ab;margin-top:12px;display:none"></div>
- <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap"><button type="button" class="secondary" id="hrContractCancel">Cancelar</button><button type="submit" id="hrContractSave">${editing?'Guardar alterações':'Guardar contrato'}</button></div>
- </form>`;
- document.body.appendChild(overlay);
- const form=overlay.querySelector('#hrContractForm');
- if(c){form.querySelector('#hrcfRemuneration').value=c.remuneration_type||'monthly';form.querySelector('#hrcfStatus').value=c.contract_status||'active';}
- const close=()=>hrContractFormClose();overlay.querySelector('#hrContractClose').addEventListener('click',close);overlay.querySelector('#hrContractCancel').addEventListener('click',close);
- overlay.addEventListener('click',ev=>{if(ev.target===overlay)close();});
- form.addEventListener('submit',async ev=>{
-  ev.preventDefault();const error=overlay.querySelector('#hrcfError');const save=overlay.querySelector('#hrContractSave');error.style.display='none';
-  const employeeId=overlay.querySelector('#hrcfEmployee').value;
-  const employee=employees.find(e=>String(e.id)===String(employeeId));
-  const type=overlay.querySelector('#hrcfType').value;
-  const remuneration=overlay.querySelector('#hrcfRemuneration').value;
-  const amount=Number(overlay.querySelector('#hrcfAmount').value);
-  const startDate=overlay.querySelector('#hrcfStart').value;
-  const endDate=overlay.querySelector('#hrcfEnd').value||null;
-  const status=overlay.querySelector('#hrcfStatus').value;
-  if(!employee||!type||!HR_CONTRACT_TYPES.some(x=>x.value===type)){error.textContent='Seleccione um funcionário e um tipo de contrato válido.';error.style.display='block';return;}
-  if(!Number.isFinite(amount)||amount<0||!startDate){error.textContent='Indique um valor válido e a data de início.';error.style.display='block';return;}
-  if(endDate&&endDate<startDate){error.textContent='A data de fim não pode ser anterior à data de início.';error.style.display='block';return;}
-  const payload={employee_id:employee.id,contract_type:type,remuneration_type:remuneration,base_amount:amount,currency_code:'MZN',start_date:startDate,end_date:endDate,contract_status:status};
-  save.disabled=true;save.textContent='A guardar…';
-  try{
-   const result=editing?await sb.from('hr_employment_contracts').update({...payload,updated_at:new Date().toISOString()}).eq('id',contractId).eq('company_id',companyId):await sb.from('hr_employment_contracts').insert({...payload,company_id:companyId,created_by:session.user.id});
-   if(result.error)throw result.error;
-   toast(editing?'Contrato actualizado.':'Contrato registado para '+employee.full_name+'.');
-   close();await loadHR();
-  }catch(err){error.textContent='Não foi possível '+(editing?'actualizar':'criar')+' o contrato: '+errText(err);error.style.display='block';save.disabled=false;save.textContent=editing?'Guardar alterações':'Guardar contrato';}
+ const employeeOptions=hrEmployeeSelectOptions(c?.employee_id||'');
+ const types=HR_CONTRACT_TYPES.map((x,i)=>`<option value="${x.value}" ${c?.contract_type===x.value?'selected':''}>${i+1}. ${x.label}</option>`).join('');
+ const wrap=hrOpenSimpleModal('hrContractFormOverlay',editing?'Editar contrato':'Novo contrato',`<form id="hrContractForm"><p class="muted">Seleccione o funcionário e o tipo nas listas. O número é apenas uma referência; o identificador interno é guardado automaticamente.</p><label>Funcionário</label><select id="hrcfEmployee" required style="width:100%"><option value="">Seleccione o funcionário</option>${employeeOptions}</select><label style="display:block;margin-top:12px">Tipo de contrato</label><select id="hrcfType" required style="width:100%"><option value="">Seleccione o tipo</option>${types}</select><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px"><div><label>Remuneração</label><select id="hrcfRemuneration" style="width:100%"><option value="monthly">Mensal</option><option value="daily">Diária</option><option value="hourly">Por hora</option></select></div><div><label>Valor base (MZN)</label><input id="hrcfAmount" type="number" min="0" step="0.01" required style="width:100%" value="${c?Number(c.base_amount||0):0}"></div><div><label>Data de início</label><input id="hrcfStart" type="date" required style="width:100%" value="${hrEsc(c?.start_date||today)}"></div><div><label>Data de fim (opcional)</label><input id="hrcfEnd" type="date" style="width:100%" value="${hrEsc(c?.end_date||'')}"></div><div><label>Estado</label><select id="hrcfStatus" style="width:100%"><option value="active">Activo</option><option value="expired">Expirado</option><option value="terminated">Terminado</option></select></div></div><div id="hrcfError" role="alert" style="display:none;color:#ffb4ab;margin-top:12px"></div><div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:18px"><button type="button" class="secondary" data-close>Cancelar</button><button type="submit" id="hrcfSave">${editing?'Guardar alterações':'Guardar contrato'}</button></div></form>`);
+ const form=wrap.querySelector('#hrContractForm');form.querySelector('#hrcfRemuneration').value=c?.remuneration_type||'monthly';form.querySelector('#hrcfStatus').value=c?.contract_status||'active';
+ form.addEventListener('submit',async ev=>{ev.preventDefault();const err=form.querySelector('#hrcfError'),btn=form.querySelector('#hrcfSave');const show=m=>{err.textContent=m;err.style.display='block'};err.style.display='none';
+  const employeeId=form.querySelector('#hrcfEmployee').value,employee=hrEmployees.find(e=>String(e.id)===String(employeeId));const type=form.querySelector('#hrcfType').value;const amount=Number(form.querySelector('#hrcfAmount').value);const start=form.querySelector('#hrcfStart').value;const end=form.querySelector('#hrcfEnd').value||null;
+  if(!employee){show('Seleccione um funcionário da lista.');return;}if(!HR_CONTRACT_TYPES.some(x=>x.value===type)){show('Seleccione um tipo de contrato válido.');return;}if(!Number.isFinite(amount)||amount<0||!start){show('Verifique o valor base e a data de início.');return;}if(end&&end<start){show('A data de fim não pode ser anterior à data de início.');return;}
+  const payload={employee_id:employee.id,contract_type:type,remuneration_type:form.querySelector('#hrcfRemuneration').value,base_amount:amount,currency_code:'MZN',start_date:start,end_date:end,contract_status:form.querySelector('#hrcfStatus').value};
+  btn.disabled=true;btn.textContent='A guardar…';try{const q=editing?sb.from('hr_employment_contracts').update(payload).eq('id',contractId).eq('company_id',companyId):sb.from('hr_employment_contracts').insert({...payload,company_id:companyId,created_by:session.user.id});const r=await q;if(r.error)throw r.error;toast(editing?'Contrato actualizado.':'Contrato registado para '+employee.full_name+'.');wrap.remove();await loadHR();}catch(e){show('Não foi possível guardar o contrato: '+errText(e));btn.disabled=false;btn.textContent=editing?'Guardar alterações':'Guardar contrato';}
  });
 }
-async function createHRContract(){return hrContractFormOpen();}
-async function editHRContract(id){return hrContractFormOpen(id);}
-async function deleteHRContract(id){
- if(!hrIsAdmin())return toast('Acesso reservado à administração.');
- const c=hrContracts.find(x=>x.id===id);if(!c)return toast('Contrato não encontrado.');
- const employee=hrEmployees.find(e=>e.id===c.employee_id);
- if(!confirm(`Eliminar o contrato de ${employee?.full_name||'funcionário'} (${hrContractTypeLabel(c.contract_type)})? Esta operação não pode ser desfeita.`))return;
- const r=await sb.from('hr_employment_contracts').delete().eq('id',id).eq('company_id',companyId);
- if(r.error)return toast('Não foi possível eliminar contrato: '+errText(r.error));
- toast('Contrato eliminado.');await loadHR();
+async function createHRContract(){
+ try{
+  if(!hrIsAdmin()){toast('Acesso reservado à administração. Verifique o perfil da empresa.');return;}
+  // Recarrega os funcionários no momento do clique para evitar formulário vazio
+  // quando a lista ainda não foi carregada ou ficou desactualizada.
+  if(!Array.isArray(hrEmployees)||!hrEmployees.length){
+   if(!sb||!companyId){toast('A ligação à empresa ainda não está pronta. Aguarde e tente novamente.');return;}
+   const r=await sb.from('hr_employees').select('id,employee_number,full_name,employment_status').eq('company_id',companyId).order('full_name');
+   if(r.error)throw r.error;
+   hrEmployees=r.data||[];
+  }
+  if(!hrEmployees.length){toast('Não existem funcionários registados nesta empresa. Registe primeiro um funcionário.');return;}
+  hrContractFormOpen();
+ }catch(e){console.error('Abrir formulário de contrato:',e);toast('Não foi possível abrir o formulário: '+errText(e));}
 }
+async function editHRContract(id){return hrContractFormOpen(id);}
+async function deleteHRContract(id){if(!hrIsAdmin())return toast('Acesso reservado à administração.');const c=hrContracts.find(x=>String(x.id)===String(id));if(!c)return toast('Contrato não encontrado.');const name=hrEmployees.find(e=>String(e.id)===String(c.employee_id))?.full_name||'funcionário';if(!confirm(`Eliminar o contrato de ${name}? Esta operação não pode ser desfeita.`))return;const r=await sb.from('hr_employment_contracts').delete().eq('id',id).eq('company_id',companyId);if(r.error)return toast('Não foi possível eliminar contrato: '+errText(r.error));toast('Contrato eliminado.');await loadHR();}
 async function createHRAttendance(){
- if(!hrIsAdmin())return toast('Acesso reservado à administração.');
- if(!hrEmployees.length)return toast('Sem funcionários disponíveis.');
- const employeeId=prompt('ID do funcionário:\n'+hrEmployees.map(e=>e.full_name+' — '+e.id).join('\n'));if(!employeeId)return;
- const date=prompt('Data (AAAA-MM-DD):',new Date().toISOString().slice(0,10));if(!date)return;
- const checkIn=prompt('Hora de entrada (HH:MM):','08:00')||null;
- const checkOut=prompt('Hora de saída (HH:MM), opcional:','')||null;
- const status=prompt('Estado (present/absent/late/leave):','present')||'present';
- const r=await sb.from('hr_attendance').insert({company_id:companyId,employee_id:employeeId,work_date:date,check_in:checkIn,check_out:checkOut,attendance_status:status,recorded_by:session.user.id});
- if(r.error)return toast('Não foi possível registar presença: '+errText(r.error));
- toast('Presença registada.');await loadHR();
+ if(!hrIsAdmin())return toast('Acesso reservado à administração.');if(!hrEmployees.length)return toast('Sem funcionários disponíveis.');
+ const today=new Date().toISOString().slice(0,10);const wrap=hrOpenSimpleModal('hrAttendanceFormOverlay','Registar presença',`<form id="hrAttendanceForm"><p class="muted">Seleccione o funcionário na lista numerada. O sistema guardará o identificador interno correcto.</p><label>Funcionário</label><select id="hrafEmployee" required style="width:100%"><option value="">Seleccione o funcionário</option>${hrEmployeeSelectOptions()}</select><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px"><div><label>Data</label><input id="hrafDate" type="date" required value="${today}" style="width:100%"></div><div><label>Hora de entrada</label><input id="hrafIn" type="time" value="08:00" style="width:100%"></div><div><label>Hora de saída</label><input id="hrafOut" type="time" style="width:100%"></div><div><label>Estado</label><select id="hrafStatus" style="width:100%"><option value="present">Presente</option><option value="absent">Ausente</option><option value="late">Atrasado</option><option value="leave">De licença</option></select></div></div><div id="hrafError" role="alert" style="display:none;color:#ffb4ab;margin-top:12px"></div><div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px"><button type="button" class="secondary" data-close>Cancelar</button><button type="submit" id="hrafSave">Registar presença</button></div></form>`);
+ const form=wrap.querySelector('#hrAttendanceForm');form.addEventListener('submit',async ev=>{ev.preventDefault();const err=form.querySelector('#hrafError'),btn=form.querySelector('#hrafSave');const employeeId=form.querySelector('#hrafEmployee').value;const employee=hrEmployees.find(e=>String(e.id)===String(employeeId));const date=form.querySelector('#hrafDate').value;if(!employee||!date){err.textContent='Seleccione um funcionário e uma data válida.';err.style.display='block';return;}const payload={company_id:companyId,employee_id:employee.id,work_date:date,check_in:form.querySelector('#hrafIn').value||null,check_out:form.querySelector('#hrafOut').value||null,attendance_status:form.querySelector('#hrafStatus').value,recorded_by:session.user.id};btn.disabled=true;btn.textContent='A guardar…';try{const r=await sb.from('hr_attendance').insert(payload);if(r.error)throw r.error;toast('Presença registada para '+employee.full_name+'.');wrap.remove();await loadHR();}catch(e){err.textContent='Não foi possível registar presença: '+errText(e);err.style.display='block';btn.disabled=false;btn.textContent='Registar presença';}});
 }
 async function createHRLeave(){
  if(!sb||!session?.user?.id)return;
