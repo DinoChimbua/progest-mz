@@ -663,7 +663,6 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
 
 <script>
 let sb=null, session=null, companyId=null, companyName='', companyLogoPath='', companyLogoUrl='', companyType='mixed', enabledModules={}, services=[], products=[], clients=[], suppliers=[], sales=[], purchases=[], orders=[], expenses=[];
-let companyLogoLoadToken=0;
 // Lista de tipos declarada antes de qualquer evento ou carregamento de RH.
 var HR_CONTRACT_TYPES=[
  {value:'permanent',label:'Contrato sem termo'},
@@ -1317,38 +1316,24 @@ async function signOut(){
  manualSignOutInProgress=false;
 }
 async function loadActiveCompanyLogo(){
- const token=++companyLogoLoadToken,targetCompanyId=companyId;
  companyLogoPath='';companyLogoUrl='';
  const wrap=$('dashboardLogoWrap'),img=$('dashboardCompanyLogo');
  if(wrap)wrap.style.display='none';
- if(img){img.removeAttribute('src');img.alt='Logótipo da empresa';}
- if(!targetCompanyId||!sb||!navigator.onLine)return;
- try{
-  const r=await sb.from('companies').select('logo_path,logo_url').eq('id',targetCompanyId).maybeSingle();
-  if(token!==companyLogoLoadToken||targetCompanyId!==companyId)return;
-  if(r.error){console.warn('Não foi possível consultar o logótipo:',r.error);return;}
-  const path=r.data?.logo_path||'';
-  let url=r.data?.logo_url||'';
-  if(path){
-   const signed=await sb.storage.from('company-logos').createSignedUrl(path,3600);
-   if(token!==companyLogoLoadToken||targetCompanyId!==companyId)return;
-   if(!signed.error)url=signed.data?.signedUrl||'';
-   else console.warn('Não foi possível gerar o endereço do logótipo:',signed.error);
-  }
-  if(token!==companyLogoLoadToken||targetCompanyId!==companyId)return;
-  companyLogoPath=path;companyLogoUrl=url;
-  if(url&&img&&wrap){img.src=url;wrap.style.display='block';}
- }catch(error){if(token===companyLogoLoadToken)console.warn('Falha ao carregar o logótipo da empresa:',error);}
+ if(!companyId||!sb||!navigator.onLine)return;
+ const r=await sb.from('companies').select('logo_path,logo_url').eq('id',companyId).maybeSingle();
+ if(r.error){console.warn('Não foi possível consultar o logótipo:',r.error);return}
+ companyLogoPath=r.data?.logo_path||'';
+ companyLogoUrl=r.data?.logo_url||'';
+ if(companyLogoPath){
+  const signed=await sb.storage.from('company-logos').createSignedUrl(companyLogoPath,3600);
+  if(!signed.error)companyLogoUrl=signed.data?.signedUrl||'';
+  else console.warn('Não foi possível gerar o endereço do logótipo:',signed.error);
+ }
+ if(companyLogoUrl&&img&&wrap){img.src=companyLogoUrl;wrap.style.display='block';}
 }
 async function setCompany(c){
- const logoToken=++companyLogoLoadToken;
- const dashboardLogoWrap=$('dashboardLogoWrap'),dashboardLogoImg=$('dashboardCompanyLogo');
- companyLogoPath='';companyLogoUrl='';
- if(dashboardLogoWrap)dashboardLogoWrap.style.display='none';
- if(dashboardLogoImg){dashboardLogoImg.removeAttribute('src');dashboardLogoImg.alt='Logótipo da empresa';}
  currentCompanyData=(c&&typeof c==='object')?{...c}:{};
  companyId=c.id;companyName=c.name;
- const targetCompanyId=companyId;
  // Memoriza a última empresa escolhida por utilizador para restaurar a mesma empresa após refresh.
  try{if(session?.user?.id&&companyId)localStorage.setItem('progest_last_company_'+session.user.id,companyId);}catch(e){console.warn('Não foi possível memorizar a empresa:',e);}
  activeLicenseState=licenseState(c.license_expires_at||null);
@@ -1373,23 +1358,14 @@ async function setCompany(c){
   const modules=jobs[3].status==='fulfilled'?jobs[3].value:null;
   if(modules&&!modules.error)cfg=modules.data;
   const logo=jobs[4].status==='fulfilled'?jobs[4].value:null;
-  if(logoToken===companyLogoLoadToken&&targetCompanyId===companyId){
-   const path=logo&&!logo.error?(logo.data?.logo_path||''):'';
-   let url=logo&&!logo.error?(logo.data?.logo_url||''):'';
-   if(path){
-    try{
-     const signed=await sb.storage.from('company-logos').createSignedUrl(path,3600);
-     if(logoToken!==companyLogoLoadToken||targetCompanyId!==companyId)return;
-     if(!signed.error)url=signed.data?.signedUrl||'';
-     else console.warn('Não foi possível gerar o endereço do logótipo:',signed.error);
-    }catch(error){console.warn('Falha ao carregar o logótipo:',error);}
-   }
-   if(logoToken===companyLogoLoadToken&&targetCompanyId===companyId){
-    companyLogoPath=path;companyLogoUrl=url;
-    const img=$('dashboardCompanyLogo'),wrap=$('dashboardLogoWrap');
-    if(url&&img&&wrap){img.src=url;wrap.style.display='block';}
-   }
-  }
+  companyLogoPath=logo&&!logo.error?(logo.data?.logo_path||''):'';
+  companyLogoUrl=logo&&!logo.error?(logo.data?.logo_url||''):'';
+  if(companyLogoPath){
+   // O URL assinado do logótipo não deve bloquear o acesso ao painel.
+   sb.storage.from('company-logos').createSignedUrl(companyLogoPath,3600).then(r=>{
+    if(!r.error&&r.data?.signedUrl){companyLogoUrl=r.data.signedUrl;const img=$('dashboardCompanyLogo'),wrap=$('dashboardLogoWrap');if(img&&wrap){img.src=companyLogoUrl;wrap.style.display='block';}}
+   }).catch(e=>console.warn('Logótipo:',e));
+  }else if(companyLogoUrl){const img=$('dashboardCompanyLogo'),wrap=$('dashboardLogoWrap');if(img&&wrap){img.src=companyLogoUrl;wrap.style.display='block';}}
  }else{
   const cachedBranch=JSON.parse(localStorage.getItem('progest_branch_mode_'+companyId)||'null');
   if(cachedBranch){companyBranchSettings=cachedBranch;companyBranchMode=cachedBranch.branch_mode==='multi'?'multi':'single';}
