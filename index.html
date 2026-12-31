@@ -663,6 +663,16 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
 
 <script>
 let sb=null, session=null, companyId=null, companyName='', companyLogoPath='', companyLogoUrl='', companyType='mixed', enabledModules={}, services=[], products=[], clients=[], suppliers=[], sales=[], purchases=[], orders=[], expenses=[];
+// Lista de tipos declarada antes de qualquer evento ou carregamento de RH.
+var HR_CONTRACT_TYPES=[
+ {value:'permanent',label:'Contrato sem termo'},
+ {value:'fixed_term',label:'Contrato a prazo certo'},
+ {value:'part_time',label:'Contrato a tempo parcial'},
+ {value:'seasonal',label:'Contrato sazonal'},
+ {value:'internship',label:'Contrato de estágio'},
+ {value:'other',label:'Outro'}
+];
+
 // Controlo de arranque para evitar duas cargas concorrentes após INITIAL_SESSION/SIGNED_IN.
 let appStartPromise=null, appReadyUserId=null, manualSignOutInProgress=false;
 let currentCompanyData={};
@@ -4371,14 +4381,7 @@ async function createHRPosition(){
  toast('Cargo criado e associado ao departamento '+(selectedDepartment.name||'seleccionado')+'.');
  await loadHR();
 }
-const HR_CONTRACT_TYPES=[
- {value:'permanent',label:'Contrato sem termo'},
- {value:'fixed_term',label:'Contrato a prazo certo'},
- {value:'part_time',label:'Contrato a tempo parcial'},
- {value:'seasonal',label:'Contrato sazonal'},
- {value:'internship',label:'Contrato de estágio'},
- {value:'other',label:'Outro'}
-];
+
 function hrContractTypeLabel(v){return HR_CONTRACT_TYPES.find(x=>x.value===String(v||''))?.label||String(v||'—');}
 function hrEmployeeSelectOptions(selectedId=''){
  const list=(hrEmployees||[]).filter(e=>e&&e.id).slice().sort((a,b)=>String(a.employee_number||'').localeCompare(String(b.employee_number||''),undefined,{numeric:true})||String(a.full_name||'').localeCompare(String(b.full_name||'')));
