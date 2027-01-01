@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#123d70">
 <meta name="application-name" content="ProGest MZ">
 <meta name="description" content="ProGest MZ é um sistema de gestão empresarial (ERP) multiempresa para gerir vendas, compras, stock, clientes, fornecedores, tesouraria, despesas e operações em Moçambique.">
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -111,6 +111,15 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
 @media(max-width:650px){.hr-payroll-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 @media(max-width:650px){.hr-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.hr-form{grid-template-columns:1fr}.hr-form .wide{grid-column:auto}}
+
+/* V47.19.50 — experiência de gestão */
+.pg-top-action{position:relative;display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:7px 11px!important;white-space:nowrap}.pg-badge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:20px;background:#dc3545;color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center;border:2px solid #fff}.pg-overlay{position:fixed;inset:0;z-index:10000;background:rgba(12,24,40,.55);backdrop-filter:blur(5px);display:flex;align-items:flex-start;justify-content:center;padding:9vh 16px 24px;overflow:auto}.pg-overlay.hidden{display:none!important}.pg-dialog{width:min(680px,100%);background:var(--surface,#fff);color:var(--text,#172b45);border:1px solid var(--line,#dce4ed);border-radius:20px;box-shadow:0 24px 80px rgba(0,0,0,.25);padding:20px}.pg-dialog-head{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;margin-bottom:16px}.pg-dialog-head h2{margin:0 0 5px;font-size:20px}.pg-dialog-head p,.pg-section-heading p{margin:0;color:var(--muted);font-size:13px}.pg-search-dialog input{width:100%;min-height:48px;font-size:15px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text)}.pg-search-results{max-height:55vh;overflow:auto;margin-top:12px}.pg-search-group{margin:12px 0}.pg-search-group h3{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 6px}.pg-search-result{display:flex;width:100%;text-align:left;align-items:center;gap:12px;padding:11px;border:1px solid transparent;border-radius:11px;background:transparent;color:var(--text);cursor:pointer}.pg-search-result:hover,.pg-search-result:focus{background:rgba(37,99,235,.08);border-color:var(--line);outline:none}.pg-search-result .pg-result-icon{width:34px;height:34px;border-radius:10px;background:rgba(37,99,235,.1);display:grid;place-items:center;color:var(--blue);font-weight:800}.pg-search-result b{display:block;font-size:13px}.pg-search-result small{display:block;color:var(--muted);margin-top:2px}.pg-dialog-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:12px;margin-top:14px;color:var(--muted);font-size:11px}.pg-dialog-foot kbd{border:1px solid var(--line);border-radius:5px;padding:3px 7px}.pg-notification-dialog{width:min(760px,100%)}.pg-notif-summary{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px}.pg-notif-pill{padding:7px 10px;border-radius:20px;background:rgba(37,99,235,.09);font-size:12px;font-weight:700}.pg-notif-content>div{padding:12px;border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--surface)}.pg-notif-content hr{display:none}.pg-quick-panel{margin:18px 0 14px;padding:17px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}.pg-section-heading{margin-bottom:13px}.pg-section-heading h2{font-size:16px;margin:0 0 4px}.pg-quick-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}.pg-quick-grid button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:4px;min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);cursor:pointer;transition:.16s}.pg-quick-grid button:hover{border-color:var(--blue);transform:translateY(-2px);box-shadow:0 7px 18px rgba(20,50,80,.08)}.pg-quick-grid button>span{font-size:19px;color:var(--blue)}.pg-quick-grid b{font-size:12px}.pg-quick-grid small{font-size:10px;color:var(--muted)}.pg-performance-strip{display:flex;align-items:center;gap:8px;padding:10px 13px;margin:10px 0 14px;border-radius:10px;background:rgba(16,135,92,.08);color:var(--text);font-size:12px}.pg-live-dot{width:8px;height:8px;border-radius:50%;background:#16a36a;box-shadow:0 0 0 3px rgba(22,163,106,.13)}
+/* Formulários extensos: melhor leitura sem alterar estrutura ou eventos */
+.page .panel .field{margin-bottom:13px}.page .panel label{font-weight:650}.page input:not([type=checkbox]):not([type=radio]),.page select,.page textarea{border-radius:10px;min-height:39px}.page textarea{min-height:88px}.page input:focus-visible,.page select:focus-visible,.page textarea:focus-visible{outline:3px solid rgba(37,99,235,.18);border-color:var(--blue)}
+@media(max-width:1000px){.pg-quick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.pg-top-action span:not(.pg-badge){display:none}}
+@media(max-width:600px){.pg-overlay{padding:5vh 9px 15px}.pg-dialog{padding:15px;border-radius:16px}.pg-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pg-quick-grid button{padding:10px}.pg-dialog-foot{align-items:flex-start;flex-wrap:wrap}.topidentity{gap:4px}.pg-top-action{padding:7px!important;min-width:36px;justify-content:center}}
+html[data-pg-theme="dark"] .pg-dialog,html[data-pg-theme="dark"] .pg-quick-panel{background:#1f2937;color:#f3f4f6;border-color:#374151}html[data-pg-theme="dark"] .pg-search-result:hover{background:#263449}html[data-pg-theme="dark"] .pg-quick-grid button{background:#202d3e;color:#f3f4f6;border-color:#374151}html[data-pg-theme="dark"] .pg-badge{border-color:#1f2937}
+
 </style>
 
 <style>
@@ -133,6 +142,51 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
 #progestLaunchSplash strong span{color:#f39a27}
 @media(min-width:700px){#progestLaunchSplash img{width:340px;height:340px}}
 </style>
+
+<style id="progest-modern-ui-v47-19-49">
+/* Modernização visual incremental — mantém os IDs, eventos e componentes funcionais. */
+:root{
+ --blue:#123d70;--blue2:#1d5b9e;--orange:#f39a27;--bg:#f4f7fb;--ink:#17263b;--muted:#64748b;--line:#e2e8f0;
+ --pg-radius:16px;--pg-shadow:0 8px 26px rgba(16,42,76,.055);--pg-shadow-hover:0 13px 32px rgba(16,42,76,.10)
+}
+html{scroll-behavior:smooth}body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:linear-gradient(180deg,#f7f9fc 0%,#f1f5fa 100%);color:var(--ink);-webkit-font-smoothing:antialiased}
+button{border-radius:11px;transition:background .18s ease,box-shadow .18s ease,transform .18s ease}button:not(:disabled):hover{box-shadow:0 5px 14px rgba(18,61,112,.14);transform:translateY(-1px)}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.navbtn:focus-visible{outline:3px solid rgba(243,154,39,.42);outline-offset:2px}
+input,select,textarea{border-radius:11px;min-height:42px;border-color:#d8e1ec;transition:border-color .15s ease,box-shadow .15s ease}input:focus,select:focus,textarea:focus{border-color:#6b9acb;box-shadow:0 0 0 3px rgba(29,91,158,.10);outline:0}textarea{line-height:1.5}
+label{color:#40516a;font-size:12px;letter-spacing:.015em}.field{margin-bottom:15px}
+.topbar{height:70px;padding:0 clamp(14px,2.2vw,30px);background:linear-gradient(105deg,#0e315b 0%,#164879 58%,#1b568b 100%);box-shadow:0 4px 18px rgba(10,35,65,.16);border-bottom:1px solid rgba(255,255,255,.12)}.topbar .brand{letter-spacing:-.04em;font-size:22px}.topidentity{gap:12px}.network-status{letter-spacing:.04em;box-shadow:inset 0 0 0 1px rgba(255,255,255,.13)}
+.layout{min-height:calc(100vh - 70px)}aside#nav{width:252px;padding:20px 13px;background:rgba(255,255,255,.94);border-right:1px solid #e4eaf2;box-shadow:5px 0 24px rgba(24,49,82,.025);position:sticky;top:70px;height:calc(100vh - 70px);overflow-y:auto;scrollbar-width:thin}aside#nav:before{content:"NAVEGAÇÃO";display:block;padding:2px 12px 12px;color:#94a3b8;font-size:10px;font-weight:800;letter-spacing:.13em}.navbtn{position:relative;display:flex;align-items:center;gap:10px;min-height:42px;margin:3px 0;padding:10px 12px;border-radius:11px;font-size:13px;color:#40516a;transition:background .16s ease,color .16s ease,padding .16s ease}.navbtn:hover{background:#f1f5fa;color:var(--blue);padding-left:15px;box-shadow:none;transform:none}.navbtn.active{background:linear-gradient(90deg,#e8f1fb,#f3f7fc);color:#123d70;font-weight:800;box-shadow:inset 3px 0 0 var(--orange)}
+main{padding:clamp(18px,2.4vw,34px);max-width:1680px}.pagehead{margin-bottom:22px;align-items:center}.pagehead h1{font-size:clamp(22px,2vw,29px);letter-spacing:-.035em;color:#152f50}.pagehead h2{letter-spacing:-.02em}.pagehead .muted{margin-top:4px;line-height:1.45}
+.cards{gap:16px}.card,.panel,.chartpanel,.modal{border:1px solid #e4eaf2;border-radius:var(--pg-radius);box-shadow:var(--pg-shadow);background:#fff}.card{padding:19px;position:relative;overflow:hidden;transition:box-shadow .18s ease,border-color .18s ease,transform .18s ease}.card:hover{box-shadow:var(--pg-shadow-hover);border-color:#d6e1ed;transform:translateY(-2px)}.card .num{font-size:clamp(22px,2vw,29px);letter-spacing:-.035em;color:#153f70}.card .muted{font-size:12px;font-weight:650;letter-spacing:.01em}.panel{padding:clamp(15px,1.7vw,22px);margin-bottom:20px}.chartgrid{gap:17px}.chartpanel{padding:19px}.chartpanel h2{font-size:16px;color:#1d3555}.dashboardfilters{padding:10px 13px;border:1px solid var(--line);border-radius:12px;background:#fff;display:flex;gap:12px}
+.tablewrap,.table-wrap{border:1px solid #e5ebf2;border-radius:13px;background:#fff;max-width:100%;scrollbar-width:thin}table{border-collapse:separate;border-spacing:0;min-width:650px}th,td{padding:12px 13px;font-size:12.5px;vertical-align:middle}th{position:sticky;top:0;background:#f3f6fa;color:#42536a;font-size:10.5px;text-transform:uppercase;letter-spacing:.055em;font-weight:800;border-bottom:1px solid #e1e8f0}td{border-bottom:1px solid #edf1f5}tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#f8fbff}td button{padding:7px 10px;font-size:11px}
+.badge,.typepill{border-radius:999px;padding:5px 9px;font-weight:750;letter-spacing:.01em}.productimg{border:1px solid #e5eaf0;border-radius:10px;box-shadow:0 2px 6px rgba(16,42,76,.06)}
+.modalback{backdrop-filter:blur(5px);background:rgba(9,25,45,.55)}.modal{padding:24px;box-shadow:0 22px 70px rgba(0,0,0,.22)}.toast{border-radius:13px;box-shadow:0 12px 32px rgba(0,0,0,.18)}.notice{border:1px solid #f4d9a8;border-radius:12px}.error,.success{font-weight:600;line-height:1.45}
+#setup,#login,#passwordReset{border:1px solid #e4eaf2;border-radius:20px;box-shadow:0 20px 60px rgba(18,61,112,.10);padding:clamp(22px,4vw,34px)}#setup .brand,#login .brand,#passwordReset .brand{letter-spacing:-.045em}
+.hr-tabs button{border-radius:10px}.hr-section .card,.hr-section .panel{box-shadow:var(--pg-shadow)}
+@media(max-width:850px){aside#nav{position:sticky;top:70px;z-index:4;height:auto;width:100%;display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;padding:9px 10px;background:rgba(255,255,255,.97);box-shadow:0 5px 14px rgba(16,42,76,.06);scrollbar-width:thin}aside#nav:before{display:none}.navbtn{flex:0 0 auto;min-height:39px;padding:9px 12px;border:1px solid #edf1f5}.navbtn.active{box-shadow:inset 0 -3px 0 var(--orange)}.navbtn:hover{padding-left:12px}.layout{display:block}main{padding:18px 14px 28px}}
+@media(max-width:520px){.topbar{min-height:66px;padding:8px 10px}.topbar .brand{font-size:18px}.topidentity{gap:5px}.identitytext span{max-width:120px}.topbar button{border-radius:9px}.cards{gap:10px}.card{padding:13px;border-radius:13px}.card .num{font-size:21px}.panel,.chartpanel{padding:14px;border-radius:14px}.pagehead{gap:10px}.pagehead h1{font-size:22px}.tablewrap,.table-wrap{border-radius:10px}th,td{padding:10px;font-size:11.5px}.dashboardfilters{align-items:stretch}.dashboardfilters select{max-width:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
+html[data-pg-theme="dark"] body{background:#111827!important}html[data-pg-theme="dark"] aside#nav{background:#172334!important;border-color:#293548!important}html[data-pg-theme="dark"] .navbtn{border-color:transparent}html[data-pg-theme="dark"] .navbtn.active{background:#29486b!important;box-shadow:inset 3px 0 0 var(--orange)}html[data-pg-theme="dark"] .card:hover{border-color:#526174!important}html[data-pg-theme="dark"] .tablewrap,html[data-pg-theme="dark"] .table-wrap{background:#1f2937!important;border-color:#374151!important}html[data-pg-theme="dark"] tbody tr:hover{background:#263449!important}html[data-pg-theme="dark"] .dashboardfilters{background:#1f2937!important;border-color:#374151!important}html[data-pg-theme="dark"] .pagehead h1{color:#f1f5f9!important}
+</style>
+
+
+<style>
+/* V47.19.52 — ícones e leitura da inteligência empresarial */
+.navbtn{font-size:14.5px;gap:11px;min-height:44px}
+.pg-quick-grid button>span{font-size:23px;line-height:1.2;min-width:27px}
+.pg-quick-grid button{gap:6px}
+.pg-intelligence-panel{border-top:4px solid var(--orange)}
+.pg-intelligence-kpis{margin-top:14px}
+.pg-intelligence-tables{gap:14px}
+.pg-intelligence-tables .chartpanel{min-width:0}
+.pg-intelligence-tables table{min-width:440px}
+.pg-intelligence-tables th,.pg-intelligence-tables td{padding:9px;font-size:12px}
+.pg-intelligence-tables td:nth-child(n+2){white-space:nowrap}
+@media(max-width:850px){.navbtn{font-size:14px;min-height:42px}.pg-intelligence-tables{grid-template-columns:1fr}}
+@media(max-width:520px){.navbtn{font-size:13.5px;padding:10px 13px}.pg-quick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.pg-quick-grid button>span{font-size:24px}.pg-intelligence-tables table{min-width:400px}}
+.pg-decision-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}.pg-decision-card{min-width:0;padding:15px;border:1px solid var(--border,#e5eaf0);border-radius:13px;background:var(--card-bg,#fff);border-top:4px solid #3478b8}.pg-decision-gain{border-top-color:#16845b}.pg-decision-risk{border-top-color:#c2413b}.pg-decision-action{border-top-color:#d97706}.pg-decision-eyebrow{font-size:10px;font-weight:800;letter-spacing:.06em;color:var(--muted,#667085)}.pg-decision-card h3{font-size:16px;margin:8px 0 6px;line-height:1.3}.pg-decision-card p{font-size:13px;line-height:1.5;color:var(--muted,#667085);margin:0}.pg-diagnostic-subtitle{font-weight:750;margin:16px 0 9px}@media(max-width:760px){.pg-decision-grid{grid-template-columns:1fr}.pg-decision-card{padding:13px}}
+.pg-recommendations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pg-recommendation{background:var(--card-bg,#fff);border:1px solid var(--border,#e5eaf0);border-radius:11px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}.pg-recommendation>div{font-size:13px;line-height:1.45}.pg-recommendation small{font-size:12px;color:var(--muted,#667085);line-height:1.4}.pg-diagnostic-panel{padding:14px}.pg-diagnostic-panel .pagehead{margin-bottom:12px}@media(max-width:650px){.pg-recommendations{grid-template-columns:1fr}}
+</style>
+
 </head>
 <body>
 <div id="progestLaunchSplash" aria-label="A iniciar ProGest MZ">
@@ -172,7 +226,7 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
 
 <div id="pwaUpdateNotice" class="hidden" role="status" style="position:sticky;top:64px;z-index:8;background:#fff4dc;border-bottom:1px solid #f2cf8b;padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between"><span>Nova versão do ProGest MZ disponível.</span><button id="pwaApplyUpdateBtn" onclick="applyProGestUpdate()">Actualizar agora</button></div>
 <div id="app" class="hidden">
- <header class="topbar"><div class="brand">ProGest <span>MZ</span></div><div class="topidentity"><div class="pg-preferences" aria-label="Aparência"><button type="button" id="pgThemeToggle" class="secondary" aria-label="Alternar tema" title="Alternar tema">☾</button></div><span id="offlineStatus" class="network-status">ONLINE</span><div class="identitytext"><span id="userLabel" class="identityname">Utilizador</span><span id="companyLabel" class="identitycompany">Empresa</span><span id="userRoleLabel" class="identityrole"></span></div><button id="installPwaBtn" class="install-btn hidden" onclick="installProGestPWA()">Instalar app</button><button class="secondary" onclick="signOut()">Sair</button></div></header>
+ <header class="topbar"><div class="brand">ProGest <span>MZ</span></div><div class="topidentity"><button type="button" id="globalSearchOpen" class="secondary pg-top-action" onclick="openGlobalSearch()" title="Pesquisa global (Ctrl+K)" aria-label="Pesquisa global">⌕ <span>Pesquisar</span></button><button type="button" id="centralBellBtn" class="secondary pg-top-action" onclick="openNotificationCenter()" title="Central de notificações" aria-label="Central de notificações">♧ <span id="centralBellBadge" class="pg-badge hidden">0</span></button><div class="pg-preferences" aria-label="Aparência"><button type="button" id="pgThemeToggle" class="secondary" aria-label="Alternar tema" title="Alternar tema">☾</button></div><span id="offlineStatus" class="network-status">ONLINE</span><div class="identitytext"><span id="userLabel" class="identityname">Utilizador</span><span id="companyLabel" class="identitycompany">Empresa</span><span id="userRoleLabel" class="identityrole"></span></div><button id="installPwaBtn" class="install-btn hidden" onclick="installProGestPWA()">Instalar app</button><button class="secondary" onclick="signOut()">Sair</button></div></header>
  <div class="layout">
   <aside id="nav">
    <button class="navbtn active" data-page="dashboard">▦ Painel principal</button>
@@ -212,15 +266,97 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
      <div class="card"><div class="muted" id="kMainLabel">Produtos activos</div><div class="num" id="kProducts">—</div></div>
      <div class="card"><div class="muted">Clientes</div><div class="num" id="kClients">—</div></div>
      <div class="card"><div class="muted" id="kThirdLabel">Vendas registadas</div><div class="num" id="kSales">—</div></div>
-     <div class="card"><div class="muted">Valor de vendas (MZN)</div><div class="num" id="kRevenue">—</div></div>
+     <div class="card" id="dashboardRevenueCard"><div class="muted">Receita acumulada (MZN)</div><div class="num" id="kRevenue">—</div></div>
     </div>
+    <div class="panel" id="dashboardFinancialKpis" style="margin-top:16px">
+     <div class="pagehead"><div><h2>Indicadores do mês corrente</h2><div class="muted">Valores calculados a partir dos registos disponíveis nesta empresa.</div></div><span class="typepill" id="dashboardKpiPeriod">Este mês</span></div>
+     <div class="cards">
+      <div class="card"><div class="muted">Vendas de hoje</div><div class="num" id="kTodayRevenue">—</div></div>
+      <div class="card"><div class="muted">Vendas do mês</div><div class="num" id="kMonthRevenue">—</div></div>
+      <div class="card"><div class="muted">Despesas do mês</div><div class="num" id="kMonthExpenses">—</div></div>
+      <div class="card"><div class="muted">Saldo operacional simples</div><div class="num" id="kMonthBalance">—</div></div>
+     </div>
+     <div class="small muted" style="margin-top:10px">O saldo operacional simples corresponde a vendas menos despesas registadas. Não representa lucro contabilístico: não inclui necessariamente custo das mercadorias, impostos, depreciações ou outros encargos.</div>
+    </div>
+    <section class="panel pg-intelligence-panel" aria-label="Inteligência empresarial">
+     <div class="pagehead"><div><h2>Inteligência empresarial</h2><div class="muted">Avaliação de rentabilidade, desempenho e decisões no período escolhido.</div></div><span class="typepill">Análise automática</span></div>
+     <div class="pg-evaluation-filter" style="border:1px solid var(--line);border-radius:12px;padding:13px;margin:12px 0 16px;background:var(--card-bg,#fff)">
+      <div style="font-weight:750;margin-bottom:9px">Período de avaliação da empresa</div>
+      <div class="grid3">
+       <div class="field"><label for="dashboardEvalFrom">Data inicial</label><input type="date" id="dashboardEvalFrom"></div>
+       <div class="field"><label for="dashboardEvalTo">Data final</label><input type="date" id="dashboardEvalTo"></div>
+       <div class="field"><label>Aplicar período</label><button type="button" onclick="applyDashboardEvaluationPeriod()">Actualizar avaliação</button></div>
+      </div>
+      <div class="actions" style="margin-top:8px"><button type="button" class="secondary" onclick="setDashboardEvaluationPreset('current')">Mês corrente</button><button type="button" class="secondary" onclick="setDashboardEvaluationPreset('previous')">Mês anterior</button><button type="button" class="secondary" onclick="setDashboardEvaluationPreset('year')">Ano corrente</button></div>
+      <div class="small muted" id="dashboardEvalAccessNote" style="margin-top:8px">O proprietário pode alterar as datas. Os restantes utilizadores consultam o período aplicado.</div>
+      <div class="small" id="dashboardEvalPeriodLabel" aria-live="polite" style="margin-top:5px;font-weight:700"></div>
+      <div class="small" id="dashboardEvalMessage" role="status" style="margin-top:5px"></div>
+     </div>
+     <div class="pg-period-compare" style="border:1px solid var(--line);border-radius:12px;padding:13px;margin:14px 0;background:var(--card-bg,#fff)">
+      <div class="pagehead"><div><h3 style="margin:0">Comparação entre períodos</h3><div class="small muted">Compare receitas, despesas e rentabilidade entre dois intervalos à sua escolha.</div></div><span class="typepill">Análise comparativa</span></div>
+      <div class="grid3" style="margin-top:10px">
+       <div class="field"><label for="dashboardCompareAFrom">Período A — início</label><input type="date" id="dashboardCompareAFrom"></div>
+       <div class="field"><label for="dashboardCompareATo">Período A — fim</label><input type="date" id="dashboardCompareATo"></div>
+       <div class="field"><label for="dashboardCompareBFrom">Período B — início</label><input type="date" id="dashboardCompareBFrom"></div>
+       <div class="field"><label for="dashboardCompareBTo">Período B — fim</label><input type="date" id="dashboardCompareBTo"></div>
+       <div class="field"><label>&nbsp;</label><button type="button" onclick="applyDashboardPeriodComparison()">Comparar períodos</button></div>
+      </div>
+      <div class="small muted" id="dashboardCompareAccessNote" style="margin-top:7px">A alteração dos intervalos é reservada ao proprietário.</div>
+      <div id="dashboardCompareSummary" class="small" role="status" aria-live="polite" style="margin:9px 0;font-weight:650">Seleccione os períodos e actualize a comparação.</div>
+      <div class="tablewrap"><table><thead><tr><th>Indicador</th><th>Período A</th><th>Período B</th><th>Evolução</th></tr></thead><tbody id="dashboardCompareRows"><tr><td colspan="4">A comparação será apresentada aqui.</td></tr></tbody></table></div>
+      <div class="small muted" style="margin-top:8px">A evolução das despesas é apresentada como variação do valor: uma redução pode ser favorável. A rentabilidade usa o resultado operacional estimado e a margem sobre as receitas. Se o período A for zero, a variação percentual será apresentada como “Novo” ou “—”.</div>
+     </div>
+     <section class="panel pg-executive-report" style="margin-top:14px;border:1px solid var(--line)">
+      <div class="pagehead"><div><h2>Relatório Executivo Inteligente</h2><div class="muted">Resumo de gestão gerado automaticamente com base no período de avaliação seleccionado.</div></div><span class="typepill">Relatório de gestão</span></div>
+      <div class="small muted" style="margin:4px 0 10px">O relatório reúne resultados, evolução, alertas, limitações dos dados e recomendações práticas. Não altera vendas, despesas, stock ou movimentos financeiros.</div>
+      <div class="actions"><button type="button" onclick="generateDashboardExecutiveReport()">Gerar relatório executivo</button><button type="button" class="secondary" onclick="printDashboardExecutiveReport()">Imprimir / Guardar PDF</button><button type="button" class="secondary" onclick="saveDashboardExecutiveReport()">Guardar no histórico</button></div>
+      <div id="dashboardExecutiveReport" class="pg-executive-report-body" aria-live="polite" style="margin-top:12px"><div class="notice">Seleccione o período de avaliação acima e clique em “Gerar relatório executivo”.</div></div>
+      <section class="panel" style="margin-top:14px;border:1px solid var(--line)">
+       <div class="pagehead"><div><h3>Histórico de desempenho empresarial</h3><div class="muted">Consulte relatórios guardados por empresa e acompanhe a evolução ao longo dos anos.</div></div></div>
+       <div class="grid2"><div class="field"><label for="executiveHistoryYear">Ano</label><select id="executiveHistoryYear" onchange="loadDashboardExecutiveHistory()"><option value="all">Todos os anos</option></select></div><div class="field"><label>&nbsp;</label><button type="button" class="secondary" onclick="loadDashboardExecutiveHistory()">Actualizar histórico</button></div></div>
+       <div class="small muted" id="executiveHistoryAccessNote" style="margin:5px 0 9px">Os gráficos utilizam relatórios mensais completos guardados no histórico. Períodos personalizados continuam disponíveis na tabela, mas não são misturados nas séries mensais.</div>
+       <div class="grid2 pg-history-charts" style="margin:12px 0">
+        <div class="chartpanel"><h3>Receitas e despesas por mês</h3><div class="small muted">Comparação mensal em MT</div><div id="historyRevenueExpenseChart" role="img" aria-label="Gráfico de receitas e despesas mensais"></div></div>
+        <div class="chartpanel"><h3>Resultado operacional estimado</h3><div class="small muted">Evolução mensal em MT</div><div id="historyOperatingChart" role="img" aria-label="Gráfico de resultado operacional mensal"></div></div>
+        <div class="chartpanel"><h3>Margem operacional</h3><div class="small muted">Evolução mensal em percentagem</div><div id="historyMarginChart" role="img" aria-label="Gráfico de margem operacional mensal"></div></div>
+        <div class="chartpanel"><h3>Comparação entre anos</h3><div class="small muted">Totais calculados a partir dos meses completos guardados</div><div class="tablewrap"><table><thead><tr><th>Ano</th><th>Receitas</th><th>Despesas</th><th>Resultado</th><th>Margem</th></tr></thead><tbody id="historyAnnualComparison"><tr><td colspan="5">A carregar…</td></tr></tbody></table></div></div>
+       </div>
+       <div id="historyPerformanceHighlights" class="notice" style="margin-bottom:10px">Os melhores e piores meses serão identificados quando existirem relatórios mensais guardados.</div>
+       <div id="executiveHistoryStatus" class="small muted" role="status" aria-live="polite">A carregar histórico…</div>
+       <div class="tablewrap"><table><thead><tr><th>Período</th><th>Receitas</th><th>Despesas</th><th>Resultado estimado</th><th>Gerado em</th><th>Acções</th></tr></thead><tbody id="executiveHistoryBody"><tr><td colspan="6">A carregar…</td></tr></tbody></table></div>
+      </section>
+     </section>
+     <div class="cards pg-intelligence-kpis">
+      <div class="card"><div class="muted">Custo dos produtos vendidos</div><div class="num" id="kDashboardCogs">—</div></div>
+      <div class="card"><div class="muted">Lucro bruto dos produtos</div><div class="num" id="kDashboardGross">—</div></div>
+      <div class="card"><div class="muted">Margem bruta dos produtos</div><div class="num" id="kDashboardMargin">—</div></div>
+      <div class="card"><div class="muted">Resultado operacional estimado</div><div class="num" id="kDashboardOperating">—</div></div>
+     </div>
+     <div class="grid2 pg-intelligence-tables">
+      <div class="chartpanel"><h2>Produtos — desempenho e rentabilidade</h2><div class="small muted">Ordenado pela contribuição estimada (vendas menos custo).</div><div class="tablewrap"><table><thead><tr><th>Produto</th><th>Qtd.</th><th>Vendas</th><th>Lucro bruto</th></tr></thead><tbody id="dashboardProductPerformance"><tr><td colspan="4">A calcular…</td></tr></tbody></table></div></div>
+      <div class="chartpanel"><h2>Serviços — desempenho</h2><div class="small muted">Receita e quantidade de vendas registadas; custos directos não presumidos.</div><div class="tablewrap"><table><thead><tr><th>Serviço</th><th>Qtd.</th><th>Receita</th></tr></thead><tbody id="dashboardServicePerformance"><tr><td colspan="3">A calcular…</td></tr></tbody></table></div></div>
+     </div>
+     <div class="notice" id="dashboardIntelligenceNote">Os resultados são estimativas de gestão e dependem da qualidade dos custos e dos registos disponíveis. Serviços sem custos directos registados não recebem uma margem fictícia.</div>
+     <div class="panel pg-diagnostic-panel" style="margin-top:14px">
+      <div class="pagehead"><div><h2>Diagnóstico e recomendações</h2><div class="muted">Sinais de gestão calculados a partir dos movimentos registados. Confirme os dados antes de tomar decisões.</div></div><span class="typepill">Assistente de gestão</span></div>
+      <div class="pg-decision-grid" aria-label="Respostas às três perguntas de gestão">
+      <article class="pg-decision-card pg-decision-gain"><div class="pg-decision-eyebrow">01 · ONDE ESTÁ A GANHAR</div><h3 id="dashboardGainTitle">A analisar resultados…</h3><p id="dashboardGainText">A identificar produtos e serviços com melhor desempenho.</p></article>
+      <article class="pg-decision-card pg-decision-risk"><div class="pg-decision-eyebrow">02 · ONDE ESTÁ A PERDER</div><h3 id="dashboardRiskTitle">A analisar custos…</h3><p id="dashboardRiskText">A procurar perdas e pressões sobre os resultados.</p></article>
+      <article class="pg-decision-card pg-decision-action"><div class="pg-decision-eyebrow">03 · O QUE DEVE MELHORAR</div><h3 id="dashboardActionTitle">A preparar prioridades…</h3><p id="dashboardActionText">A organizar as próximas acções recomendadas.</p></article>
+     </div>
+     <div class="pg-diagnostic-subtitle">Diagnóstico detalhado e recomendações</div>
+     <div id="dashboardRecommendations" class="pg-recommendations" aria-live="polite"><div class="small muted">A preparar recomendações…</div></div>
+     </div>
+    </section>
+    <section class="pg-quick-panel" aria-label="Atalhos rápidos"><div class="pg-section-heading"><div><h2>Atalhos rápidos</h2><p>As operações mais utilizadas nesta empresa</p></div></div><div class="pg-quick-grid" id="pgQuickActions"><button type="button" onclick="openPgPage('sales')"><span>＋</span><b>Nova venda</b><small>Registar venda</small></button><button type="button" onclick="openPgPage('products')"><span>▣</span><b>Produtos e stock</b><small>Consultar inventário</small></button><button type="button" onclick="openPgPage('clients')"><span>♙</span><b>Novo cliente</b><small>Consultar clientes</small></button><button type="button" onclick="openPgPage('purchases')"><span>▧</span><b>Compras</b><small>Gerir fornecedores</small></button><button type="button" onclick="openPgPage('expenses')"><span>↘</span><b>Nova despesa</b><small>Registar despesa</small></button><button type="button" onclick="openPgPage('reports')"><span>▥</span><b>Relatórios</b><small>Ver desempenho</small></button></div></section>
+    <div class="pg-performance-strip" id="pgPerformanceStrip"><span class="pg-live-dot"></span><span id="pgPerformanceText">Indicadores adaptados à actividade da empresa.</span></div>
     <div class="dashboardfilters">
      <strong>Período dos gráficos:</strong>
      <select id="dashboardPeriod" onchange="loadDashboard()"><option value="6">Últimos 6 meses</option><option value="12">Últimos 12 meses</option></select>
     </div>
     <div class="chartgrid">
-     <div class="chartpanel"><h2>Receitas e despesas</h2><div class="muted small">Evolução mensal em MZN</div><canvas id="chartFinance" class="chartcanvas" aria-label="Gráfico de receitas e despesas"></canvas><div id="chartFinanceNote" class="chartnote"></div></div>
-     <div class="chartpanel"><h2>Origem das vendas</h2><div class="muted small">Produtos, serviços e vendas não classificadas</div><canvas id="chartSalesMix" class="chartcanvas" aria-label="Gráfico de origem das vendas"></canvas><div id="chartSalesMixNote" class="chartnote"></div></div>
+     <div class="chartpanel" id="dashboardFinanceChartPanel"><h2>Receitas e despesas</h2><div class="muted small">Evolução mensal em MZN</div><canvas id="chartFinance" class="chartcanvas" aria-label="Gráfico de receitas e despesas"></canvas><div id="chartFinanceNote" class="chartnote"></div></div>
+     <div class="chartpanel" id="dashboardSalesMixChartPanel"><h2>Origem das vendas</h2><div class="muted small">Produtos, serviços e vendas não classificadas</div><canvas id="chartSalesMix" class="chartcanvas" aria-label="Gráfico de origem das vendas"></canvas><div id="chartSalesMixNote" class="chartnote"></div></div>
      <div class="chartpanel"><h2>Situação do stock</h2><div class="muted small">Estado dos produtos activos</div><canvas id="chartStock" class="chartcanvas" aria-label="Gráfico de situação do stock"></canvas><div id="chartStockNote" class="chartnote"></div></div>
      <div class="chartpanel"><h2>Resumo operacional</h2><div class="muted small">Actividade registada no período seleccionado</div><canvas id="chartActivity" class="chartcanvas" aria-label="Gráfico de actividade mensal"></canvas><div id="chartActivityNote" class="chartnote"></div></div>
     </div>
@@ -239,7 +375,7 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
    </section>
    <section id="page-products" class="page hidden">
     <div class="pagehead"><div><h1>Produtos e stock</h1><div class="muted">Fotografias, preços, entradas, saídas e ajustes por contagem física</div></div><div class="actions"><button class="secondary" onclick="toggleInventoryPanel()">📋 Inventário físico</button><button onclick="openProduct()">+ Novo produto</button></div></div>
-    <div class="panel"><div class="grid2"><div class="field"><label>Pesquisar produto</label><input id="productSearch" placeholder="Nome, SKU ou código de barras..." oninput="renderProducts()"></div><div class="field" style="align-self:end"><button type="button" onclick="openBarcodeScanner('products')">📷 Ler código com câmara</button></div></div><div class="small muted">Também pode usar um leitor USB/Bluetooth: leia o código no campo de pesquisa.</div><div class="actions" style="margin-top:12px"><button type="button" class="secondary" onclick="exportProductsExcel()">⬇ Exportar Excel</button><button type="button" class="secondary" onclick="$('productsExcelInput').click()">⬆ Importar Excel</button><button type="button" class="secondary" onclick="downloadProductsTemplate()">Modelo Excel</button><button type="button" class="secondary" onclick="$('productsPdfInput').click()">📄 Importar PDF</button><input id="productsPdfInput" type="file" accept="application/pdf,.pdf" style="display:none" onchange="readProductsPDF(this.files[0]);this.value=''"><input id="productsExcelInput" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importProductsExcel(this.files[0]);this.value=''"></div><small class="muted">Importação actualiza produtos pelo ID ou SKU; produtos sem correspondência são criados. Faça cópia de segurança antes de importar.</small></div>
+    <div class="panel"><div class="grid2"><div class="field"><label>Pesquisar produto</label><input id="productSearch" placeholder="Nome, SKU ou código de barras..." oninput="renderProducts()"></div><div class="field" style="align-self:end"><button type="button" onclick="openBarcodeScanner('products')">📷 Ler código com câmara</button></div></div><div class="small muted">Também pode usar um leitor USB/Bluetooth: leia o código no campo de pesquisa.</div><div class="actions" style="margin-top:12px"><button type="button" class="secondary" onclick="refreshProductsList()">↻ Actualizar lista</button><button type="button" class="secondary" onclick="exportProductsExcel()">⬇ Exportar Excel</button><button type="button" class="secondary" onclick="$('productsExcelInput').click()">⬆ Importar Excel</button><button type="button" class="secondary" onclick="downloadProductsTemplate()">Modelo Excel</button><button type="button" class="secondary" onclick="$('productsPdfInput').click()">📄 Importar PDF</button><input id="productsPdfInput" type="file" accept="application/pdf,.pdf" style="display:none" onchange="readProductsPDF(this.files[0]);this.value=''"><input id="productsExcelInput" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importProductsExcel(this.files[0]);this.value=''"></div><small class="muted">Importação actualiza produtos pelo ID ou SKU; produtos sem correspondência são criados. Faça cópia de segurança antes de importar.</small></div>
     <div class="panel tablewrap"><table><thead><tr><th>Foto</th><th>Produto</th><th>Código</th><th>Compra</th><th>Venda</th><th>Stock inicial</th><th>Stock actual</th><th>Validade</th><th>Estado</th><th>Acção</th></tr></thead><tbody id="productsBody"></tbody></table></div>
     <div class="panel hidden" id="inventoryPanel">
      <div class="pagehead"><div><h2>Inventário físico</h2><div class="muted">Conte os produtos e compare as quantidades físicas com o stock registado.</div></div><button class="secondary" onclick="renderInventoryCount()">Actualizar lista</button></div>
@@ -659,7 +795,9 @@ h1,h2,h3{margin:0 0 15px}h1{font-size:23px}h2{font-size:19px}
   </main>
  </div>
 </div>
-<div id="modalHost"></div><div id="toast" class="toast hidden"></div>
+<div id="modalHost"></div><div id="pgGlobalSearch" class="pg-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pgSearchTitle"><div class="pg-dialog pg-search-dialog"><div class="pg-dialog-head"><div><h2 id="pgSearchTitle">Pesquisa global</h2><p>Encontre produtos, clientes, vendas e documentos.</p></div><button type="button" class="secondary" onclick="closeGlobalSearch()" aria-label="Fechar pesquisa">✕</button></div><input id="pgGlobalSearchInput" type="search" placeholder="Pesquisar por nome, código, cliente ou referência…" autocomplete="off" oninput="runGlobalSearch()"><div id="pgGlobalSearchResults" class="pg-search-results"><p class="muted">Comece a escrever para pesquisar nos dados disponíveis.</p></div><div class="pg-dialog-foot"><span>Enter para abrir · Esc para fechar</span><kbd>Ctrl K</kbd></div></div></div>
+<div id="pgNotificationCenter" class="pg-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pgNotificationTitle"><div class="pg-dialog pg-notification-dialog"><div class="pg-dialog-head"><div><h2 id="pgNotificationTitle">Central de notificações</h2><p>Alertas operacionais e financeiros desta empresa.</p></div><button type="button" class="secondary" onclick="closeNotificationCenter()" aria-label="Fechar notificações">✕</button></div><div class="pg-notif-summary" id="pgNotifSummary"></div><div id="pgNotifContent" class="pg-notif-content"><p class="muted">A carregar alertas…</p></div><div class="pg-dialog-foot"><span>Os alertas respeitam a empresa actualmente seleccionada.</span><button type="button" class="secondary" onclick="refreshCentralNotifications()">Actualizar</button></div></div></div>
+<div id="toast" class="toast hidden"></div>
 
 <script>
 let sb=null, session=null, companyId=null, companyName='', companyLogoPath='', companyLogoUrl='', companyType='mixed', enabledModules={}, services=[], products=[], clients=[], suppliers=[], sales=[], purchases=[], orders=[], expenses=[];
@@ -1352,7 +1490,8 @@ async function setCompany(c){
  // Memoriza a última empresa escolhida por utilizador para restaurar a mesma empresa após refresh.
  try{if(session?.user?.id&&companyId)localStorage.setItem('progest_last_company_'+session.user.id,companyId);}catch(e){console.warn('Não foi possível memorizar a empresa:',e);}
  activeLicenseState=licenseState(c.license_expires_at||null);
- currentCompanyRole='';
+ const cachedRole=currentCompanyRole;
+ currentCompanyRole=navigator.onLine?'':cachedRole;
  companyBranchMode='single';companyBranchSettings=null;
  let cfg=null;
  // Leituras independentes são executadas em paralelo para reduzir a espera de entrada.
@@ -1400,6 +1539,7 @@ async function setCompany(c){
  $('companyLabel').textContent=c.name+((activeLicenseState.state==='tolerancia'||activeLicenseState.state==='bloqueada'||activeLicenseState.state==='vence_hoje')?' · Licença '+activeLicenseState.label:'');$('dashboardCompany').textContent=c.name;
  $('userLabel').textContent=currentUserName||session?.user?.email||'Utilizador';
  $('userRoleLabel').textContent=isSuperAdmin?'Super Administrador':({owner:'Proprietário',admin:'Administrador',employee:'Funcionário'}[currentCompanyRole]||'Utilizador');
+ applyDashboardRoleVisibility();
  companyType=classifyCompany(c);
  const local=JSON.parse(localStorage.getItem('progest_modules_'+companyId)||'null');
  cfg=cfg||local;
@@ -1488,9 +1628,40 @@ async function openProductsFromExpiryAlert(){
  show(page);
  if(typeof renderProducts==='function')renderProducts();
  if(typeof loadAll==='function'&&(!Array.isArray(products)||!products.length))await loadAll();
+ // Revalidar produtos ao abrir o módulo quando o carregamento geral não trouxe registos.
+ // Mantém o escopo da empresa e descarta respostas se o utilizador trocar de empresa.
+ if((!Array.isArray(products)||!products.length)&&navigator.onLine&&sb&&companyId){
+  const requestedCompanyId=companyId;
+  try{
+   const freshProducts=await fetchTable('products','created_at',requestedCompanyId);
+   if(companyId===requestedCompanyId){products=Array.isArray(freshProducts)?freshProducts:[];renderProducts();}
+  }catch(productLoadError){
+   console.warn('Falha ao actualizar a lista de produtos:',productLoadError);
+   if($('productsBody'))$('productsBody').innerHTML='<tr><td colspan="10" style="text-align:center;padding:24px;color:#b42318">Não foi possível carregar os produtos. Verifique a ligação e tente novamente.</td></tr>';
+   toast('Não foi possível carregar produtos: '+errText(productLoadError));
+  }
+ }
  window.scrollTo({top:0,behavior:'smooth'});
 }
 
+function openPgPage(page){const btn=document.querySelector('.navbtn[data-page="'+page+'"]');if(btn&&!btn.classList.contains('hidden'))btn.click();else toast('Este módulo não está activo ou não tem permissão de acesso.');}
+function openGlobalSearch(){const box=$('pgGlobalSearch');if(!box)return;box.classList.remove('hidden');$('pgGlobalSearchInput').value='';$('pgGlobalSearchResults').innerHTML='<p class="muted">Escreva pelo menos dois caracteres para pesquisar.</p>';setTimeout(()=>$('pgGlobalSearchInput').focus(),30);}
+function closeGlobalSearch(){$('pgGlobalSearch')?.classList.add('hidden');}
+function pgSearchText(v){return String(v??'').toLocaleLowerCase('pt-MZ');}
+function runGlobalSearch(){const q=pgSearchText($('pgGlobalSearchInput')?.value).trim();const out=$('pgGlobalSearchResults');if(!out)return;if(q.length<2){out.innerHTML='<p class="muted">Escreva pelo menos dois caracteres para pesquisar.</p>';return;}const groups=[];const add=(label,icon,page,rows,fields,sub)=>{const found=(Array.isArray(rows)?rows:[]).filter(x=>fields.some(k=>pgSearchText(x?.[k]).includes(q))).slice(0,7);if(found.length)groups.push({label,icon,page,items:found.map(x=>({title:String(x.name||x.customer_name||x.description||x.receipt_number||x.reference||x.id||label),detail:sub(x),id:x.id}))});};
+ add('Produtos', '▣','products',products,['name','sku','barcode','description'],x=>[x.sku,x.barcode,Number(x.stock_quantity??0)+' em stock'].filter(Boolean).join(' · '));
+ add('Clientes','♙','clients',clients,['name','phone','email','tax_id',' nuit','address'],x=>[x.phone,x.email].filter(Boolean).join(' · '));
+ add('Vendas','▤','sales',sales,['receipt_number','customer_name','description','id','sale_group_id'],x=>[x.receipt_number,x.customer_name,money(x.amount)+' MT',x.status].filter(Boolean).join(' · '));
+ add('Compras','▧','purchases',purchases,['reference','supplier_name','description','id'],x=>[x.reference,x.supplier_name,money(x.total_amount??x.amount)+' MT',x.status].filter(Boolean).join(' · '));
+ add('Serviços','✦','services',services,['name','description','code'],x=>[x.code,x.description].filter(Boolean).join(' · '));
+ add('Encomendas','☷','orders',orders,['reference','customer_name','description','id'],x=>[x.reference,x.customer_name,x.status].filter(Boolean).join(' · '));
+ if(!groups.length){out.innerHTML='<p class="muted">Nenhum resultado encontrado nos dados actualmente carregados. Alguns registos podem não estar disponíveis offline.</p>';return;}
+ out.innerHTML=groups.map(g=>'<section class="pg-search-group"><h3>'+esc(g.label)+'</h3>'+g.items.map(x=>'<button type="button" class="pg-search-result" onclick="openPgPage(\''+g.page+'\');closeGlobalSearch()"><span class="pg-result-icon">'+g.icon+'</span><span><b>'+esc(x.title)+'</b><small>'+esc(x.detail||'Abrir módulo')+'</small></span></button>').join('')+'</section>').join('');}
+function openNotificationCenter(){const box=$('pgNotificationCenter');if(!box)return;box.classList.remove('hidden');const groups=getCentralAlertGroups();renderCentralNotifications(groups);const summary=$('pgNotifSummary');if(summary)summary.innerHTML='<span class="pg-notif-pill">'+groups.receivables.length+' contas a receber</span><span class="pg-notif-pill">'+groups.payables.length+' contas a pagar</span><span class="pg-notif-pill">'+groups.lowStock.length+' alertas de stock</span>';const content=$('pgNotifContent'),legacy=$('centralNotificationList');if(content&&legacy)content.innerHTML=legacy.innerHTML;updateCentralBell(groups);}
+function closeNotificationCenter(){$('pgNotificationCenter')?.classList.add('hidden');}
+function updateCentralBell(groups){const n=(groups?.receivables?.length||0)+(groups?.payables?.length||0)+(groups?.lowStock?.length||0);const b=$('centralBellBadge');if(b){b.textContent=n>99?'99+':String(n);b.classList.toggle('hidden',n===0);}}
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openGlobalSearch();}if(e.key==='Escape'){closeGlobalSearch();closeNotificationCenter();}if(e.key==='Enter'&&$('pgGlobalSearch')&&!$('pgGlobalSearch').classList.contains('hidden')&&$('pgGlobalSearchResults')?.querySelector('.pg-search-result'))$('pgGlobalSearchResults').querySelector('.pg-search-result').click();});
+$('pgGlobalSearch')?.addEventListener('click',e=>{if(e.target===$('pgGlobalSearch'))closeGlobalSearch();});$('pgNotificationCenter')?.addEventListener('click',e=>{if(e.target===$('pgNotificationCenter'))closeNotificationCenter();});
 document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',async()=>{
  if(b.classList.contains('hidden'))return;
  // Administração global: bloqueio adicional mesmo que alguém tente activar o botão manualmente.
@@ -1499,7 +1670,7 @@ document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',async
  if(required&&!await hasCompanyPermission(required)){toast('Não tem permissão para consultar este módulo.');return;}
  document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');
  document.querySelectorAll('.page').forEach(x=>hide(x));show($('page-'+b.dataset.page));
- if(b.dataset.page==='dashboard')loadDashboard();if(b.dataset.page==='reports'){loadReports();loadStockHistory()}if(b.dataset.page==='users'){prepareUserInviteForm();loadCompanyUsers();}if(b.dataset.page==='audit')loadActivityHistory();if(b.dataset.page==='superadmin'){loadGlobalCompanies();loadLicenseCommercial();loadExecutiveLicenseDashboard();}if(b.dataset.page==='treasury')loadTreasury();if(b.dataset.page==='finance')loadFinanceAnalysis();if(b.dataset.page==='receivables')loadReceivables();if(b.dataset.page==='quotes')loadQuotations();if(b.dataset.page==='hr')loadHR();if(b.dataset.page==='branches')loadBranches();if(b.dataset.page==='payables')loadPayables();if(b.dataset.page==='notification-settings'){refreshPushSettings();refreshCentralNotifications()}
+ if(b.dataset.page==='products'){if(!Array.isArray(products)||!products.length)await loadAll();if(typeof renderProducts==='function')renderProducts();}if(b.dataset.page==='dashboard'){loadDashboard();setTimeout(loadDashboardExecutiveHistory,500);}if(b.dataset.page==='reports'){loadReports();loadStockHistory()}if(b.dataset.page==='users'){prepareUserInviteForm();loadCompanyUsers();}if(b.dataset.page==='audit')loadActivityHistory();if(b.dataset.page==='superadmin'){loadGlobalCompanies();loadLicenseCommercial();loadExecutiveLicenseDashboard();}if(b.dataset.page==='treasury')loadTreasury();if(b.dataset.page==='finance')loadFinanceAnalysis();if(b.dataset.page==='receivables')loadReceivables();if(b.dataset.page==='quotes')loadQuotations();if(b.dataset.page==='hr')loadHR();if(b.dataset.page==='branches')loadBranches();if(b.dataset.page==='payables')loadPayables();if(b.dataset.page==='notification-settings'){refreshPushSettings();refreshCentralNotifications()}
 }));
 
 async function loadBranches(){
@@ -2514,8 +2685,11 @@ function openTreasuryMovement(){
 }
 async function saveTreasuryMovement(){
  const account=treasuryAccounts.find(a=>a.id===val('tmAccount'));if(!account){$('tmMsg').textContent='Seleccione uma conta.';return;}
- const rate=Number(val('tmRate'));if(account.currency_code==='MZN'&&rate!==1){$('tmMsg').textContent='Para MZN, a taxa deve ser 1.';return;}
- const r=await sb.rpc('treasury_create_transaction',{p_company_id:companyId,p_account_id:account.id,p_transaction_type:val('tmType'),p_direction:val('tmDirection'),p_amount:Number(val('tmAmount')),p_currency_code:account.currency_code,p_exchange_rate_to_mzn:rate,p_description:val('tmDesc'),p_payment_method:val('tmMethod')||null});
+ const amount=Number(val('tmAmount')),rate=Number(val('tmRate'));
+ if(!Number.isFinite(amount)||amount<=0){$('tmMsg').textContent='Informe um valor superior a zero.';return;}
+ if(!Number.isFinite(rate)||rate<=0){$('tmMsg').textContent='Informe uma taxa de câmbio válida.';return;}
+ if(account.currency_code==='MZN'&&rate!==1){$('tmMsg').textContent='Para MZN, a taxa deve ser 1.';return;}
+ const r=await sb.rpc('treasury_create_transaction',{p_company_id:companyId,p_account_id:account.id,p_transaction_type:val('tmType'),p_direction:val('tmDirection'),p_amount:amount,p_currency_code:account.currency_code,p_exchange_rate_to_mzn:rate,p_description:val('tmDesc'),p_payment_method:val('tmMethod')||null});
  if(r.error){$('tmMsg').textContent=errText(r.error);return;}closeModal();toast('Movimento registado.');await loadTreasury();
 }
 function openTreasuryTransfer(){
@@ -2531,35 +2705,414 @@ async function saveTreasuryTransfer(){
  if(r.error){$('ttMsg').textContent=errText(r.error);return;}closeModal();toast('Transferência concluída.');await loadTreasury();
 }
 
-async function fetchTable(table,order='created_at'){
- const {data,error}=await sb.from(table).select('*').eq('company_id',companyId).order(order,{ascending:false});
+// Evita carregamentos simultâneos duplicados e impede que uma resposta antiga
+// de outra empresa substitua os dados da empresa actualmente seleccionada.
+let progestLoadAllPromise=null;
+let progestLoadAllCompanyId=null;
+async function fetchTable(table,order='created_at',targetCompanyId=companyId){
+ const {data,error}=await sb.from(table).select('*').eq('company_id',targetCompanyId).order(order,{ascending:false});
  if(error)throw error;return data||[];
 }
 async function loadAll(){
- if(!companyId)return;
- if(!navigator.onLine){
-  await offlineLoadAppCache(companyId);await refreshOfflinePendingSales();return;
- }
- try{
-  [services,products,clients,suppliers,sales,purchases,orders,expenses]=await Promise.all([
-   fetchTable('services'),fetchTable('products'),fetchTable('clients'),fetchTable('suppliers'),fetchTable('sales'),fetchTable('purchases','purchase_date'),fetchTable('orders'),fetchTable('expenses')
-  ]);
-  await offlineSaveAppCache();
-  renderServices();renderProducts();renderClients();renderSuppliers();renderSales();renderPurchases();renderOrders();renderExpenses();loadDashboard();loadReports();
-  await refreshOfflinePendingSales();
- }catch(e){
-  const restored=await offlineLoadAppCache(companyId);
-  await refreshOfflinePendingSales();
-  toast(restored?'Sem ligação ao servidor. A mostrar os últimos dados guardados neste dispositivo.':'Falha ao carregar dados: '+errText(e));
- }
+ const targetCompanyId=companyId;
+ if(!targetCompanyId)return;
+ if(progestLoadAllPromise&&progestLoadAllCompanyId===targetCompanyId)return progestLoadAllPromise;
+ const task=(async()=>{
+  if(!navigator.onLine){
+   const restored=await offlineLoadAppCache(targetCompanyId);
+   if(companyId!==targetCompanyId)return;
+   await refreshOfflinePendingSales();return restored;
+  }
+  try{
+   const result=await Promise.all([
+    fetchTable('services','created_at',targetCompanyId),fetchTable('products','created_at',targetCompanyId),fetchTable('clients','created_at',targetCompanyId),fetchTable('suppliers','created_at',targetCompanyId),fetchTable('sales','created_at',targetCompanyId),fetchTable('purchases','purchase_date',targetCompanyId),fetchTable('orders','created_at',targetCompanyId),fetchTable('expenses','created_at',targetCompanyId)
+   ]);
+   // Se o utilizador mudou de empresa durante as consultas, descartar a resposta.
+   if(companyId!==targetCompanyId)return;
+   [services,products,clients,suppliers,sales,purchases,orders,expenses]=result;
+   await offlineSaveAppCache();
+   if(companyId!==targetCompanyId)return;
+   renderServices();renderProducts();renderClients();renderSuppliers();renderSales();renderPurchases();renderOrders();renderExpenses();loadDashboard();loadReports();
+   await refreshOfflinePendingSales();
+  }catch(e){
+   if(companyId!==targetCompanyId)return;
+   const restored=await offlineLoadAppCache(targetCompanyId);
+   if(companyId!==targetCompanyId)return;
+   await refreshOfflinePendingSales();
+   toast(restored?'Sem ligação ao servidor. A mostrar os últimos dados guardados neste dispositivo.':'Falha ao carregar dados: '+errText(e));
+  }
+ })();
+ progestLoadAllPromise=task;progestLoadAllCompanyId=targetCompanyId;
+ try{return await task;}finally{if(progestLoadAllPromise===task){progestLoadAllPromise=null;progestLoadAllCompanyId=null;}}
+}
+function dashboardCanViewIntelligence(){return !!navigator.onLine&&(['owner','admin'].includes(currentCompanyRole)||isSuperAdmin);}
+function applyDashboardRoleVisibility(){
+ const allowed=dashboardCanViewIntelligence();
+ ['dashboardRevenueCard','dashboardFinancialKpis','dashboardFinanceChartPanel','dashboardSalesMixChartPanel'].forEach(id=>{const el=$(id);if(el)el.classList.toggle('hidden',!allowed);});
+ document.querySelectorAll('.pg-intelligence-panel').forEach(el=>el.classList.toggle('hidden',!allowed));
+ const note=$('dashboardEvalAccessNote');if(note&&!allowed)note.textContent='Este painel apresenta apenas informações operacionais. A inteligência empresarial está reservada ao proprietário e aos administradores autorizados.';
 }
 function loadDashboard(){
+ applyDashboardRoleVisibility();
  renderProductExpiryAlerts();
  $('kProducts').textContent=(companyType==='services'?services:products).filter(p=>p.active!==false).length;
  $('kClients').textContent=clients.length;$('kSales').textContent=(companyType==='services'?orders:sales).filter(s=>s.status!=='cancelled').length;
  $('kRevenue').textContent=money(sales.filter(s=>s.status!=='cancelled').reduce((a,s)=>a+Number(s.amount||0),0));
+ // Indicadores do mês corrente: usar apenas registos não cancelados e datas locais.
+ const today=financeLocalISO(),monthStart=today.slice(0,8)+'01';
+ const inPeriod=(row,from,to)=>{const d=String(row.created_at||row.occurred_at||row.expense_date||'').slice(0,10);return d.length===10&&d>=from&&d<=to};
+ const validMonthSales=sales.filter(x=>x.status!=='cancelled'&&inPeriod(x,monthStart,today));
+ const validTodaySales=validMonthSales.filter(x=>String(x.created_at||'').slice(0,10)===today);
+ const validMonthExpenses=expenses.filter(x=>x.status!=='cancelled'&&inPeriod(x,monthStart,today));
+ const todayRevenue=validTodaySales.reduce((a,x)=>a+Number(x.amount||0),0);
+ const monthRevenue=validMonthSales.reduce((a,x)=>a+Number(x.amount||0),0);
+ const monthExpenseTotal=validMonthExpenses.reduce((a,x)=>a+Number(x.amount||0),0);
+ const setKpi=(id,value)=>{const el=$(id);if(el)el.textContent=money(value)+' MT';};
+ setKpi('kTodayRevenue',todayRevenue);setKpi('kMonthRevenue',monthRevenue);setKpi('kMonthExpenses',monthExpenseTotal);setKpi('kMonthBalance',monthRevenue-monthExpenseTotal);
+ const perf=$('pgPerformanceText');if(perf){const labels={services:'Operação de serviços: acompanhe serviços, encomendas, clientes e receitas.',retail:'Comércio: acompanhe produtos, stock, vendas e reposição.',pharmacy:'Farmácia: acompanhe inventário, validade, vendas e clientes.',hardware:'Comércio de ferragens: acompanhe produtos, disponibilidade e vendas.',restaurant:'Restauração: acompanhe produtos, vendas e actividade operacional.',mixed:'Gestão integrada: acompanhe produtos, serviços, vendas e finanças.'};perf.textContent=labels[companyType]||labels.mixed;}
  renderDashboardCharts();
+ if(dashboardCanViewIntelligence()){
+  initializeDashboardEvaluationPeriod(monthStart,today);
+  const evalFrom=$('dashboardEvalFrom')?.value||monthStart,evalTo=$('dashboardEvalTo')?.value||today;
+  initializeDashboardPeriodComparison(evalFrom,evalTo);
+  renderDashboardIntelligence(evalFrom,evalTo);
+  const ca=$('dashboardCompareAFrom'),cb=$('dashboardCompareATo'),cc=$('dashboardCompareBFrom'),cd=$('dashboardCompareBTo');
+  if(ca&&cb&&cc&&cd)renderDashboardPeriodComparison(ca.value,cb.value,cc.value,cd.value);
+  setTimeout(loadDashboardExecutiveHistory,0);
+ }
 }
+
+function dashboardCanChangeEvaluationPeriod(){return dashboardCanViewIntelligence();}
+function initializeDashboardEvaluationPeriod(monthStart,today){
+ const from=$('dashboardEvalFrom'),to=$('dashboardEvalTo');if(!from||!to)return;
+ const canEdit=dashboardCanChangeEvaluationPeriod();from.disabled=!canEdit;to.disabled=!canEdit;
+ const note=$('dashboardEvalAccessNote');if(note)note.textContent=canEdit?'Pode escolher qualquer intervalo de datas para avaliar o desempenho da empresa.':'A alteração do período é reservada ao proprietário. O intervalo escolhido fica guardado neste dispositivo.';
+ if(from.dataset.company!==String(companyId||'')){let saved=null;try{saved=JSON.parse(localStorage.getItem('pg_eval_period_'+String(companyId||''))||'null')}catch(e){};from.value=saved?.from||monthStart;to.value=saved?.to||today;from.dataset.company=String(companyId||'');}else if(!from.value||!to.value){from.value=monthStart;to.value=today;}
+}
+function setDashboardEvaluationPreset(which){
+ if(!dashboardCanChangeEvaluationPeriod())return toast('Apenas o proprietário ou administrador pode alterar o período de avaliação.');
+ const now=new Date(),y=now.getFullYear(),m=now.getMonth();let a,b;
+ if(which==='previous'){const d=new Date(y,m-1,1);a=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01';b=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(new Date(d.getFullYear(),d.getMonth()+1,0).getDate()).padStart(2,'0');}
+ else if(which==='year'){a=y+'-01-01';b=financeLocalISO();}
+ else{a=y+'-'+String(m+1).padStart(2,'0')+'-01';b=financeLocalISO();}
+ $('dashboardEvalFrom').value=a;$('dashboardEvalTo').value=b;applyDashboardEvaluationPeriod();
+}
+function applyDashboardEvaluationPeriod(){
+ if(!dashboardCanChangeEvaluationPeriod())return toast('Apenas o proprietário ou administrador pode alterar o período de avaliação.');
+ const from=$('dashboardEvalFrom')?.value||'',to=$('dashboardEvalTo')?.value||'',msg=$('dashboardEvalMessage');
+ if(!from||!to){if(msg)msg.textContent='Indique a data inicial e a data final.';return;}
+ if(from>to){if(msg)msg.textContent='A data inicial não pode ser posterior à data final.';return;}
+ if((new Date(to+'T00:00:00Z')-new Date(from+'T00:00:00Z'))/86400000>3660){if(msg)msg.textContent='Seleccione um intervalo máximo de 10 anos.';return;}
+ if(msg)msg.textContent='Avaliação actualizada com os dados disponíveis. O intervalo fica guardado neste dispositivo.';
+ try{localStorage.setItem('pg_eval_period_'+String(companyId||''),JSON.stringify({from,to}));}catch(e){}
+ renderDashboardIntelligence(from,to);
+}
+
+function dashboardDateUTC(value){return new Date(String(value)+'T00:00:00Z');}
+function dashboardShiftDate(value,days){const d=dashboardDateUTC(value);d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);}
+function initializeDashboardPeriodComparison(evalFrom,evalTo){
+ const ids=['dashboardCompareAFrom','dashboardCompareATo','dashboardCompareBFrom','dashboardCompareBTo'];
+ const els=ids.map(id=>$(id));if(els.some(x=>!x))return;
+ const canEdit=dashboardCanChangeEvaluationPeriod();els.forEach(x=>x.disabled=!canEdit);
+ const note=$('dashboardCompareAccessNote');if(note)note.textContent=canEdit?'Pode alterar livremente as datas dos dois períodos.':'A alteração dos períodos é reservada ao proprietário; pode consultar a comparação aplicada.';
+ if(els[0].dataset.company!==String(companyId||'')){
+  let saved=null;try{saved=JSON.parse(localStorage.getItem('pg_eval_compare_'+String(companyId||''))||'null')}catch(e){}
+  const span=Math.max(0,Math.round((dashboardDateUTC(evalTo)-dashboardDateUTC(evalFrom))/86400000));
+  els[2].value=saved?.bFrom||evalFrom;els[3].value=saved?.bTo||evalTo;
+  els[1].value=saved?.aTo||dashboardShiftDate(els[2].value,-1);
+  els[0].value=saved?.aFrom||dashboardShiftDate(els[1].value,-span);
+  els[0].dataset.company=String(companyId||'');
+ }
+}
+function dashboardPeriodMetrics(from,to){
+ const inRange=d=>d>=from&&d<=to;
+ const periodSales=sales.filter(x=>x.status!=='cancelled'&&inRange(String(x.created_at||x.occurred_at||'').slice(0,10)));
+ const periodExpenses=expenses.filter(x=>x.status!=='cancelled'&&inRange(String(x.created_at||x.occurred_at||x.expense_date||'').slice(0,10)));
+ let revenue=0,productRevenue=0,serviceRevenue=0,cogs=0,unknownCost=0;
+ periodSales.forEach(x=>{
+  const amount=Number(x.amount||0);revenue+=amount;
+  if(x.product_id&&!x.service_id){productRevenue+=amount;const p=products.find(z=>z.id===x.product_id);const snap=x.total_cost_snapshot!==null&&x.total_cost_snapshot!==undefined&&x.unit_cost_snapshot!==null&&x.unit_cost_snapshot!==undefined;const unit=snap?Number(x.unit_cost_snapshot):Number(p?.purchase_price||0);const cost=snap?Number(x.total_cost_snapshot):Number(x.quantity||0)*unit;if(p&&Number.isFinite(cost)&&cost>=0&&unit>0)cogs+=cost;else unknownCost++;}
+  else if(x.service_id&&!x.product_id)serviceRevenue+=amount;
+ });
+ const expenseTotal=periodExpenses.reduce((a,x)=>a+Number(x.amount||0),0);
+ const operating=productRevenue-cogs+serviceRevenue-expenseTotal;
+ return {revenue,expenses:expenseTotal,operating,margin:revenue>0?operating/revenue*100:null,unknownCost};
+}
+function dashboardFormatDelta(oldValue,newValue,suffix='%'){
+ if(!Number.isFinite(oldValue)||!Number.isFinite(newValue))return '—';
+ if(oldValue===0)return newValue===0?'0,0%':'Novo';
+ const delta=(newValue-oldValue)/Math.abs(oldValue)*100;
+ return (delta>0?'+':'')+delta.toFixed(1).replace('.',',')+suffix;
+}
+function dashboardFormatMoneyDelta(oldValue,newValue){return dashboardFormatDelta(oldValue,newValue,'%');}
+function applyDashboardPeriodComparison(){
+ if(!dashboardCanChangeEvaluationPeriod())return toast('Apenas o proprietário ou administrador pode alterar os períodos de comparação.');
+ const aFrom=$('dashboardCompareAFrom')?.value||'',aTo=$('dashboardCompareATo')?.value||'',bFrom=$('dashboardCompareBFrom')?.value||'',bTo=$('dashboardCompareBTo')?.value||'';
+ const summary=$('dashboardCompareSummary');
+ if(!aFrom||!aTo||!bFrom||!bTo){if(summary)summary.textContent='Preencha as quatro datas para efectuar a comparação.';return;}
+ if(aFrom>aTo||bFrom>bTo){if(summary)summary.textContent='Em cada período, a data inicial deve ser anterior ou igual à data final.';return;}
+ const maxDays=3660;if([aFrom,aTo,bFrom,bTo].some(x=>!Number.isFinite(dashboardDateUTC(x).getTime()))||[aFrom,aTo,bFrom,bTo].some((x,i,arr)=>false)){if(summary)summary.textContent='Verifique as datas seleccionadas.';return;}
+ if((dashboardDateUTC(aTo)-dashboardDateUTC(aFrom))/86400000>maxDays||(dashboardDateUTC(bTo)-dashboardDateUTC(bFrom))/86400000>maxDays){if(summary)summary.textContent='Cada período pode ter no máximo 10 anos.';return;}
+ try{localStorage.setItem('pg_eval_compare_'+String(companyId||''),JSON.stringify({aFrom,aTo,bFrom,bTo}));}catch(e){}
+ renderDashboardPeriodComparison(aFrom,aTo,bFrom,bTo);
+}
+function renderDashboardPeriodComparison(aFrom,aTo,bFrom,bTo){
+ if(!dashboardCanViewIntelligence())return;
+ const A=dashboardPeriodMetrics(aFrom,aTo),B=dashboardPeriodMetrics(bFrom,bTo),body=$('dashboardCompareRows'),summary=$('dashboardCompareSummary');
+ const fmt=v=>money(v)+' MT';
+ const delta=(a,b)=>dashboardFormatMoneyDelta(a,b);
+ const rows=[
+  ['Receitas',fmt(A.revenue),fmt(B.revenue),delta(A.revenue,B.revenue)],
+  ['Despesas',fmt(A.expenses),fmt(B.expenses),delta(A.expenses,B.expenses)],
+  ['Resultado operacional estimado',fmt(A.operating),fmt(B.operating),delta(A.operating,B.operating)],
+  ['Margem operacional',A.margin===null?'—':A.margin.toFixed(1).replace('.',',')+'%',B.margin===null?'—':B.margin.toFixed(1).replace('.',',')+'%',A.margin===null||B.margin===null?'—':((B.margin-A.margin)>0?'+':'')+(B.margin-A.margin).toFixed(1).replace('.',',')+' p.p.']
+ ];
+ if(body)body.innerHTML=rows.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td><b>${esc(r[3])}</b></td></tr>`).join('');
+ const label=d=>d.split('-').reverse().join('/');
+ if(summary){const direction=B.operating>A.operating?'melhorou':B.operating<A.operating?'diminuiu':'manteve-se';summary.textContent=`Período A: ${label(aFrom)} a ${label(aTo)} · Período B: ${label(bFrom)} a ${label(bTo)}. O resultado operacional estimado ${direction} de ${fmt(A.operating)} para ${fmt(B.operating)}.`+(B.unknownCost?` Atenção: ${B.unknownCost} venda(s) de produto no período B sem custo fiável; a rentabilidade pode estar sobrestimada.`:'');}
+}
+
+function dashboardReportDate(value){return String(value||'').split('-').reverse().join('/');}
+function dashboardReportPct(a,b){if(!Number.isFinite(a)||!Number.isFinite(b))return 'não disponível';if(a===0)return b===0?'sem alteração':'novo valor';const n=(b-a)/Math.abs(a)*100;return (n>0?'+':'')+n.toFixed(1).replace('.',',')+'%';}
+function generateDashboardExecutiveReport(){
+ if(!dashboardCanViewIntelligence())return toast('Acesso reservado ao proprietário e aos administradores.');
+ const host=$('dashboardExecutiveReport');if(!host)return;
+ const from=$('dashboardEvalFrom')?.value||'',to=$('dashboardEvalTo')?.value||'';
+ if(!from||!to||from>to){host.innerHTML='<div class="notice">Seleccione um intervalo de datas válido no filtro de avaliação.</div>';return;}
+ const m=dashboardPeriodMetrics(from,to);
+ const rows=sales.filter(x=>x.status!=='cancelled'&&String(x.created_at||x.occurred_at||'').slice(0,10)>=from&&String(x.created_at||x.occurred_at||'').slice(0,10)<=to);
+ const productRows=rows.filter(x=>x.product_id&&!x.service_id),serviceRows=rows.filter(x=>x.service_id&&!x.product_id);
+ const productMap={},serviceMap={},expenseMap={};let knownCost=0,unknownCost=0,productSales=0,serviceSales=0;
+ productRows.forEach(x=>{const p=products.find(z=>z.id===x.product_id),name=p?.name||x.description||'Produto não identificado',qty=Number(x.quantity||0),rev=Number(x.amount||0);const snap=x.total_cost_snapshot!==null&&x.total_cost_snapshot!==undefined&&x.unit_cost_snapshot!==null&&x.unit_cost_snapshot!==undefined;const unit=snap?Number(x.unit_cost_snapshot):Number(p?.purchase_price||0);const cost=snap?Number(x.total_cost_snapshot):qty*unit;const priced=!!p&&unit>0&&Number.isFinite(cost)&&cost>=0;const k=String(x.product_id);if(!productMap[k])productMap[k]={name,revenue:0,cost:0,qty:0,priced:true};productMap[k].revenue+=rev;productMap[k].cost+=priced?cost:0;productMap[k].qty+=qty;productMap[k].priced=productMap[k].priced&&priced;if(priced)knownCost+=cost;else unknownCost++;productSales+=rev;});
+ serviceRows.forEach(x=>{const svc=services.find(z=>z.id===x.service_id),name=svc?.name||x.description||'Serviço não identificado',k=String(x.service_id);if(!serviceMap[k])serviceMap[k]={name,revenue:0,qty:0};serviceMap[k].revenue+=Number(x.amount||0);serviceMap[k].qty+=Number(x.quantity||0);serviceSales+=Number(x.amount||0);});
+ const expRows=expenses.filter(x=>x.status!=='cancelled'&&(()=>{const d=String(x.created_at||x.occurred_at||x.expense_date||'').slice(0,10);return d>=from&&d<=to;})());
+ expRows.forEach(x=>{const k=String(x.category||'Sem categoria');expenseMap[k]=(expenseMap[k]||0)+Number(x.amount||0);});
+ const bestProduct=Object.values(productMap).filter(x=>x.priced).sort((a,b)=>(b.revenue-b.cost)-(a.revenue-a.cost))[0];
+ const worstProduct=Object.values(productMap).filter(x=>x.priced&&x.revenue-x.cost<0).sort((a,b)=>(a.revenue-a.cost)-(b.revenue-b.cost))[0];
+ const bestService=Object.values(serviceMap).sort((a,b)=>b.revenue-a.revenue)[0];
+ const topExpense=Object.entries(expenseMap).sort((a,b)=>b[1]-a[1])[0];
+ const prevStart=dashboardShiftDate(from,-1),prevEnd=dashboardShiftDate(from,-1);
+ const periodDays=Math.max(1,Math.round((dashboardDateUTC(to)-dashboardDateUTC(from))/86400000)+1);
+ const previousFrom=dashboardShiftDate(from,-periodDays),previousTo=prevEnd;
+ const prev=dashboardPeriodMetrics(previousFrom,previousTo);
+ const operatingLabel=m.operating>=0?'positivo':'negativo';
+ const diagnosis=[];
+ if(m.revenue===0)diagnosis.push('Não foram identificadas receitas válidas no intervalo. O relatório não consegue concluir sobre a rentabilidade sem actividade registada.');
+ else if(m.operating<0)diagnosis.push('O resultado operacional estimado é negativo: as despesas e custos considerados superam a contribuição das vendas.');
+ else diagnosis.push('O resultado operacional estimado é positivo, mas deve ser interpretado à luz dos custos que estão efectivamente registados.');
+ if(unknownCost)diagnosis.push(`${unknownCost} venda(s) de produto não têm custo fiável associado; a rentabilidade pode estar sobrestimada.`);
+ if(!expRows.length&&m.revenue>0)diagnosis.push('Existem receitas, mas não foram encontradas despesas registadas no período; confirme se todos os encargos foram lançados.');
+ if(bestProduct)diagnosis.push(`Produto com maior contribuição bruta estimada: ${bestProduct.name} (${money(bestProduct.revenue-bestProduct.cost)} MT).`);
+ if(worstProduct)diagnosis.push(`Foi detectado produto com contribuição negativa: ${worstProduct.name} (${money(worstProduct.revenue-worstProduct.cost)} MT).`);
+ if(bestService)diagnosis.push(`Serviço com maior facturação: ${bestService.name} (${money(bestService.revenue)} MT). A margem não é calculada sem custos directos individualizados.`);
+ const actions=[];
+ if(unknownCost)actions.push('Actualizar os custos de aquisição e assegurar que cada venda conserva o custo histórico correcto.');
+ if(worstProduct)actions.push('Rever custo, preço, descontos e quantidade do produto com contribuição negativa antes de alterar preços.');
+ if(m.revenue>0&&m.expenses/m.revenue>=0.6)actions.push('Analisar despesas por categoria e validar quais podem ser optimizadas sem prejudicar a operação.');
+ if(bestProduct)actions.push(`Acompanhar stock e procura de ${bestProduct.name}, avaliando se é sustentável reforçar a disponibilidade.`);
+ if(bestService)actions.push(`Registar materiais, mão-de-obra e outros custos de ${bestService.name} para conhecer a sua rentabilidade real.`);
+ if(!expRows.length)actions.push('Registar todas as despesas operacionais para evitar uma visão incompleta do resultado.');
+ if(!actions.length)actions.push('Manter os registos actualizados e acompanhar a evolução no próximo período.');
+ const trendRevenue=dashboardReportPct(prev.revenue,m.revenue),trendExpense=dashboardReportPct(prev.expenses,m.expenses),trendOperating=dashboardReportPct(prev.operating,m.operating);
+ const report={company:companyName||'Empresa',from,to,m,prev,trendRevenue,trendExpense,trendOperating,rows:rows.length,expenseCount:expRows.length,productSales,serviceSales,unknownCost,diagnosis,actions,bestProduct,bestService,topExpense};
+ window.pgLastExecutiveReport=report;
+ const li=a=>a.map(x=>`<li>${esc(x)}</li>`).join('');
+ host.innerHTML=`<div class="notice"><strong>RELATÓRIO EXECUTIVO · ${esc(report.company)}</strong><br>Período: ${dashboardReportDate(from)} a ${dashboardReportDate(to)}<br>Gerado em: ${new Date().toLocaleString('pt-MZ')}</div>
+ <div class="cards"><div class="card"><div class="muted">Receitas</div><div class="num">${money(m.revenue)} MT</div><small>Variação vs. período anterior equivalente: ${esc(trendRevenue)}</small></div><div class="card"><div class="muted">Despesas</div><div class="num">${money(m.expenses)} MT</div><small>Variação: ${esc(trendExpense)}</small></div><div class="card"><div class="muted">Resultado operacional estimado</div><div class="num">${money(m.operating)} MT</div><small>Variação: ${esc(trendOperating)}</small></div><div class="card"><div class="muted">Margem operacional estimada</div><div class="num">${m.margin===null?'—':m.margin.toFixed(1).replace('.',',')+'%'}</div><small>Resultado estimado sobre receitas</small></div></div>
+ <h3>1. Resumo e evolução</h3><p>Foram analisadas ${rows.length} venda(s) válida(s) e ${expRows.length} despesa(s). As receitas foram ${money(m.revenue)} MT e as despesas ${money(m.expenses)} MT. O resultado operacional estimado é ${money(m.operating)} MT (${operatingLabel}). Comparação com os ${periodDays} dia(s) imediatamente anteriores: receitas ${esc(trendRevenue)}, despesas ${esc(trendExpense)} e resultado ${esc(trendOperating)}.</p>
+ <h3>2. Onde a empresa está a ganhar</h3><ul>${li([bestProduct?`Maior contribuição bruta estimada por produto: ${bestProduct.name}, ${money(bestProduct.revenue-bestProduct.cost)} MT.`:'Não foi possível identificar um produto com contribuição positiva e custo fiável.',bestService?`Maior facturação de serviços: ${bestService.name}, ${money(bestService.revenue)} MT.`:'Não foram identificadas receitas classificadas como serviços.'])}</ul>
+ <h3>3. Onde pode estar a perder</h3><ul>${li([worstProduct?`Contribuição negativa detectada em ${worstProduct.name}: ${money(worstProduct.revenue-worstProduct.cost)} MT.`:'Não foi detectada contribuição negativa nos produtos com custo válido.',topExpense?`Maior categoria de despesa: ${topExpense[0]}, ${money(topExpense[1])} MT.`:'Não há despesas categorizadas no período.',unknownCost?`${unknownCost} venda(s) sem custo fiável; perdas podem não estar totalmente identificadas.`:'Os custos dos produtos analisados têm dados suficientes para esta estimativa.'])}</ul>
+ <h3>4. Diagnóstico</h3><ul>${li(diagnosis)}</ul><h3>5. Recomendações prioritárias</h3><ol>${li(actions)}</ol>
+ <div class="notice"><strong>Nota de interpretação:</strong> este relatório é uma ferramenta de apoio à gestão, não um relatório contabilístico. O resultado é estimado com os movimentos e custos disponíveis. Serviços sem custos directos registados não recebem margem presumida. A comparação usa um intervalo anterior com a mesma duração. Não foram criados nem alterados movimentos financeiros.</div>`;
+}
+function executiveHistoryCanManage(){return ['owner','admin'].includes(currentCompanyRole)||isSuperAdmin;}
+function executiveHistoryCanView(){return dashboardCanViewIntelligence();}
+function executiveHistoryFormatDate(v){return v?dashboardReportDate(String(v).slice(0,10)):'—';}
+async function saveDashboardExecutiveReport(){
+ if(!executiveHistoryCanView())return toast('Acesso reservado ao proprietário e aos administradores.');
+ if(!executiveHistoryCanManage())return toast('Apenas o proprietário ou administrador pode guardar relatórios no histórico.');
+ const report=window.pgLastExecutiveReport;if(!report)return toast('Gere primeiro o relatório executivo.');
+ if(!sb||!companyId)return toast('A ligação à empresa não está disponível.');
+ const status=$('executiveHistoryStatus');if(status)status.textContent='A guardar relatório…';
+ const payload={company_id:companyId,period_start:report.from,period_end:report.to,report_data:report,generated_by:session?.user?.id||null,generated_at:new Date().toISOString()};
+ try{
+  const {data,error}=await sb.from('executive_report_history').upsert(payload,{onConflict:'company_id,period_start,period_end'}).select('id').single();
+  if(error)throw error;
+  if(status)status.textContent='Relatório guardado no histórico da empresa.';
+  toast('Relatório guardado com sucesso.');await loadDashboardExecutiveHistory();
+ }catch(e){if(status)status.textContent='Não foi possível guardar. Confirme se aplicou as migrações SQL V47.19.58 e V47.19.59 e as permissões.';console.error('saveDashboardExecutiveReport',e);}
+}
+
+function historyMonthKey(dateValue){return String(dateValue||'').slice(0,7);}
+function historyIsFullCalendarMonth(row){
+ const s=String(row.period_start||''),e=String(row.period_end||'');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(s)||!/^\d{4}-\d{2}-\d{2}$/.test(e))return false;
+ const d=new Date(s+'T00:00:00Z'),last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).toISOString().slice(0,10);
+ return s.slice(0,7)===e.slice(0,7)&&s.endsWith('-01')&&e===last;
+}
+function historySvgBars(rows){
+ const w=560,h=220,left=42,right=12,top=12,bottom=36,plotW=w-left-right,plotH=h-top-bottom;
+ if(!rows.length)return '<div class="small muted">Ainda não existem relatórios mensais completos suficientes para apresentar este gráfico.</div>';
+ const max=Math.max(1,...rows.flatMap(x=>[x.revenue,x.expenses]));
+ const step=plotW/rows.length,barW=Math.min(18,step*.28);
+ const bars=rows.map((x,i)=>{const cx=left+step*i+step/2,hr=x.revenue/max*plotH,he=x.expenses/max*plotH;return `<rect x="${(cx-barW-2).toFixed(1)}" y="${(top+plotH-hr).toFixed(1)}" width="${barW}" height="${Math.max(0,hr).toFixed(1)}" rx="2" fill="#2878bd"><title>${esc(x.label)} — Receitas: ${money(x.revenue)} MT</title></rect><rect x="${(cx+2).toFixed(1)}" y="${(top+plotH-he).toFixed(1)}" width="${barW}" height="${Math.max(0,he).toFixed(1)}" rx="2" fill="#e49a36"><title>${esc(x.label)} — Despesas: ${money(x.expenses)} MT</title></rect><text x="${cx.toFixed(1)}" y="${h-12}" text-anchor="middle" font-size="10" fill="currentColor">${esc(x.short)}</text>`}).join('');
+ return `<div style="overflow-x:auto"><svg viewBox="0 0 ${w} ${h}" style="width:100%;min-width:320px;height:auto" role="img" aria-label="Receitas e despesas mensais"><line x1="${left}" y1="${top+plotH}" x2="${w-right}" y2="${top+plotH}" stroke="currentColor" opacity=".25"/>${bars}<text x="${left}" y="10" font-size="10" fill="#2878bd">■ Receitas</text><text x="${left+95}" y="10" font-size="10" fill="#e49a36">■ Despesas</text></svg></div>`;
+}
+function historySvgLine(rows,key,suffix){
+ const w=560,h=220,left=42,right=12,top=18,bottom=36,plotW=w-left-right,plotH=h-top-bottom;
+ if(!rows.length)return '<div class="small muted">Ainda não existem relatórios mensais completos suficientes para apresentar este gráfico.</div>';
+ const vals=rows.map(x=>Number.isFinite(Number(x[key]))?Number(x[key]):null).filter(x=>x!==null);
+ if(!vals.length)return '<div class="small muted">Não existem valores válidos para este indicador.</div>';
+ let min=Math.min(0,...vals),max=Math.max(1,...vals);if(key==='margin'){min=Math.min(0,...vals);max=Math.max(10,...vals);if(max===min)max=min+1;}
+ const xAt=i=>left+(rows.length===1?plotW/2:i*plotW/(rows.length-1)),yAt=v=>top+plotH-(v-min)/(max-min)*plotH;
+ const points=rows.map((r,i)=>r[key]===null||r[key]===undefined?null:`${xAt(i).toFixed(1)},${yAt(Number(r[key])).toFixed(1)}`).filter(Boolean).join(' ');
+ const marks=rows.map((r,i)=>{if(r[key]===null||r[key]===undefined)return '';return `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(Number(r[key])).toFixed(1)}" r="3.5" fill="#2878bd"><title>${esc(r.label)}: ${money(Number(r[key]))}${suffix}</title></circle><text x="${xAt(i).toFixed(1)}" y="${h-12}" text-anchor="middle" font-size="10" fill="currentColor">${esc(r.short)}</text>`}).join('');
+ return `<div style="overflow-x:auto"><svg viewBox="0 0 ${w} ${h}" style="width:100%;min-width:320px;height:auto" role="img"><line x1="${left}" y1="${top+plotH}" x2="${w-right}" y2="${top+plotH}" stroke="currentColor" opacity=".25"/><polyline points="${points}" fill="none" stroke="#2878bd" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${marks}</svg></div>`;
+}
+function renderExecutiveHistoricalCharts(allRows,selectedYear){
+ const monthNames=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+ const latestByMonth=new Map();
+ (allRows||[]).filter(historyIsFullCalendarMonth).forEach(row=>{
+  const key=historyMonthKey(row.period_start),prior=latestByMonth.get(key);
+  if(!prior||String(row.generated_at||'')>String(prior.generated_at||''))latestByMonth.set(key,row);
+ });
+ const monthly=[...latestByMonth.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([key,row])=>{
+  const m=row.report_data?.m||{},dt=new Date(key+'-01T00:00:00Z');
+  const revenue=Number(m.revenue||0),expenses=Number(m.expenses||0),operating=Number(m.operating||0);
+  return {key,label:`${monthNames[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`,short:monthNames[dt.getUTCMonth()],year:String(dt.getUTCFullYear()),revenue,expenses,operating,margin:revenue>0?operating/revenue*100:null};
+ });
+ const visible=selectedYear&&selectedYear!=='all'?monthly.filter(x=>x.year===selectedYear):monthly.slice(-12);
+ const put=(id,content)=>{const el=$(id);if(el)el.innerHTML=content;};
+ put('historyRevenueExpenseChart',historySvgBars(visible));
+ put('historyOperatingChart',historySvgLine(visible,'operating',' MT'));
+ put('historyMarginChart',historySvgLine(visible,'margin','%'));
+ const years=[...new Set(monthly.map(x=>x.year))].sort();
+ const annual=years.map(y=>{const a=monthly.filter(x=>x.year===y),revenue=a.reduce((s,x)=>s+x.revenue,0),expenses=a.reduce((s,x)=>s+x.expenses,0),operating=a.reduce((s,x)=>s+x.operating,0);return {year:y,revenue,expenses,operating,margin:revenue>0?operating/revenue*100:null,months:a.length};});
+ put('historyAnnualComparison',annual.length?annual.map(x=>`<tr><td>${esc(x.year)} <span class="small muted">(${x.months} meses)</span></td><td>${money(x.revenue)} MT</td><td>${money(x.expenses)} MT</td><td>${money(x.operating)} MT</td><td>${x.margin===null?'—':x.margin.toFixed(1).replace('.',',')+'%'}</td></tr>`).join(''):'<tr><td colspan="5">Ainda não existem relatórios mensais completos para comparar anos.</td></tr>');
+ const highlights=$('historyPerformanceHighlights');
+ if(highlights){if(!monthly.length)highlights.textContent='Guarde relatórios de meses completos para identificar automaticamente os melhores e piores meses e comparar anos.';else{const best=[...monthly].sort((a,b)=>b.operating-a.operating)[0],worst=[...monthly].sort((a,b)=>a.operating-b.operating)[0];highlights.innerHTML=`<strong>Destaques históricos:</strong> melhor mês por resultado operacional: ${esc(best.label)} (${money(best.operating)} MT). Mês com menor resultado: ${esc(worst.label)} (${money(worst.operating)} MT). Foram considerados ${monthly.length} mês(es) com relatórios mensais completos. Períodos personalizados não entram nesta comparação para evitar misturar durações diferentes.`;}}
+}
+async function loadDashboardExecutiveHistory(){
+ if(!executiveHistoryCanView())return;
+ const body=$('executiveHistoryBody'),status=$('executiveHistoryStatus'),yearEl=$('executiveHistoryYear');if(!body)return;
+ if(!sb||!companyId){body.innerHTML='<tr><td colspan="6">Ligue-se à empresa para consultar o histórico.</td></tr>';return;}
+ if(status)status.textContent='A carregar relatórios guardados…';
+ try{
+  const {data,error}=await sb.from('executive_report_history').select('id,period_start,period_end,report_data,generated_at,generated_by').eq('company_id',companyId).order('period_start',{ascending:false}).limit(500);if(error)throw error;const allRows=data||[];
+  if(yearEl){const years=[...new Set(allRows.map(x=>String(x.period_start||'').slice(0,4)).filter(Boolean))];const current=yearEl.value||'all';yearEl.innerHTML='<option value="all">Todos os anos</option>'+years.map(y=>`<option value="${esc(y)}">${esc(y)}</option>`).join('');yearEl.value=years.includes(current)?current:'all';}
+  const year=yearEl?.value||'all',list=year==='all'?allRows:allRows.filter(x=>String(x.period_start||'').startsWith(year+'-'));
+  renderExecutiveHistoricalCharts(allRows,year);
+  body.innerHTML=list.length?list.map(x=>{const r=x.report_data||{},m=r.m||{};return `<tr><td><b>${executiveHistoryFormatDate(x.period_start)} – ${executiveHistoryFormatDate(x.period_end)}</b></td><td>${money(Number(m.revenue||0))} MT</td><td>${money(Number(m.expenses||0))} MT</td><td>${money(Number(m.operating||0))} MT</td><td>${x.generated_at?esc(new Date(x.generated_at).toLocaleDateString('pt-MZ')):'—'}</td><td><button type="button" class="secondary" onclick="openDashboardExecutiveHistoryReport('${esc(x.id)}')">Consultar</button> ${executiveHistoryCanManage()?`<button type="button" class="danger" onclick="deleteDashboardExecutiveHistoryReport('${esc(x.id)}')">Eliminar</button>`:''}</td></tr>`}).join(''):'<tr><td colspan="6">Ainda não existem relatórios guardados para este filtro.</td></tr>';
+  if(status)status.textContent=`${list.length} relatório(s) encontrado(s).`;
+ }catch(e){body.innerHTML='<tr><td colspan="6">Não foi possível carregar o histórico. Confirme as migrações SQL V47.19.58 e V47.19.59 e as permissões de acesso.</td></tr>';if(status)status.textContent='Erro ao consultar histórico.';console.error('loadDashboardExecutiveHistory',e);}
+}
+async function openDashboardExecutiveHistoryReport(id){
+ if(!executiveHistoryCanView())return toast('Acesso reservado ao proprietário e aos administradores.');
+ if(!sb||!companyId)return;try{const {data,error}=await sb.from('executive_report_history').select('report_data').eq('company_id',companyId).eq('id',id).single();if(error)throw error;const r=data?.report_data;if(!r)throw new Error('Relatório vazio');window.pgLastExecutiveReport=r;const host=$('dashboardExecutiveReport');if(!host)return;const li=a=>(Array.isArray(a)?a:[]).map(x=>`<li>${esc(x)}</li>`).join('');host.innerHTML=`<div class="notice"><strong>RELATÓRIO EXECUTIVO · ${esc(r.company||companyName||'Empresa')}</strong><br>Período: ${executiveHistoryFormatDate(r.from)} a ${executiveHistoryFormatDate(r.to)}<br><span class="small">Relatório recuperado do histórico.</span></div><div class="cards"><div class="card"><div class="muted">Receitas</div><div class="num">${money(Number(r.m?.revenue||0))} MT</div></div><div class="card"><div class="muted">Despesas</div><div class="num">${money(Number(r.m?.expenses||0))} MT</div></div><div class="card"><div class="muted">Resultado operacional estimado</div><div class="num">${money(Number(r.m?.operating||0))} MT</div></div><div class="card"><div class="muted">Margem operacional</div><div class="num">${r.m?.margin===null||r.m?.margin===undefined?'—':Number(r.m.margin).toFixed(1).replace('.',',')+'%'}</div></div></div><h3>Diagnóstico</h3><ul>${li(r.diagnosis)}</ul><h3>Recomendações prioritárias</h3><ol>${li(r.actions)}</ol><div class="notice">Este é o retrato dos dados no momento em que o relatório foi guardado. Alterações posteriores nos movimentos não modificam este histórico.</div>`;host.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){toast('Não foi possível abrir o relatório guardado.');console.error(e);}
+}
+async function deleteDashboardExecutiveHistoryReport(id){
+ if(!executiveHistoryCanView())return toast('Acesso reservado ao proprietário e aos administradores.');
+ if(!executiveHistoryCanManage())return toast('Apenas o proprietário ou administrador pode eliminar relatórios do histórico.');if(!confirm('Eliminar este relatório guardado? Esta acção não altera vendas, despesas ou movimentos financeiros.'))return;
+ try{const {error}=await sb.from('executive_report_history').delete().eq('company_id',companyId).eq('id',id);if(error)throw error;toast('Relatório removido do histórico.');await loadDashboardExecutiveHistory();}catch(e){toast('Não foi possível eliminar o relatório.');console.error(e);}
+}
+
+function printDashboardExecutiveReport(){
+ if(!dashboardCanViewIntelligence())return toast('Acesso reservado ao proprietário e aos administradores.');
+ if(!window.pgLastExecutiveReport)generateDashboardExecutiveReport();
+ const host=$('dashboardExecutiveReport');if(!host||!window.pgLastExecutiveReport)return toast('Gere primeiro o relatório executivo.');
+ const w=window.open('','_blank');if(!w)return toast('O navegador bloqueou a janela de impressão. Permita pop-ups para imprimir ou guardar em PDF.');
+ w.document.write(`<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Relatório Executivo ProGest MZ</title><style>body{font:14px Arial,sans-serif;color:#172033;margin:28px;line-height:1.5}h2{color:#174b7d;margin-top:24px}h3{margin-top:20px;color:#174b7d}.notice,.card{border:1px solid #ccd5df;border-radius:8px;padding:12px;margin:10px 0}.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.num{font-size:20px;font-weight:bold}.muted,small{color:#526174}@media print{button{display:none}}</style></head><body><h1>ProGest MZ — Relatório Executivo Inteligente</h1>${host.innerHTML}<script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();
+}
+
+function renderDashboardIntelligence(from,to){
+ if(!dashboardCanViewIntelligence())return;
+ const periodLabel=$('dashboardEvalPeriodLabel');if(periodLabel)periodLabel.textContent='A avaliar de '+from.split('-').reverse().join('/')+' até '+to.split('-').reverse().join('/');
+ const valid=sales.filter(x=>x.status!=='cancelled'&&String(x.created_at||'').slice(0,10)>=from&&String(x.created_at||'').slice(0,10)<=to);
+ const productRows=valid.filter(x=>!!x.product_id&&!x.service_id),serviceRows=valid.filter(x=>!!x.service_id&&!x.product_id);
+ const expenseRows=expenses.filter(x=>x.status!=='cancelled'&&(()=>{const d=String(x.created_at||x.occurred_at||x.expense_date||'').slice(0,10);return d>=from&&d<=to})());
+ const groups={};let cogs=0,unpriced=0;
+ productRows.forEach(sale=>{
+  const p=products.find(x=>x.id===sale.product_id),qty=Number(sale.quantity||0),revenue=Number(sale.amount||0);
+  const snapshot=sale.total_cost_snapshot!==null&&sale.total_cost_snapshot!==undefined&&sale.unit_cost_snapshot!==null&&sale.unit_cost_snapshot!==undefined;
+  const unit=snapshot?Number(sale.unit_cost_snapshot):Number(p?.purchase_price||0);
+  const cost=snapshot?Number(sale.total_cost_snapshot):qty*unit;
+  const priced=!!p&&Number.isFinite(cost)&&cost>=0&&unit>0;
+  if(!priced)unpriced++;
+  const safeCost=Number.isFinite(cost)&&cost>=0?cost:0;cogs+=safeCost;
+  const key=String(sale.product_id);
+  if(!groups[key])groups[key]={name:p?.name||sale.description||'Produto não identificado',qty:0,revenue:0,cost:0,priced:true};
+  groups[key].qty+=qty;groups[key].revenue+=revenue;groups[key].cost+=safeCost;groups[key].priced=groups[key].priced&&priced;
+ });
+ const productRevenue=productRows.reduce((a,x)=>a+Number(x.amount||0),0),serviceRevenue=serviceRows.reduce((a,x)=>a+Number(x.amount||0),0);
+ const gross=productRevenue-cogs,expenseTotal=expenseRows.reduce((a,x)=>a+Number(x.amount||0),0),operating=gross+serviceRevenue-expenseTotal;
+ const serviceGroups={};serviceRows.forEach(x=>{const key=String(x.service_id),svc=services.find(z=>z.id===x.service_id);if(!serviceGroups[key])serviceGroups[key]={name:svc?.name||x.description||'Serviço não identificado',qty:0,revenue:0};serviceGroups[key].qty+=Number(x.quantity||0);serviceGroups[key].revenue+=Number(x.amount||0)});
+ const put=(id,v)=>{const el=$(id);if(el)el.textContent=v};
+ put('kDashboardCogs',money(cogs)+' MT');put('kDashboardGross',money(gross)+' MT');put('kDashboardMargin',productRevenue>0?(gross/productRevenue*100).toFixed(1)+'%':'—');put('kDashboardOperating',money(operating)+' MT');
+ const pb=$('dashboardProductPerformance');if(pb){const list=Object.values(groups).sort((a,b)=>(b.revenue-b.cost)-(a.revenue-a.cost)).slice(0,8);pb.innerHTML=list.length?list.map(x=>`<tr><td><b>${esc(x.name)}</b>${x.priced?'':'<br><small class="muted">Custo estimado/incompleto</small>'}</td><td>${esc(x.qty)}</td><td>${money(x.revenue)}</td><td><b>${money(x.revenue-x.cost)}</b></td></tr>`).join(''):'<tr><td colspan="4">Sem vendas de produtos neste mês.</td></tr>'}
+ const sb=$('dashboardServicePerformance');if(sb){const list=Object.values(serviceGroups).sort((a,b)=>b.revenue-a.revenue).slice(0,8);sb.innerHTML=list.length?list.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${esc(x.qty)}</td><td><b>${money(x.revenue)}</b></td></tr>`).join(''):'<tr><td colspan="3">Sem vendas de serviços neste mês.</td></tr>'}
+ const note=$('dashboardIntelligenceNote');if(note){const parts=[];if(unpriced)parts.push(`${unpriced} venda(s) de produto sem custo histórico válido; para vendas antigas foi usado o preço de compra actual quando disponível, pelo que o lucro é estimado.`);if(!productRows.length)parts.push('Ainda não existem vendas de produtos no mês para calcular custo e margem.');if(serviceRows.length)parts.push('A receita dos serviços é apresentada antes dos custos directos, pois estes não estão individualizados nos registos consultados.');parts.push('Resultado operacional estimado = lucro bruto dos produtos + receita de serviços − despesas registadas. Não equivale a lucro contabilístico nem altera a Tesouraria.');note.textContent=parts.join(' ')}
+ renderDashboardRecommendations({from,to,valid,productRows,serviceRows,expenseRows,groups,serviceGroups,productRevenue,serviceRevenue,gross,expenseTotal,unpriced});
+ renderDashboardDecisionAnswers({valid,productRows,serviceRows,expenseRows,groups,serviceGroups,productRevenue,serviceRevenue,gross,expenseTotal,unpriced});
+}
+
+function renderDashboardRecommendations(data){
+ const host=$('dashboardRecommendations');if(!host)return;
+ const {from,to,valid,productRows,serviceRows,expenseRows,groups,serviceGroups,productRevenue,serviceRevenue,gross,expenseTotal,unpriced}=data;
+ const items=[];
+ const add=(level,title,detail,action)=>items.push({level,title,detail,action});
+ const nowRevenue=valid.reduce((a,x)=>a+Number(x.amount||0),0);
+ const start=new Date(String(from).slice(0,4)+'-'+String(from).slice(5,7)+'-01T00:00:00');
+ const prevEnd=new Date(start.getTime()-86400000);const prevFrom=prevEnd.getFullYear()+'-'+String(prevEnd.getMonth()+1).padStart(2,'0')+'-01';
+ const compareDay=Math.min(Number(String(to).slice(8,10)),prevEnd.getDate());const prevTo=prevEnd.getFullYear()+'-'+String(prevEnd.getMonth()+1).padStart(2,'0')+'-'+String(compareDay).padStart(2,'0');
+ const inRange=(row,a,b)=>{const d=String(row.created_at||row.occurred_at||row.expense_date||'').slice(0,10);return d>=a&&d<=b};
+ const prevSales=sales.filter(x=>x.status!=='cancelled'&&inRange(x,prevFrom,prevTo));
+ const prevExpenses=expenses.filter(x=>x.status!=='cancelled'&&inRange(x,prevFrom,prevTo));
+ const prevRevenue=prevSales.reduce((a,x)=>a+Number(x.amount||0),0),prevExpense=prevExpenses.reduce((a,x)=>a+Number(x.amount||0),0);
+ if(prevRevenue>0){const delta=(nowRevenue-prevRevenue)/prevRevenue*100;if(delta<=-15)add('danger','A faturação está a cair',`As vendas até ao dia ${String(to).slice(8,10)} estão ${Math.abs(delta).toFixed(1)}% abaixo do mesmo período do mês anterior.`,'Reveja os clientes habituais, os serviços/produtos com menos movimento e as encomendas pendentes.');else if(delta>=15)add('good','A faturação está a crescer',`As vendas até ao dia ${String(to).slice(8,10)} estão ${delta.toFixed(1)}% acima do mesmo período do mês anterior.`,'Identifique o que impulsionou o crescimento e confirme se há stock e capacidade para manter o ritmo.');}
+ else if(nowRevenue>0)add('info','Já existem vendas neste mês','Ainda não há vendas registadas no mês anterior para uma comparação válida.','Continue a registar todas as vendas e acompanhe a evolução ao longo do mês.');
+ if(nowRevenue>0){const ratio=expenseTotal/nowRevenue;if(ratio>=0.75)add('danger','Despesas elevadas face às vendas',`As despesas registadas representam ${(ratio*100).toFixed(1)}% da faturação do mês.`,'Analise as despesas por categoria e identifique custos que podem ser reduzidos sem prejudicar a operação.');else if(ratio>=0.5)add('warning','Acompanhe o peso das despesas',`As despesas representam ${(ratio*100).toFixed(1)}% da faturação registada.`,'Compare cada despesa com o benefício que gera e acompanhe este indicador semanalmente.');}
+ if(productRows.length){const ranked=Object.values(groups).filter(x=>x.priced).sort((a,b)=>(b.revenue-b.cost)-(a.revenue-a.cost));if(ranked.length){const best=ranked[0];add('good','Produto com maior contribuição',`${best.name} apresenta a maior contribuição bruta estimada: ${money(best.revenue-best.cost)} MT em ${money(best.revenue)} MT de vendas.`,'Verifique disponibilidade, preço e procura antes de reforçar o stock.');}const loss=Object.values(groups).filter(x=>x.priced&&x.revenue-x.cost<0).sort((a,b)=>(a.revenue-a.cost)-(b.revenue-b.cost));if(loss.length){const x=loss[0];add('danger','Produto vendido abaixo do custo',`${x.name} apresenta uma contribuição estimada negativa de ${money(x.revenue-x.cost)} MT.`,'Confirme o custo registado, descontos, preço de venda e eventuais erros de lançamento antes de alterar o preço.');}}
+ if(unpriced)add('warning','Existem vendas sem custo fiável',`${unpriced} venda(s) não têm custo válido suficiente para calcular a margem com confiança.`,'Actualize os custos de compra dos produtos e mantenha o custo histórico registado em cada venda, quando disponível.');
+ if(serviceRows.length){const top=Object.values(serviceGroups).sort((a,b)=>b.revenue-a.revenue)[0];if(top)add('info','Serviço com maior facturação',`${top.name} lidera a receita dos serviços com ${money(top.revenue)} MT e ${top.qty} unidade(s)/trabalho(s) registado(s).`,'Acompanhe também materiais, mão-de-obra e outros custos deste serviço para apurar a rentabilidade real.');}
+ if(!valid.length)add('info','Ainda não há actividade de venda no período','Não existem vendas válidas registadas neste mês.','Registe as operações à medida que acontecem para que o painel consiga identificar tendências e oportunidades.');
+ if(!expenseRows.length&&nowRevenue>0)add('warning','Confirme o registo das despesas','Há vendas registadas, mas não existem despesas lançadas neste período. O resultado apresentado pode estar sobrestimado.','Registe transporte, salários, renda, energia, consumíveis e restantes despesas aplicáveis.');
+ if(!items.length)add('good','Sem alertas relevantes identificados','Os dados disponíveis não mostram neste momento desvios que atinjam os critérios de alerta do painel.','Continue a actualizar vendas, custos e despesas; a análise melhora com registos completos.');
+ const styles={danger:'border-left:4px solid #c2413b',warning:'border-left:4px solid #d97706',good:'border-left:4px solid #16845b',info:'border-left:4px solid #3478b8'};
+ host.innerHTML=items.map(x=>`<article class="pg-recommendation" style="${styles[x.level]||styles.info}"><b>${esc(x.title)}</b><div>${esc(x.detail)}</div><small><strong>Próxima acção:</strong> ${esc(x.action)}</small></article>`).join('');
+}
+
+
+function renderDashboardDecisionAnswers(data){
+ const {valid,productRows,serviceRows,expenseRows,groups,serviceGroups,productRevenue,serviceRevenue,gross,expenseTotal,unpriced}=data;
+ const set=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
+ const ranked=Object.values(groups).filter(x=>x.priced).sort((a,b)=>(b.revenue-b.cost)-(a.revenue-a.cost));
+ const best=ranked.find(x=>x.revenue-x.cost>0),losses=ranked.filter(x=>x.revenue-x.cost<0).sort((a,b)=>(a.revenue-a.cost)-(b.revenue-b.cost));
+ const topService=Object.values(serviceGroups).sort((a,b)=>b.revenue-a.revenue)[0];
+ let gainTitle='Ainda não há ganhos identificáveis',gainText='Registe vendas e custos para o painel identificar as contribuições positivas. ';
+ if(best){gainTitle=best.name;gainText=`Maior contribuição bruta estimada entre os produtos: ${money(best.revenue-best.cost)} MT, sobre ${money(best.revenue)} MT de vendas.`;}
+ else if(gross>0){gainTitle='Contribuição positiva nos produtos';gainText=`Os produtos geraram ${money(gross)} MT de contribuição bruta estimada no período.`;}
+ if(topService){gainText+=(best?' ':' ')+`O serviço com maior facturação é ${topService.name} (${money(topService.revenue)} MT); ainda não é possível afirmar a sua margem sem custos directos registados.`;}
+ if(!productRows.length&&!serviceRows.length)gainText='Não existem vendas classificadas de produtos ou serviços neste período.';
+ set('dashboardGainTitle',gainTitle);set('dashboardGainText',gainText);
+ const expenseGroups={};expenseRows.forEach(x=>{const key=String(x.category||'Sem categoria').trim()||'Sem categoria';expenseGroups[key]=(expenseGroups[key]||0)+Number(x.amount||0)});
+ const topExpense=Object.entries(expenseGroups).sort((a,b)=>b[1]-a[1])[0];
+ let riskTitle='Sem perdas directas confirmadas',riskText='Não foi identificada contribuição negativa nos produtos com custo válido.';
+ if(losses.length){const x=losses[0];riskTitle=losses.length+' produto(s) com contribuição negativa';riskText=`Maior desvio: ${x.name}, com ${money(x.revenue-x.cost)} MT. Confirme custo, preço, descontos e quantidade antes de agir.`;}
+ if(topExpense){riskText+=(losses.length?' ':'')+`Maior categoria de despesa: ${topExpense[0]} (${money(topExpense[1])} MT). Uma despesa elevada não significa, isoladamente, prejuízo; compare-a com a receita e o benefício gerado.`;if(!losses.length)riskTitle='Acompanhar despesas: '+topExpense[0];}
+ if(unpriced){riskText+=` Existem ${unpriced} venda(s) sem custo fiável, pelo que podem existir perdas ainda não detectadas.`;if(!losses.length)riskTitle='Rentabilidade ainda incompleta';}
+ if(!valid.length){riskTitle='Sem dados de vendas';riskText='Sem vendas registadas não é possível identificar ganhos ou perdas comerciais neste período.';}
+ set('dashboardRiskTitle',riskTitle);set('dashboardRiskText',riskText);
+ const actions=[];
+ if(unpriced)actions.push('actualizar os custos de compra e garantir o registo do custo histórico nas vendas');
+ if(losses.length)actions.push('rever preço, descontos e custo dos produtos com contribuição negativa');
+ if(topExpense&&valid.length&&expenseTotal/Math.max(1,valid.reduce((a,x)=>a+Number(x.amount||0),0))>=.5)actions.push('analisar a categoria de despesa mais elevada e validar se o gasto é necessário');
+ if(topService)actions.push('apurar materiais e mão-de-obra do serviço '+topService.name+' para medir a margem real');
+ if(!actions.length&&valid.length)actions.push('manter o registo diário de vendas, custos e despesas e comparar os resultados mensalmente');
+ if(!valid.length)actions.push('registar vendas, compras, custos e despesas para formar uma base de análise fiável');
+ set('dashboardActionTitle',actions.length+' prioridade(s) de gestão');set('dashboardActionText',actions.slice(0,3).map((x,i)=>(i+1)+'. '+x+'.').join(' '));
+}
+
+
 
 function renderProductExpiryAlerts(){
  const panel=$('productExpiryAlertsPanel'),body=$('productExpiryAlertsBody');
@@ -3146,10 +3699,41 @@ async function confirmProductsExcelImport(){
  }catch(e){console.error(e);toast('Falha na importação. Nenhum sucesso foi confirmado: '+(e.message||e));}
 }
 
+async function refreshProductsList(){
+ const body=$('productsBody');
+ if(body)body.innerHTML='<tr><td colspan="10" style="text-align:center;padding:24px">A carregar produtos…</td></tr>';
+ if(!companyId){if(body)body.innerHTML='<tr><td colspan="10" style="text-align:center;padding:24px">Não foi possível identificar a empresa activa.</td></tr>';return;}
+ if(!navigator.onLine){
+  try{await offlineLoadAppCache(companyId);}catch(e){console.warn('Cache offline de produtos indisponível:',e);}
+  renderProducts();return;
+ }
+ const requestedCompanyId=companyId;
+ try{
+  const fresh=await fetchTable('products','created_at',requestedCompanyId);
+  if(companyId!==requestedCompanyId)return;
+  products=Array.isArray(fresh)?fresh:[];
+  try{await offlineSaveAppCache();}catch(cacheError){console.warn('Não foi possível actualizar cache offline:',cacheError);}
+  renderProducts();
+  if(typeof loadDashboard==='function')loadDashboard();
+ }catch(e){
+  console.error('Falha ao actualizar produtos:',e);
+  renderProducts();
+  toast('Falha ao carregar produtos: '+errText(e));
+ }
+}
+
 function renderProducts(){
- const q=($('productSearch')?.value||'').toLowerCase();
- const rows=products.filter(p=>[p.name,p.sku,p.barcode,p.category].join(' ').toLowerCase().includes(q));
- $('productsBody').innerHTML=rows.map(p=>`<tr><td><img class="productimg" id="img-${p.id}" loading="lazy" decoding="async" src="" alt=""></td><td><b>${esc(p.name)}</b>${p.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}<br><span class="small muted">${esc(p.category||'')}</span></td><td>${esc(p.sku||p.barcode||'—')}</td><td>${money(p.purchase_price)}</td><td>${money(p.sale_price)}</td><td>${esc(p.initial_stock??p.stock_quantity??0)} ${esc(p.unit||'')}</td><td>${esc(p.stock_quantity)} ${esc(p.unit||'')}</td><td>${p.expiry_date?`${esc(p.expiry_date)} ${p.expiry_date<new Date().toISOString().slice(0,10)?'<b style="color:#b42318">Vencido</b>':p.expiry_date<=new Date(Date.now()+30*86400000).toISOString().slice(0,10)?'<b style="color:#a65b00">A vencer</b>':''}`:'—'}</td><td>${Number(p.stock_quantity||0)<=0?'<span style="color:#b42318;font-weight:700">Esgotado</span>':Number(p.stock_quantity||0)<=Number(p.minimum_stock||0)?'<span style="color:#a65b00;font-weight:700">Stock baixo</span>':'<span style="color:#167647;font-weight:700">Disponível</span>'}</td><td><button class="secondary" onclick="openProduct('${p.id}')">Editar</button> <button class="danger" onclick="deleteProduct('${p.id}')">Remover</button> <button class="secondary" onclick="printProductBarcode('${p.id}')">Etiqueta</button> <button onclick="openStockMovement('${p.id}')">Movimentar</button></td></tr>`).join('');
+ const body=$('productsBody');
+ if(!body)return;
+ const source=Array.isArray(products)?products:[];
+ const q=String($('productSearch')?.value||'').trim().toLowerCase();
+ const rows=source.filter(p=>[p?.name,p?.sku,p?.barcode,p?.category].map(x=>String(x||'')).join(' ').toLowerCase().includes(q));
+ if(!rows.length){
+  body.innerHTML='<tr><td colspan="10" style="text-align:center;padding:24px">'+(q?'Nenhum produto corresponde à pesquisa.':(source.length?'Não existem produtos para apresentar.':'A lista está vazia. Use Actualizar lista para tentar carregar os produtos.'))+'</td></tr>';
+  return;
+ }
+ body.innerHTML=rows.map(p=>`<tr><td><img class="productimg" id="img-${p.id}" loading="lazy" decoding="async" src="" alt=""></td><td><b>${esc(p.name||'')}</b>${p.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}<br><span class="small muted">${esc(p.category||'')}</span></td><td>${esc(p.sku||p.barcode||'—')}</td><td>${money(p.purchase_price)}</td><td>${money(p.sale_price)}</td><td>${esc(p.initial_stock??p.stock_quantity??0)} ${esc(p.unit||'')}</td><td>${esc(p.stock_quantity??0)} ${esc(p.unit||'')}</td><td>${p.expiry_date?`${esc(p.expiry_date)} ${p.expiry_date<new Date().toISOString().slice(0,10)?'<b style="color:#b42318">Vencido</b>':p.expiry_date<=new Date(Date.now()+30*86400000).toISOString().slice(0,10)?'<b style="color:#a65b00">A vencer</b>':''}`:'—'}</td><td>${Number(p.stock_quantity||0)<=0?'<span style="color:#b42318;font-weight:700">Esgotado</span>':Number(p.stock_quantity||0)<=Number(p.minimum_stock||0)?'<span style="color:#a65b00;font-weight:700">Stock baixo</span>':'<span style="color:#167647;font-weight:700">Disponível</span>'}</td><td><button class="secondary" onclick="openProduct('${p.id}')">Editar</button> <button class="danger" onclick="deleteProduct('${p.id}')">Remover</button> <button class="secondary" onclick="printProductBarcode('${p.id}')">Etiqueta</button> <button onclick="openStockMovement('${p.id}')">Movimentar</button></td></tr>`).join('');
+ if(typeof IntersectionObserver==='undefined')return;
  const photoObserver=new IntersectionObserver(entries=>{entries.forEach(async entry=>{if(!entry.isIntersecting)return;const im=entry.target;photoObserver.unobserve(im);const p=rows.find(x=>String(x.id)===im.dataset.productId);if(!p)return;try{let u='';if(p.photo_asset_id){const blob=await offlineAssetGet(p.photo_asset_id);if(blob){u=URL.createObjectURL(blob);productPhotoUrls[p.id]=u;}}if(!u&&p.photo_path&&navigator.onLine)u=await photoThumbnailUrl(p);if(u&&im.isConnected)im.src=u;}catch(e){console.warn('Miniatura indisponível:',p.id,e)}})},{rootMargin:'180px 0px'});
  rows.forEach(p=>{const im=$('img-'+p.id);if(im){im.dataset.productId=String(p.id);photoObserver.observe(im);}});
 }
@@ -3515,7 +4099,7 @@ function renderSaleFields(forced){
  window._progestPosCart=[];
  const list=products.filter(x=>x.active!==false);
  const cards=list.map(p=>`<button type="button" class="secondary" style="text-align:left;padding:8px;min-width:0" onclick="addProductToPos('${p.id}')"><img src="${esc(productPosPhoto(p))}" alt="" style="width:100%;height:88px;object-fit:contain;background:#f4f6f8;border-radius:8px" onerror="this.style.display='none'"><b style="display:block;margin-top:5px">${esc(p.name)}</b><span>${money(p.sale_price)} MZN</span><small style="display:block">Código: ${esc(p.barcode||p.sku||'—')}</small><small style="display:block">Stock: ${esc(p.stock_quantity)} ${esc(p.unit||'')}</small></button>`).join('');
- $('saleDynamic').innerHTML=`<div class="grid2"><div class="field"><label>Pesquisar / ler código do produto</label><input id="posSearch" placeholder="Nome, SKU ou código de barras" autocomplete="off" oninput="filterPosProducts()" onkeydown="if(event.key==='Enter'){event.preventDefault();addProductByBarcode(val('posSearch'))}"></div><div class="field" style="align-self:end"><button type="button" class="secondary" onclick="openBarcodeScanner('pos')">📷 Ler código com câmara</button></div></div><div class="small muted">Use também um leitor USB/Bluetooth: leia o código no campo acima e prima Enter. O produto será adicionado ao carrinho.</div><div id="posProductGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;max-height:260px;overflow:auto">${cards||'<p class="muted">Não existem produtos activos.</p>'}</div><h3 style="margin:16px 0 8px">Carrinho</h3><div id="posCartRows" class="tablewrap"><p class="muted">Ainda não adicionou produtos.</p></div><div class="grid2"><div class="field"><label>Cliente</label><select id="saleClient">${clientOptions()}</select></div><div class="field"><label>Forma de pagamento</label><select id="salePay"><option>Numerário</option><option>MPesa</option><option>e-Mola</option><option>M-Kesh</option><option>Transferência bancária</option><option>POS</option><option>Crédito</option></select></div></div><div class="field" id="saleDueDateWrap" style="display:none"><label>Data prevista de pagamento *</label><input id="saleDueDate" type="date" min="${financeLocalISO()}"></div>${branchField()}<div class="notice" id="posGrandTotal">Total: 0,00 MZN</div><button onclick="saveProductCart()">Confirmar compra e gerar recibo único</button>`;
+ $('saleDynamic').innerHTML=`<div class="grid2"><div class="field"><label>Pesquisar / ler código do produto</label><input id="posSearch" placeholder="Nome, SKU ou código de barras" autocomplete="off" oninput="filterPosProducts()" onkeydown="if(event.key==='Enter'){event.preventDefault();addProductByBarcode(val('posSearch'))}"></div><div class="field" style="align-self:end"><button type="button" class="secondary" onclick="openBarcodeScanner('pos')">📷 Ler código com câmara</button></div></div><div class="small muted">Use também um leitor USB/Bluetooth: leia o código no campo acima e prima Enter. O produto será adicionado ao carrinho.</div><div id="posProductGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;max-height:260px;overflow:auto">${cards||'<p class="muted">Não existem produtos activos.</p>'}</div><h3 style="margin:16px 0 8px">Carrinho</h3><div id="posCartRows" class="tablewrap"><p class="muted">Ainda não adicionou produtos.</p></div><div class="grid2"><div class="field"><label>Cliente</label><select id="saleClient">${clientOptions()}</select></div><div class="field"><label>Forma de pagamento</label><select id="salePay"><option>Numerário</option><option>MPesa</option><option>e-Mola</option><option>M-Kesh</option><option>Transferência bancária</option><option>POS</option><option>Crédito</option></select></div></div><div class="field" id="saleDueDateWrap" style="display:none"><label>Data prevista de pagamento *</label><input id="saleDueDate" type="date" min="${financeLocalISO()}"></div>${branchField()}<div class="notice" id="posGrandTotal">Total: 0,00 MZN</div><button onclick="saveProductCart()">Confirmar venda e gerar recibo único</button>`;
  $('salePay').addEventListener('change',updateSaleDueDateVisibility);updateSaleDueDateVisibility();
  renderPosCart();
  loadPosProductPhotos(list);
@@ -3604,7 +4188,7 @@ function renderCentralNotifications(groups){
  for(const x of r){const label=x.due_date<groups.today?'Em atraso':'Vence hoje';lines.push(`<div><b>Conta a receber — ${esc(label)}</b>: ${esc(x.customer_name||'Cliente')} · ${money(x.balance)} MT · vencimento ${esc(x.due_date)}</div>`)}
  for(const x of p){const label=x.due_date<groups.today?'Em atraso':'Vence hoje';lines.push(`<div><b>Conta a pagar — ${esc(label)}</b>: ${esc(payableSupplierName(x.supplier_id))} · ${payableMoney(x.balance,x.currency_code)} · vencimento ${esc(x.due_date)}</div>`)}
  for(const x of l){lines.push(`<div><b>Stock baixo</b>: ${esc(x.name)} · disponível ${esc(x.stock_quantity||0)} / mínimo ${esc(x.minimum_stock||0)} ${esc(x.unit||'')}</div>`)}
- list.innerHTML=lines.length?lines.join('<hr style="border:0;border-top:1px solid #e5e7eb;margin:9px 0">'):'Não existem alertas activos com base nos dados disponíveis.';
+ list.innerHTML=lines.length?lines.join('<hr style="border:0;border-top:1px solid #e5e7eb;margin:9px 0">'):'Não existem alertas activos com base nos dados disponíveis.';updateCentralBell(groups);const modalContent=$('pgNotifContent');if(modalContent)modalContent.innerHTML=list.innerHTML;const modalSummary=$('pgNotifSummary');if(modalSummary)modalSummary.innerHTML=`<span class="pg-notif-pill">${r.length} contas a receber</span><span class="pg-notif-pill">${p.length} contas a pagar</span><span class="pg-notif-pill">${l.length} alertas de stock</span>`;
  const stamp=$('centralNotificationStamp');if(stamp)stamp.textContent=`Verificação: ${new Date().toLocaleString('pt-MZ')} · ${navigator.onLine?'Online — dados podem ser actualizados.':'Offline — a utilizar a última cópia local disponível.'}`;
 }
 async function refreshCentralNotifications(){
@@ -3716,9 +4300,9 @@ async function saveProductCart(){
  }catch(e){return toast('Não foi possível guardar todos os artigos localmente: '+errText(e))}
  const items=cart.map(x=>({description:x.name,quantity:x.quantity,unit_price:x.unit_price,amount:Number((x.quantity*x.unit_price).toFixed(2))})),total=items.reduce((a,x)=>a+x.amount,0);
  closeModal();window._progestLastSaleReceipt={id:groupId,sale_group_id:groupId,receipt_number:receiptNumber,company_id:companyId,customer_name:customer?.name||'Consumidor final',payment_method:payment,created_at:createdAt,items,amount:total,quantity:items.reduce((a,x)=>a+x.quantity,0)};
- modal('Compra registada',`<div class="notice">Compra registada com ${items.length} artigo(s). Recibo: <b>${esc(receiptNumber)}</b><br>Total: <b>${money(total)} MZN</b></div><div class="actions"><button onclick="printLastSaleReceipt()">Imprimir recibo único</button><button class="secondary" onclick="closeModal()">Não imprimir</button></div>`);
+ modal('Venda registada',`<div class="notice">Venda registada com ${items.length} artigo(s). Recibo: <b>${esc(receiptNumber)}</b><br>Total: <b>${money(total)} MZN</b></div><div class="actions"><button onclick="printLastSaleReceipt()">Imprimir recibo único</button><button class="secondary" onclick="closeModal()">Não imprimir</button></div>`);
  window._progestPosCart=[];
- toast(navigator.onLine?'Compra guardada. A sincronização será efectuada.':'Compra guardada localmente como pendente.');
+ toast(navigator.onLine?'Venda guardada. A sincronização será efectuada.':'Venda guardada localmente como pendente.');
  try{await refreshOfflinePendingSales();if(navigator.onLine){await sincronizarRegistosPendentes();await sincronizarVendasPendentes()}}catch(syncError){console.warn('A compra ficou guardada, mas a sincronização será repetida:',syncError)}
 }
 function printLastSaleReceipt(){
@@ -3803,31 +4387,77 @@ function openPurchase(){
  modal('Nova compra',`<div class="grid2"><div class="field"><label>Fornecedor</label><select id="purSupplier">${supplierOptions()}</select></div><div class="field"><label>Número da factura</label><input id="purInvoice"></div><div class="field"><label>Data</label><input id="purDate" type="date" value="${new Date().toISOString().slice(0,10)}"></div><div class="field"><label>Desconto (MZN)</label><input id="purDiscount" type="number" min="0" value="0"></div></div><div class="field"><label>Produto *</label><select id="purProduct">${productOptions()}</select></div><div class="grid2"><div class="field"><label>Quantidade *</label><input id="purQty" type="number" min=".001" step=".001" value="1"></div><div class="field"><label>Custo unitário (MZN)</label><input id="purCost" type="number" min="0" step=".01" value="${products[0].purchase_price||0}"></div></div><div class="field"><label>Observações</label><textarea id="purNotes"></textarea></div>${branchField()}<div class="notice">A compra ficará PENDENTE. O stock só será actualizado depois de confirmar a recepção com internet. Não confirme a recepção enquanto estiver offline.</div><button onclick="savePurchase()">Guardar compra pendente</button>`);
  $('purProduct').addEventListener('change',()=>{$('purCost').value=products.find(p=>p.id===$('purProduct').value)?.purchase_price||0});
 }
+let purchaseSaveInProgress=false;
 async function savePurchase(){
- const p=products.find(x=>x.id===val('purProduct')),qty=Number(val('purQty')),cost=Number(val('purCost'));if(!p||qty<=0||cost<0)return toast('Verifique os dados do produto.');
- const discount=Number(val('purDiscount')||0),subtotal=qty*cost,total=Math.max(0,subtotal-discount);if(discount>subtotal)return toast('O desconto não pode ser superior ao subtotal.');
+ if(purchaseSaveInProgress)return toast('A compra está a ser guardada. Aguarde.');
+ const p=products.find(x=>x.id===val('purProduct'));
+ const qty=Number(val('purQty')),cost=Number(val('purCost'));
+ const discount=Number(val('purDiscount')||0);
+ if(!p||!Number.isFinite(qty)||qty<=0||!Number.isFinite(cost)||cost<0)return toast('Verifique o produto, a quantidade e o custo unitário.');
+ const subtotal=qty*cost,total=subtotal-discount;
+ if(!Number.isFinite(discount)||discount<0||discount>subtotal)return toast('O desconto deve ser igual ou inferior ao subtotal.');
+ if(!companyId||!session?.user?.id)return toast('Sessão ou empresa não identificada. Volte a entrar e tente novamente.');
  const id=makeLocalId(),createdAt=new Date().toISOString();
  const payload={id,company_id:companyId,branch_id:selectedBranchId(),supplier_id:val('purSupplier')||null,invoice_number:val('purInvoice')||null,purchase_date:val('purDate')||createdAt.slice(0,10),status:'pending',subtotal,discount,total,payment_status:'pending',notes:val('purNotes'),created_by:session.user.id,created_at:createdAt};
  const items=[{id:makeLocalId(),company_id:companyId,purchase_id:id,product_id:p.id,quantity:qty,unit_cost:cost,total:subtotal,created_at:createdAt}];
- if(!navigator.onLine){
-  const rec=await offlineQueueRecord('purchases',payload);rec.items=items;await offlineUpdateQueuedRecord(rec);
-  purchases=[{...payload,sync_status:'pendente'},...purchases.filter(x=>x.id!==id)];await offlineSaveAppCache();closeModal();renderPurchases();
-  return toast('Compra guardada offline como pendente. O stock não foi alterado.');
+ purchaseSaveInProgress=true;
+ const button=document.querySelector('#modal button[onclick="savePurchase()"]');
+ if(button){button.disabled=true;button.dataset.originalText=button.textContent;button.textContent='A guardar…';}
+ try{
+  if(!navigator.onLine||!sb){
+   const rec=await offlineQueueRecord('purchases',payload);rec.items=items;await offlineUpdateQueuedRecord(rec);
+   purchases=[{...payload,sync_status:'pendente'},...purchases.filter(x=>x.id!==id)];await offlineSaveAppCache();closeModal();renderPurchases();
+   return toast('Compra guardada offline como pendente. O stock só será actualizado após a recepção.');
+  }
+  const r=await sb.from('purchases').insert(payload).select().single();
+  if(r.error)throw r.error;
+  const it=await sb.from('purchase_items').insert(items);
+  if(it.error){
+   // A compra principal já existe. Coloca a operação completa na fila idempotente para recuperar a linha em falta sem criar outra compra.
+   const rec=await offlineQueueRecord('purchases',payload);rec.items=items;await offlineUpdateQueuedRecord(rec);
+   purchases=[{...payload,sync_status:'pendente'},...purchases.filter(x=>x.id!==id)];await offlineSaveAppCache();renderPurchases();
+   console.error('Compra criada; artigo pendente de sincronização:',it.error);
+   return toast('A compra foi criada, mas o artigo não foi confirmado. Ficou na fila de sincronização para recuperação. Não crie outra compra.');
+  }
+  await logActivity('create','purchases',r.data?.id||id,'Registou uma compra pendente',{total,invoice_number:payload.invoice_number});
+  closeModal();toast('Compra pendente guardada.');await loadAll();
+ }catch(e){
+  console.error('Falha ao guardar compra:',e);
+  toast('Não foi possível concluir a compra: '+errText(e));
+ }finally{
+  purchaseSaveInProgress=false;
+  if(button&&button.isConnected){button.disabled=false;button.textContent=button.dataset.originalText||'Guardar compra pendente';}
  }
- const r=await sb.from('purchases').insert(payload).select().single();if(r.error)return toast(errText(r.error));await logActivity('create','purchases',r.data?.id||id,'Registou uma compra pendente',{total,invoice_number:payload.invoice_number});
- const it=await sb.from('purchase_items').insert(items);if(it.error){toast('Compra criada, mas falhou a linha de produto: '+errText(it.error));return}
- closeModal();toast('Compra pendente guardada.');await loadAll();
 }
+const purchasesReceivingNow=new Set();
 async function receivePurchase(id){
+ if(purchasesReceivingNow.has(id))return toast('A recepção desta compra já está a ser processada. Aguarde.');
  const purchase=purchases.find(x=>x.id===id);
+ if(!purchase)return toast('Compra não encontrada. Actualize a lista e tente novamente.');
+ if(purchase.status==='received')return toast('Esta compra já foi recebida. O stock não será actualizado novamente.');
+ if(purchase.status==='cancelled')return toast('Uma compra cancelada não pode ser recebida.');
  if(purchase?.sync_status==='pendente')return toast('Aguarde a sincronização da compra antes de confirmar a recepção.');
- if(!navigator.onLine)return toast('A confirmação de recepção requer internet para actualizar o stock com segurança.');
+ if(!navigator.onLine||!sb)return toast('A confirmação de recepção requer internet para actualizar o stock com segurança.');
  if(!confirm('Confirma que recebeu a mercadoria? Esta acção aumentará o stock e não deve ser repetida.'))return;
- const r=await sb.from('purchases').update({status:'received'}).eq('id',id).eq('company_id',companyId);
- if(r.error)return toast(errText(r.error));
- await logActivity('receive','purchases',id,'Confirmou a recepção de uma compra');
- await loadAll();
- modal('Recepção concluída',`<div class="notice">A recepção da compra foi confirmada. O stock foi actualizado.</div><p>Deseja imprimir o recibo desta compra?</p><div class="actions"><button onclick="printPurchaseReceipt('${id}')">Imprimir recibo</button><button class="secondary" onclick="closeModal()">Não imprimir</button></div>`);
+ purchasesReceivingNow.add(id);
+ try{
+  // Compare-and-set: só a transição pending -> received pode disparar o trigger de entrada de stock.
+  const r=await sb.from('purchases').update({status:'received'}).eq('id',id).eq('company_id',companyId).eq('status','pending').select('id').maybeSingle();
+  if(r.error)return toast(errText(r.error));
+  if(!r.data){
+   const check=await sb.from('purchases').select('status').eq('id',id).eq('company_id',companyId).maybeSingle();
+   if(check.error)return toast('Não foi possível confirmar o estado da compra: '+errText(check.error));
+   if(check.data?.status==='received'){
+    await loadAll();
+    return toast('Esta compra já tinha sido recebida. Não foi criada uma nova recepção.');
+   }
+   return toast('A compra já não está pendente. Actualize a lista antes de continuar.');
+  }
+  await logActivity('receive','purchases',id,'Confirmou a recepção de uma compra');
+  await loadAll();
+  modal('Recepção concluída',`<div class="notice">A recepção da compra foi confirmada. O stock foi actualizado.</div><p>Deseja imprimir o recibo desta compra?</p><div class="actions"><button onclick="printPurchaseReceipt('${id}')">Imprimir recibo</button><button class="secondary" onclick="closeModal()">Não imprimir</button></div>`);
+ }catch(e){toast('Falha ao confirmar a recepção: '+errText(e));}
+ finally{purchasesReceivingNow.delete(id);}
 }
 async function printPurchaseReceipt(id){
  const p=purchases.find(x=>x.id===id);if(!p)return toast('Compra não encontrada.');
@@ -4527,11 +5157,17 @@ window.addEventListener('appinstalled',()=>{
  proGestInstallPrompt=null;const b=document.getElementById('installPwaBtn');if(b)b.classList.add('hidden');
  toast('ProGest MZ instalado com sucesso.');
 });
+function isProGestIOS(){return /iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}
+function isProGestStandalone(){return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}
 async function installProGestPWA(){
- if(!proGestInstallPrompt){toast('Para instalar, abra o ProGest MZ através do endereço HTTPS do GitHub Pages e use o menu do navegador: Instalar aplicação.');return;}
+ if(isProGestIOS()){
+  alert('Para instalar o ProGest MZ no iPhone/iPad:\n\n1. Abra este endereço no Safari.\n2. Toque em Partilhar.\n3. Escolha “Adicionar ao ecrã principal”.\n4. Confirme em Adicionar.\n\nNo iOS, a instalação pelo Chrome também utiliza o fluxo de adicionar ao ecrã principal; se a opção não aparecer, utilize o Safari.');return;
+ }
+ if(!proGestInstallPrompt){toast('Para instalar, abra o ProGest MZ num navegador compatível através de HTTPS e escolha “Instalar aplicação” no menu.');return;}
  proGestInstallPrompt.prompt();await proGestInstallPrompt.userChoice;proGestInstallPrompt=null;
  const b=document.getElementById('installPwaBtn');if(b)b.classList.add('hidden');
 }
+(function(){const b=document.getElementById('installPwaBtn');if(b&&!isProGestStandalone()&&isProGestIOS())b.classList.remove('hidden');})();
 // PWA V37: detecção de novas versões e actualização controlada.
 let proGestWaitingWorker=null;
 function showProGestUpdateNotice(){const n=document.getElementById('pwaUpdateNotice');if(n)n.classList.remove('hidden');}
