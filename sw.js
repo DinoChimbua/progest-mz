@@ -1,6 +1,6 @@
 /* ProGest MZ PWA — V47.19.60. Cache apenas da estrutura da aplicação; dados Supabase nunca são guardados neste cache. */
 const CACHE_PREFIX='progest-mz-shell-';
-const CACHE_NAME=CACHE_PREFIX+'v47.19.62';
+const CACHE_NAME=CACHE_PREFIX+'v47.19.63';
 const APP_SHELL=['./','./index.html','./manifest.json','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-192-maskable.png','./icons/icon-512-maskable.png','./icons/apple-touch-icon.png','./favicon.ico','./favicon-16.png','./favicon-32.png'];
 self.addEventListener('install',event=>{event.waitUntil((async()=>{const cache=await caches.open(CACHE_NAME);await Promise.all(APP_SHELL.map(async path=>{try{const r=await fetch(path,{cache:'no-cache'});if(r.ok)await cache.put(path,r);}catch(_){}}));/* A nova versão aguarda confirmação do utilizador; evita recarregar a aplicação durante operações. */})());});
 self.addEventListener('activate',event=>{event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith(CACHE_PREFIX)&&k!==CACHE_NAME).map(k=>caches.delete(k)));await self.clients.claim();})());});

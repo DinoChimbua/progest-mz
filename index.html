@@ -1858,7 +1858,7 @@ async function loadCompanyEmployeeLimits(){
  const body=$('companyEmployeeLimitsBody'),msg=$('companyEmployeeLimitsMessage');if(!isSuperAdmin||!body)return;
  body.innerHTML='<tr><td colspan="8">A carregar…</td></tr>';
  const r=await sb.rpc('superadmin_list_company_employee_limits');
- if(r.error){body.innerHTML='<tr><td colspan="8">Não foi possível carregar: '+escapeHtml(errText(r.error))+'</td></tr>';if(msg)msg.textContent='Execute a migração SQL V47.19.62.';return;}
+ if(r.error){body.innerHTML='<tr><td colspan="8">Não foi possível carregar: '+escapeHtml(errText(r.error))+'</td></tr>';if(msg)msg.textContent='Execute a migração SQL V47.19.63.';return;}
  const rows=r.data||[];body.innerHTML=rows.map(c=>{
   const active=Number(c.active_employee_count||0),limit=Number(c.max_employees||0),available=Math.max(0,limit-active),custom=c.custom_max_employees===null||c.custom_max_employees===undefined?'':String(c.custom_max_employees);
   const options=COMPANY_EMPLOYEE_PACKAGES.map(p=>`<option value="${p.code}" ${String(c.package_code||'standard')===p.code?'selected':''}>${p.name}</option>`).join('');
@@ -2106,13 +2106,17 @@ function exportLicenseCommercialCSV(){
 }
 async function uploadCompanyLogo(companyIdValue,file){
  if(!file)return true;
- if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>3*1024*1024)throw new Error('O logótipo deve ser PNG, JPG ou WEBP e ter no máximo 3 MB.');
- const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
- const path=companyIdValue+'/logo.'+ext;
- const up=await sb.storage.from('company-logos').upload(path,file,{upsert:true,contentType:file.type});
+ if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>10*1024*1024)throw new Error('O logótipo deve ser PNG, JPG ou WEBP e ter no máximo 10 MB antes da compressão.');
+ const current=await sb.from('companies').select('logo_path').eq('id',companyIdValue).maybeSingle();
+ if(current.error)throw current.error;
+ const optimized=await compressProductPhoto(file,180*1024,1200,0.84);
+ const path=companyIdValue+'/logo.webp';
+ const up=await sb.storage.from('company-logos').upload(path,optimized,{upsert:true,contentType:'image/webp'});
  if(up.error)throw up.error;
  const upd=await sb.from('companies').update({logo_path:path,logo_url:null}).eq('id',companyIdValue);
  if(upd.error)throw upd.error;
+ const oldPath=current.data?.logo_path;
+ if(oldPath&&oldPath!==path){const removed=await sb.storage.from('company-logos').remove([oldPath]);if(removed.error)console.warn('Logótipo antigo pendente de limpeza:',removed.error);}
  return true;
 }
 async function createGlobalCompany(){
@@ -3482,10 +3486,29 @@ async function getCompanyPhotoMaxSize(){
  companyPhotoMaxSizeCache={companyId,maxKb,loadedAt:Date.now()};return maxKb;
 }
 async function compressProductPhoto(file,maxBytes,maxDimension,quality){
+ // Compressão local WebP: tenta preservar a qualidade e reduz dimensões se necessário.
  const image=await new Promise((resolve,reject)=>{const u=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(u);resolve(img)};img.onerror=()=>{URL.revokeObjectURL(u);reject(new Error('Formato de imagem inválido.'))};img.src=u});
- const scale=Math.min(1,maxDimension/Math.max(image.naturalWidth,image.naturalHeight));const w=Math.max(1,Math.round(image.naturalWidth*scale)),h=Math.max(1,Math.round(image.naturalHeight*scale));
- const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.drawImage(image,0,0,w,h);
- let q=quality,blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',q));while(blob&&blob.size>maxBytes&&q>0.4){q-=0.08;blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',q))}if(!blob)throw new Error('O navegador não conseguiu comprimir a imagem.');return new File([blob],'photo.webp',{type:'image/webp',lastModified:Date.now()});
+ const limit=Math.max(20*1024,Number(maxBytes)||180*1024);
+ let dimension=Math.min(1600,Math.max(320,Number(maxDimension)||1200));
+ let bestBlob=null;
+ for(let pass=0;pass<5;pass++){
+  const scale=Math.min(1,dimension/Math.max(image.naturalWidth,image.naturalHeight));
+  const w=Math.max(1,Math.round(image.naturalWidth*scale)),h=Math.max(1,Math.round(image.naturalHeight*scale));
+  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw new Error('Este navegador não suporta processamento de imagens.');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.drawImage(image,0,0,w,h);
+  let q=Math.min(0.9,Math.max(0.42,Number(quality)||0.82));
+  for(let attempt=0;attempt<7;attempt++){
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',q));
+   if(!blob)throw new Error('O navegador não conseguiu converter a imagem para WebP.');
+   bestBlob=blob;if(blob.size<=limit) return new File([blob],'photo.webp',{type:'image/webp',lastModified:Date.now()});
+   q=Math.max(0.38,q-0.09);
+  }
+  dimension=Math.max(320,Math.round(dimension*0.78));
+ }
+ if(!bestBlob)throw new Error('Não foi possível processar a imagem.');
+ if(bestBlob.size>limit)throw new Error('A imagem continua acima do limite mesmo após compressão. Escolha uma fotografia mais simples ou com menor resolução.');
+ return new File([bestBlob],'photo.webp',{type:'image/webp',lastModified:Date.now()});
 }
 async function photoUrl(path){if(!path)return '';const {data}=await sb.storage.from('product-photos').createSignedUrl(path,3600);return data?.signedUrl||''}
 async function photoThumbnailUrl(product){return await photoUrl(product?.photo_thumbnail_path||product?.photo_path)}
@@ -3969,7 +3992,7 @@ async function saveProduct(id){
  if(file){if(!navigator.onLine||!sb){toast('Para validar a permissão de fotografias, ligue-se à internet antes de carregar uma imagem.');return;}const permission=await sb.rpc('progest_company_product_photos_enabled',{p_company_id:companyId});if(permission.error||permission.data!==true){toast('Esta empresa não tem permissão para carregar fotografias de produtos. Contacte o Super Administrador.');return;}}
  if(file&&!photoMime){toast('A fotografia deve ser JPG, PNG ou WEBP.');return}
  let processedPhoto=null,processedThumb=null;
- if(file){try{const limit=await getCompanyPhotoMaxSize();processedPhoto=await compressProductPhoto(file,limit*1024,1600,0.82);processedThumb=await compressProductPhoto(file,120*1024,360,0.72);if(processedPhoto.size>limit*1024){toast(`Não foi possível reduzir a fotografia ao limite configurado de ${limit} KB. Escolha uma imagem mais pequena.`);return;}}catch(e){toast('Não foi possível processar a fotografia: '+(e.message||e));return}}
+ if(file){try{const limit=await getCompanyPhotoMaxSize();processedPhoto=await compressProductPhoto(file,Math.min(limit,180)*1024,1200,0.84);processedThumb=await compressProductPhoto(file,60*1024,360,0.72);if(processedPhoto.size>Math.min(limit,180)*1024){toast(`Não foi possível reduzir a fotografia ao limite configurado de ${limit} KB. Escolha uma imagem mais pequena.`);return;}}catch(e){toast('Não foi possível processar a fotografia: '+(e.message||e));return}}
  if(!navigator.onLine){
   let action=id?'update':'insert';
   const pending=await offlineGetPendingRecords();const existing=pending.find(x=>x.local_id===payload.id&&x.table==='products'&&x.status==='pendente');
