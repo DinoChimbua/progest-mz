@@ -313,6 +313,18 @@ html[data-pg-theme="dark"] body{background:#111827!important}html[data-pg-theme=
       <div id="dashboardExecutiveReport" class="pg-executive-report-body" aria-live="polite" style="margin-top:12px"><div class="notice">Seleccione o período de avaliação acima e clique em “Gerar relatório executivo”.</div></div>
       <section class="panel" style="margin-top:14px;border:1px solid var(--line)">
        <div class="pagehead"><div><h3>Histórico de desempenho empresarial</h3><div class="muted">Consulte relatórios guardados por empresa e acompanhe a evolução ao longo dos anos.</div></div></div>
+       <section class="panel" style="margin:12px 0;border:1px solid var(--line)" id="businessForecastPanel">
+        <div class="pagehead"><div><h3>Previsão de Desempenho Empresarial</h3><div class="muted">Estimativa para o mês seguinte, calculada a partir dos relatórios mensais históricos guardados.</div></div><span class="typepill">PREVISÃO · NÃO É RESULTADO REAL</span></div>
+        <div class="notice">Os valores abaixo são estimativas e não movimentos contabilísticos. Os resultados reais permanecem nos relatórios e registos operacionais. A previsão só é apresentada quando existem pelo menos 3 meses completos de histórico.</div>
+        <div id="businessForecastStatus" class="small muted" role="status" aria-live="polite">A aguardar histórico mensal…</div>
+        <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(165px,1fr));margin-top:10px">
+         <div class="card"><div class="muted">Receitas previstas</div><div class="num" id="forecastRevenue">—</div><div class="small muted" id="forecastRevenueBasis">Estimativa</div></div>
+         <div class="card"><div class="muted">Despesas previstas</div><div class="num" id="forecastExpenses">—</div><div class="small muted" id="forecastExpensesBasis">Estimativa</div></div>
+         <div class="card"><div class="muted">Resultado operacional provável</div><div class="num" id="forecastOperating">—</div><div class="small muted">Receitas previstas − despesas previstas</div></div>
+         <div class="card"><div class="muted">Tendência</div><div class="num" id="forecastTrend" style="font-size:18px">—</div><div class="small muted" id="forecastTrendBasis">Comparação de períodos</div></div>
+        </div>
+        <div id="businessForecastExplanation" class="small muted" style="margin-top:10px">A previsão será calculada após carregar o histórico.</div>
+       </section>
        <div class="grid2"><div class="field"><label for="executiveHistoryYear">Ano</label><select id="executiveHistoryYear" onchange="loadDashboardExecutiveHistory()"><option value="all">Todos os anos</option></select></div><div class="field"><label>&nbsp;</label><button type="button" class="secondary" onclick="loadDashboardExecutiveHistory()">Actualizar histórico</button></div></div>
        <div class="small muted" id="executiveHistoryAccessNote" style="margin:5px 0 9px">Os gráficos utilizam relatórios mensais completos guardados no histórico. Períodos personalizados continuam disponíveis na tabela, mas não são misturados nas séries mensais.</div>
        <div class="grid2 pg-history-charts" style="margin:12px 0">
@@ -597,6 +609,7 @@ html[data-pg-theme="dark"] body{background:#111827!important}html[data-pg-theme=
      <div class="tablewrap"><table><thead><tr><th>Data</th><th>Empresa</th><th>Valor</th><th>Moeda</th><th>Método</th><th>Referência</th></tr></thead><tbody id="licenseCommercialBody"><tr><td colspan="6">Carregue os dados.</td></tr></tbody></table></div>
     </div>
     <div class="panel"><h2>Registar empresa</h2><div class="grid2"><div class="field"><label>Nome da empresa *</label><input id="gaName"></div><div class="field"><label>NUIT</label><input id="gaNuit"></div><div class="field"><label>Tipo de actividade</label><input id="gaType" placeholder="Comércio, serviços, gráfica..."></div><div class="field"><label>Modo de funcionamento *</label><select id="gaBranchMode"><option value="single">Sede única</option><option value="multi">Multifiliais</option></select><small class="muted">Pode alterar esta configuração posteriormente na gestão da empresa.</small></div><div class="field"><label>Validade da licença</label><input id="gaExpiry" type="date"></div><div class="field"><label>Logótipo da empresa</label><input id="gaLogo" type="file" accept="image/png,image/jpeg,image/webp"></div></div><button onclick="createGlobalCompany()">Registar empresa</button><div id="gaMessage" class="small muted"></div></div>
+    <div class="panel" id="companyEmployeeLimitsPanel"><div class="pagehead"><div><h2>Pacotes e limites de funcionários</h2><div class="muted">Atribua um pacote predefinido a cada empresa e, quando necessário, aplique um limite personalizado sem alterar as restantes empresas.</div></div><button class="secondary" onclick="loadCompanyEmployeeLimits()">Actualizar limites</button></div><div class="notice"><b>Pacotes predefinidos:</b> Básico — 5; Standard — 10; Profissional — 20; Empresarial — 50 funcionários. Um limite personalizado substitui o limite do pacote apenas para a empresa seleccionada. Deixe o campo personalizado vazio para utilizar o limite do pacote.</div><div id="companyEmployeeLimitsMessage" class="small muted">A carregar pacotes e limites…</div><div class="tablewrap"><table><thead><tr><th>Empresa</th><th>Pacote</th><th>Funcionários activos</th><th>Limite do pacote</th><th>Limite personalizado</th><th>Limite efectivo</th><th>Vagas</th><th>Acção</th></tr></thead><tbody id="companyEmployeeLimitsBody"><tr><td colspan="8">A carregar…</td></tr></tbody></table></div><div class="small muted">A validação é feita no Supabase. Ao atingir o limite efectivo, novos cadastros activos ficam bloqueados. Os funcionários existentes não são eliminados nem desactivados automaticamente.</div></div>
     <div class="panel tablewrap"><h2>Empresas registadas</h2><table><thead><tr><th>Empresa</th><th>NUIT</th><th>Actividade</th><th>Estado</th><th>Validade</th><th>Estado da licença</th><th>Utilizadores</th><th>Acção</th></tr></thead><tbody id="globalCompaniesBody"><tr><td colspan="8">Carregue a lista.</td></tr></tbody></table></div>
    </section>
 
@@ -1670,7 +1683,7 @@ document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',async
  if(required&&!await hasCompanyPermission(required)){toast('Não tem permissão para consultar este módulo.');return;}
  document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');
  document.querySelectorAll('.page').forEach(x=>hide(x));show($('page-'+b.dataset.page));
- if(b.dataset.page==='products'){if(!Array.isArray(products)||!products.length)await loadAll();if(typeof renderProducts==='function')renderProducts();}if(b.dataset.page==='dashboard'){loadDashboard();setTimeout(loadDashboardExecutiveHistory,500);}if(b.dataset.page==='reports'){loadReports();loadStockHistory()}if(b.dataset.page==='users'){prepareUserInviteForm();loadCompanyUsers();}if(b.dataset.page==='audit')loadActivityHistory();if(b.dataset.page==='superadmin'){loadGlobalCompanies();loadLicenseCommercial();loadExecutiveLicenseDashboard();}if(b.dataset.page==='treasury')loadTreasury();if(b.dataset.page==='finance')loadFinanceAnalysis();if(b.dataset.page==='receivables')loadReceivables();if(b.dataset.page==='quotes')loadQuotations();if(b.dataset.page==='hr')loadHR();if(b.dataset.page==='branches')loadBranches();if(b.dataset.page==='payables')loadPayables();if(b.dataset.page==='notification-settings'){refreshPushSettings();refreshCentralNotifications()}
+ if(b.dataset.page==='products'){if(!Array.isArray(products)||!products.length)await loadAll();if(typeof renderProducts==='function')renderProducts();}if(b.dataset.page==='dashboard'){loadDashboard();setTimeout(loadDashboardExecutiveHistory,500);}if(b.dataset.page==='reports'){loadReports();loadStockHistory()}if(b.dataset.page==='users'){prepareUserInviteForm();loadCompanyUsers();}if(b.dataset.page==='audit')loadActivityHistory();if(b.dataset.page==='superadmin'){loadGlobalCompanies();loadCompanyEmployeeLimits();loadLicenseCommercial();loadExecutiveLicenseDashboard();}if(b.dataset.page==='treasury')loadTreasury();if(b.dataset.page==='finance')loadFinanceAnalysis();if(b.dataset.page==='receivables')loadReceivables();if(b.dataset.page==='quotes')loadQuotations();if(b.dataset.page==='hr')loadHR();if(b.dataset.page==='branches')loadBranches();if(b.dataset.page==='payables')loadPayables();if(b.dataset.page==='notification-settings'){refreshPushSettings();refreshCentralNotifications()}
 }));
 
 async function loadBranches(){
@@ -1833,6 +1846,44 @@ async function loadGlobalCompanies(){
  }).join('')||'<tr><td colspan="8">Ainda não existem empresas.</td></tr>';
  await loadCompanyPhotoPermissions();
  await loadCompanyDownloadPermissions();
+ await loadCompanyEmployeeLimits();
+}
+const COMPANY_EMPLOYEE_PACKAGES=[
+ {code:'basic',name:'Básico',limit:5},
+ {code:'standard',name:'Standard',limit:10},
+ {code:'professional',name:'Profissional',limit:20},
+ {code:'enterprise',name:'Empresarial',limit:50}
+];
+async function loadCompanyEmployeeLimits(){
+ const body=$('companyEmployeeLimitsBody'),msg=$('companyEmployeeLimitsMessage');if(!isSuperAdmin||!body)return;
+ body.innerHTML='<tr><td colspan="8">A carregar…</td></tr>';
+ const r=await sb.rpc('superadmin_list_company_employee_limits');
+ if(r.error){body.innerHTML='<tr><td colspan="8">Não foi possível carregar: '+escapeHtml(errText(r.error))+'</td></tr>';if(msg)msg.textContent='Execute a migração SQL V47.19.62.';return;}
+ const rows=r.data||[];body.innerHTML=rows.map(c=>{
+  const active=Number(c.active_employee_count||0),limit=Number(c.max_employees||0),available=Math.max(0,limit-active),custom=c.custom_max_employees===null||c.custom_max_employees===undefined?'':String(c.custom_max_employees);
+  const options=COMPANY_EMPLOYEE_PACKAGES.map(p=>`<option value="${p.code}" ${String(c.package_code||'standard')===p.code?'selected':''}>${p.name}</option>`).join('');
+  return `<tr><td>${escapeHtml(c.company_name||c.company_id)}</td><td><select id="empPkg_${c.company_id}" aria-label="Pacote de ${escapeHtml(c.company_name||'empresa')}">${options}</select></td><td>${active}</td><td>${Number(c.package_employee_limit||0)}</td><td><input id="empCustom_${c.company_id}" type="number" min="${active}" max="10000" step="1" value="${custom}" placeholder="Usar pacote" style="width:110px" aria-label="Limite personalizado"></td><td><b>${limit}</b></td><td>${available}</td><td><button class="secondary" onclick="saveCompanyEmployeeSubscription('${c.company_id}')">Guardar</button></td></tr>`;
+ }).join('')||'<tr><td colspan="8">Sem empresas registadas.</td></tr>';
+ if(msg)msg.textContent=`${rows.length} empresa(s) consultada(s). Limites personalizados substituem apenas o pacote da empresa correspondente.`;
+}
+async function saveCompanyEmployeeSubscription(companyIdValue){
+ if(!isSuperAdmin)return toast('Acesso reservado ao Super Administrador.');
+ const packageCode=$('empPkg_'+companyIdValue)?.value||'standard',raw=($('empCustom_'+companyIdValue)?.value??'').trim();
+ let customLimit=null;
+ if(raw!==''){customLimit=Number(raw);if(!Number.isInteger(customLimit)||customLimit<0||customLimit>10000)return toast('O limite personalizado deve ser um número inteiro entre 0 e 10.000.');}
+ const msg=$('companyEmployeeLimitsMessage');if(msg)msg.textContent='A guardar pacote e limite…';
+ const r=await sb.rpc('superadmin_set_company_employee_subscription',{p_company_id:companyIdValue,p_package_code:packageCode,p_custom_max_employees:customLimit});
+ if(r.error){if(msg)msg.textContent='Erro ao actualizar: '+errText(r.error);return toast('Não foi possível guardar a subscrição.');}
+ toast('Pacote e limite da empresa actualizados.');await loadCompanyEmployeeLimits();await logActivityForCompany(companyIdValue,'update','subscriptions',companyIdValue,'Actualizou o pacote e o limite de funcionários da empresa',{package_code:packageCode,custom_max_employees:customLimit});
+}
+async function editCompanyEmployeeLimit(companyIdValue,currentLimit,encodedName){
+ // Compatibilidade com chamadas antigas: o novo editor grava um limite personalizado.
+ if(!isSuperAdmin)return toast('Acesso reservado ao Super Administrador.');
+ const name=decodeURIComponent(encodedName||'Empresa'),raw=prompt(`Novo limite personalizado de funcionários para ${name}:`,String(currentLimit));if(raw===null)return;
+ const limit=Number(raw);if(!Number.isInteger(limit)||limit<0||limit>10000)return toast('Introduza um número inteiro entre 0 e 10.000.');
+ const r=await sb.rpc('superadmin_set_company_employee_subscription',{p_company_id:companyIdValue,p_package_code:'standard',p_custom_max_employees:limit});
+ if(r.error)return toast('Não foi possível actualizar o limite: '+errText(r.error));
+ toast('Limite personalizado actualizado.');await loadCompanyEmployeeLimits();
 }
 async function loadCompanyPhotoPermissions(){
  const body=$('companyPhotoPermissionsBody'),msg=$('companyPhotoPermissionsMessage');if(!isSuperAdmin||!body)return;body.innerHTML='<tr><td colspan="3">A carregar...</td></tr>';
@@ -2992,6 +3043,29 @@ function renderExecutiveHistoricalCharts(allRows,selectedYear){
  const highlights=$('historyPerformanceHighlights');
  if(highlights){if(!monthly.length)highlights.textContent='Guarde relatórios de meses completos para identificar automaticamente os melhores e piores meses e comparar anos.';else{const best=[...monthly].sort((a,b)=>b.operating-a.operating)[0],worst=[...monthly].sort((a,b)=>a.operating-b.operating)[0];highlights.innerHTML=`<strong>Destaques históricos:</strong> melhor mês por resultado operacional: ${esc(best.label)} (${money(best.operating)} MT). Mês com menor resultado: ${esc(worst.label)} (${money(worst.operating)} MT). Foram considerados ${monthly.length} mês(es) com relatórios mensais completos. Períodos personalizados não entram nesta comparação para evitar misturar durações diferentes.`;}}
 }
+function renderBusinessForecast(allRows){
+ const set=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
+ const unique=new Map();
+ (allRows||[]).filter(historyIsFullCalendarMonth).forEach(row=>{const key=historyMonthKey(row.period_start),old=unique.get(key);if(!old||String(row.generated_at||'')>String(old.generated_at||''))unique.set(key,row);});
+ const months=[...unique.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([key,row])=>{const m=row.report_data?.m||{};return {key,revenue:Number(m.revenue||0),expenses:Number(m.expenses||0),operating:Number(m.operating||0)};});
+ const status=$('businessForecastStatus');
+ if(months.length<3){['forecastRevenue','forecastExpenses','forecastOperating','forecastTrend'].forEach(id=>set(id,'—'));set('businessForecastExplanation',`Histórico insuficiente: existem ${months.length} mês(es) completo(s). Guarde pelo menos 3 relatórios mensais completos para activar a previsão.`);if(status)status.textContent='Previsão indisponível — são necessários pelo menos 3 meses completos.';return;}
+ const recent=months.slice(-Math.min(6,months.length));
+ // Média móvel ponderada: maior peso para os meses mais recentes.
+ const weighted=(key)=>{const weights=recent.map((_,i)=>i+1),sum=weights.reduce((a,b)=>a+b,0);return recent.reduce((a,m,i)=>a+m[key]*weights[i],0)/sum;};
+ const revenue=weighted('revenue'),expenses=weighted('expenses'),operating=revenue-expenses;
+ const prev=months.length>=6?months.slice(-6,-3):months.slice(0,-3);
+ const avg=(arr,key)=>arr.reduce((a,m)=>a+m[key],0)/arr.length;
+ const recentAvg=avg(months.slice(-3),'operating'),previousAvg=prev.length?avg(prev,'operating'):null;
+ let trend='Estável';if(previousAvg!==null){const delta=recentAvg-previousAvg;const threshold=Math.max(1,Math.abs(previousAvg)*.05);trend=delta>threshold?'Em crescimento':delta< -threshold?'Em redução':'Estável';}
+ const last=months[months.length-1],d=new Date(last.key+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+1);const next=d.toLocaleDateString('pt-MZ',{month:'long',year:'numeric',timeZone:'UTC'});
+ set('forecastRevenue',money(revenue)+' MT');set('forecastExpenses',money(expenses)+' MT');set('forecastOperating',money(operating)+' MT');set('forecastTrend',trend);
+ set('forecastRevenueBasis',`Média ponderada de ${recent.length} meses`);set('forecastExpensesBasis',`Média ponderada de ${recent.length} meses`);
+ set('forecastTrendBasis',previousAvg===null?'Sem 2.º bloco de comparação':`Últimos 3 meses vs. ${prev.length} mês(es) anteriores`);
+ set('businessForecastExplanation',`Previsão para ${next}. Método: média móvel ponderada dos últimos ${recent.length} meses completos, atribuindo maior peso aos meses recentes. Tendência calculada comparando a média do resultado operacional dos últimos 3 meses com o bloco anterior disponível. Os valores são estimativas, não garantias; sazonalidade, despesas extraordinárias e alterações futuras podem afectar o resultado.`);
+ if(status)status.textContent=`Previsão calculada com ${months.length} mês(es) completo(s) de histórico. Último mês real utilizado: ${last.key}.`;
+}
+
 async function loadDashboardExecutiveHistory(){
  if(!executiveHistoryCanView())return;
  const body=$('executiveHistoryBody'),status=$('executiveHistoryStatus'),yearEl=$('executiveHistoryYear');if(!body)return;
@@ -3002,6 +3076,7 @@ async function loadDashboardExecutiveHistory(){
   if(yearEl){const years=[...new Set(allRows.map(x=>String(x.period_start||'').slice(0,4)).filter(Boolean))];const current=yearEl.value||'all';yearEl.innerHTML='<option value="all">Todos os anos</option>'+years.map(y=>`<option value="${esc(y)}">${esc(y)}</option>`).join('');yearEl.value=years.includes(current)?current:'all';}
   const year=yearEl?.value||'all',list=year==='all'?allRows:allRows.filter(x=>String(x.period_start||'').startsWith(year+'-'));
   renderExecutiveHistoricalCharts(allRows,year);
+  renderBusinessForecast(allRows);
   body.innerHTML=list.length?list.map(x=>{const r=x.report_data||{},m=r.m||{};return `<tr><td><b>${executiveHistoryFormatDate(x.period_start)} – ${executiveHistoryFormatDate(x.period_end)}</b></td><td>${money(Number(m.revenue||0))} MT</td><td>${money(Number(m.expenses||0))} MT</td><td>${money(Number(m.operating||0))} MT</td><td>${x.generated_at?esc(new Date(x.generated_at).toLocaleDateString('pt-MZ')):'—'}</td><td><button type="button" class="secondary" onclick="openDashboardExecutiveHistoryReport('${esc(x.id)}')">Consultar</button> ${executiveHistoryCanManage()?`<button type="button" class="danger" onclick="deleteDashboardExecutiveHistoryReport('${esc(x.id)}')">Eliminar</button>`:''}</td></tr>`}).join(''):'<tr><td colspan="6">Ainda não existem relatórios guardados para este filtro.</td></tr>';
   if(status)status.textContent=`${list.length} relatório(s) encontrado(s).`;
  }catch(e){body.innerHTML='<tr><td colspan="6">Não foi possível carregar o histórico. Confirme as migrações SQL V47.19.58 e V47.19.59 e as permissões de acesso.</td></tr>';if(status)status.textContent='Erro ao consultar histórico.';console.error('loadDashboardExecutiveHistory',e);}
