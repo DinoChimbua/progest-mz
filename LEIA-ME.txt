@@ -1,16 +1,87 @@
-ProGest MZ V47.13.0 — Gestão de Notificações
+PROGEST MZ V47.19.61 — PREVISÃO DE DESEMPENHO E LIMITES DE FUNCIONÁRIOS
 
-Ficheiros principais:
-- index.html: aplicação com módulo Definições de Notificação e registo Web Push.
-- sw.js: Service Worker com receptor de notificações Push e abertura da aplicação ao clicar.
+Novidades:
+- Previsão de receitas, despesas e resultado operacional provável para o mês seguinte, baseada em média móvel ponderada dos últimos meses completos guardados.
+- Indicador de tendência de crescimento, redução ou estabilidade, comparando blocos de resultados históricos.
+- Identificação explícita dos valores previstos; previsões não são lançamentos reais nem alteram a tesouraria.
+- Previsão só é apresentada com pelo menos 3 meses completos de histórico; os meses sem relatório não são inventados.
+- Administração global: redefinição do limite de funcionários por empresa/subscrição, com contagem de funcionários activos.
+- O limite é validado no PostgreSQL por trigger, impedindo novas inserções ou activaçōes acima do máximo definido.
+- Gráficos históricos de receitas e despesas mensais.
+- Gráfico da evolução do resultado operacional estimado.
+- Gráfico da evolução da margem operacional.
+- Identificação automática do melhor e do pior mês pelo resultado operacional estimado.
+- Comparação anual de receitas, despesas, resultado e margem.
+- Filtro por ano integrado ao histórico.
+- Os gráficos utilizam exclusivamente relatórios guardados de meses completos (primeiro ao último dia do mês).
+- Se houver mais de um relatório guardado para o mesmo mês, é utilizado o mais recentemente gerado para evitar duplicação.
+- Períodos personalizados continuam visíveis na tabela do histórico, mas não são misturados nas séries mensais.
 
-Publicação:
-1. Faça cópia de segurança dos ficheiros actuais no GitHub.
-2. Substitua index.html pelo index.html desta pasta.
-3. Substitua sw.js pelo sw.js desta pasta.
-4. Não altere nem apague outros ficheiros, pastas ou dados do Supabase.
-5. Abra o site no Chrome, actualize a aplicação e entre na conta.
-6. Aceda a Definições de notificação e active as notificações neste dispositivo.
-7. Teste a notificação e confirme a tabela push_subscriptions no Supabase.
+Instalação:
+1. Faça uma cópia de segurança da versão publicada.
+2. Execute no SQL Editor do Supabase o ficheiro V47.19.61_PREVISAO_E_LIMITES_FUNCIONARIOS.sql. A migração cria a tabela de limites, RPCs exclusivos do Super Administrador e validação no servidor. As migrações V47.19.58 e V47.19.59 continuam necessárias para o histórico.
+3. Publique o index.html deste pacote no GitHub Pages.
+4. Actualize o sw.js incluído para activar a nova versão da aplicação.
+5. Faça uma actualização completa da aplicação e teste com uma conta owner/admin.
 
-Nota: esta versão regista a subscrição no dispositivo e prepara o Service Worker para receber Push. O envio automático com a aplicação fechada ainda depende da Edge Function de envio e do agendamento no Supabase estarem correctamente configurados. Não inclui migração SQL.
+Regras de interpretação:
+- Os gráficos não consultam nem alteram movimentos financeiros directamente; utilizam os valores guardados em report_data dos relatórios executivos históricos.
+- Apenas relatórios com intervalo exacto de mês civil completo entram nas séries mensais e nos totais anuais.
+- Meses sem relatório guardado não são inventados nem preenchidos com zero.
+- O resultado operacional e a margem são estimativas calculadas pelo relatório executivo, não substituem demonstrações contabilísticas.
+- Os melhores e piores meses são classificados pelo resultado operacional estimado, não pela receita isolada.
+- Os relatórios históricos são fotografias dos dados no momento em que foram guardados; alterações posteriores aos movimentos não reescrevem esses registos.
+
+Segurança e preservação:
+- Mantém-se a visibilidade da Inteligência Empresarial reservada aos perfis autorizados já configurados.
+- Mantêm-se as políticas RLS existentes; não foi adicionada nem alterada qualquer migração SQL.
+- Não foram alterados registos, cálculos, vendas, despesas, stock, saldos ou movimentos de tesouraria.
+- Validação sintáctica JavaScript e integridade do ZIP efectuadas localmente. A migração SQL deve ser executada antes de testar a gestão de limites. O teste funcional real depende da instância Supabase.
+
+
+Notas sobre limites de funcionários:
+- A migração inicializa as empresas existentes com um limite base de 10 funcionários activos. O Super Administrador pode redefinir esse valor por empresa.
+- O sistema impede reduzir o limite para um valor inferior ao número de funcionários activos já registados.
+- Funcionários inactivos não contam para o limite. A validação do servidor é aplicada quando um funcionário é criado ou activado.
+- O limite incide sobre os registos do módulo Recursos Humanos (hr_employees), não sobre o número de contas de acesso em company_users.
+
+Notas sobre previsão:
+- Usa snapshots guardados em executive_report_history; não lê movimentos actuais em tempo real nem substitui o relatório executivo.
+- Média ponderada com peso crescente para os meses mais recentes, até um máximo de seis meses.
+- O mês projectado é o mês imediatamente posterior ao último mês completo existente no histórico.
+
+
+V47.19.62 — PACOTES E LIMITES DE FUNCIONÁRIOS
+- Administração Global permite atribuir pacote Básico (5), Standard (10), Profissional (20) ou Empresarial (50).
+- É possível definir um limite personalizado por empresa; este prevalece apenas nessa empresa.
+- Deixar o limite personalizado vazio repõe o limite predefinido do pacote.
+- Executar V47_19_62_PACOTES_E_LIMITES_FUNCIONARIOS.sql no Supabase antes de publicar o novo index.html.
+- A regra continua a aplicar-se aos funcionários activos em public.hr_employees.
+
+
+V47.19.63 — COMPRESSÃO AUTOMÁTICA DE FOTOGRAFIAS
+- Fotografias de produtos convertidas localmente para WebP antes do upload.
+- Imagem principal limitada a 180 KB (ou limite inferior definido para a empresa), com redimensionamento até 1200 px.
+- Miniaturas limitadas a 60 KB e 360 px.
+- Logótipos de empresas convertidos para WebP e limitados a 180 KB.
+- A compressão ocorre no navegador; o fluxo offline de fotografias de produtos continua a guardar o ficheiro já comprimido.
+- Não é necessária migração SQL para esta melhoria.
+- A faixa de 60–180 KB é uma meta operacional: imagens originais muito pequenas podem ficar abaixo de 60 KB para evitar aumentar artificialmente o ficheiro.
+
+V47.19.64 — CENTRO DE GESTÃO DE LICENÇAS E SUBSCRIÇÕES
+- Reorganiza a Administração Global com um Centro de Gestão de Licenças e Subscrições e atalhos para as áreas principais.
+- Mantém a gestão existente de empresas, validade, renovações, pagamentos e histórico de licenças.
+- Mantém os controlos existentes de limite de funcionários por pacote e limite personalizado por empresa.
+- Acrescenta indicadores com a quantidade de empresas atribuídas aos pacotes Básico, Standard, Profissional e Empresarial, além do total com pacote atribuído.
+- Mantém os controlos existentes de autorização de upload de fotografias e de downloads/exportações por empresa.
+- Os indicadores de pacotes são calculados a partir da resposta da RPC superadmin_list_company_employee_limits; empresas sem associação retornada não são contabilizadas como pacote.
+- Não foi criada migração SQL adicional: a versão reutiliza as RPCs e tabelas já introduzidas nas migrações anteriores (incluindo V47.19.13 e V47.19.62). Se alguma RPC de permissões ainda não existir no projecto, a respectiva área continuará a apresentar o erro de configuração até a migração correspondente ser aplicada.
+- Acesso visual e operações continuam reservados ao Super Administrador, conforme os controlos existentes. A protecção efectiva depende das RPCs e políticas RLS já instaladas no Supabase.
+- Cache PWA actualizado para V47.19.64.
+
+
+V47.19.65 — INTERFACE LIMPA
+- Removido o tratamento visual amarelo das caixas informativas (.notice) em todos os módulos.
+- O texto das mensagens foi preservado, incluindo notas explicativas dentro dos formulários.
+- Mensagens de erro, sucesso, validação, segurança e alertas funcionais não foram removidas nem alteradas.
+- Sem migração SQL.

@@ -408,6 +408,7 @@ html[data-pg-theme="dark"] .notice{background:transparent!important;color:var(--
 
    <section id="page-sales" class="page hidden">
     <div class="pagehead"><div><h1>Vendas</h1><div class="muted">Registar venda de produtos físicos ou serviços</div></div><button onclick="openSale()">+ Registar venda</button></div>
+    <div class="cards" style="margin-bottom:14px"><div class="card"><div class="muted">Vendas pendentes de sincronização</div><div class="num" id="salesPendingCount">0</div></div><div class="card"><div class="muted">Valor pendente (MZN)</div><div class="num" id="salesPendingAmount">0,00</div></div><div class="card"><div class="muted">Estado da sincronização</div><div class="num" id="salesSyncState" style="font-size:16px">A verificar</div></div></div>
     <div class="panel tablewrap"><table><thead><tr><th>Data</th><th>Filial</th><th>Descrição</th><th>Cliente</th><th>Quantidade</th><th>Valor (MZN)</th><th>Estado</th></tr></thead><tbody id="salesBody"></tbody></table></div>
    </section>
 
@@ -1181,9 +1182,24 @@ function makeLocalId(){
 }
 async function refreshOfflinePendingSales(){
  const all=await offlineGetSales();
- offlinePendingSales=all.filter(x=>x.status==='pendente'&&(!companyId||x.company_id===companyId));
- const pendingRows=offlinePendingSales.map(x=>({...x.payload,id:x.local_id,created_at:x.created_at,sync_status:'pendente'}));
- sales=(sales||[]).filter(x=>!x.sync_status).concat(pendingRows);
+ // A fila local é a fonte de verdade para o estado de sincronização.
+ // Mesclar por ID impede que a mesma venda apareça duas vezes e garante
+ // que uma venda ainda pendente nunca seja apresentada como Completed.
+ const companyQueue=all.filter(x=>x.company_id===companyId);
+ const pending=companyQueue.filter(x=>x.status==='pendente');
+ offlinePendingSales=pending;
+ const rowsById=new Map();
+ for(const row of (sales||[])){
+  if(!row||!row.id)continue;
+  rowsById.set(String(row.id),{...row,sync_status:'completed'});
+ }
+ for(const item of pending){
+  const payload=item.payload||{};
+  const id=String(item.local_id||payload.id||'');
+  if(!id)continue;
+  rowsById.set(id,{...payload,...(rowsById.get(id)||{}),...payload,id:item.local_id||payload.id,created_at:payload.created_at||item.created_at||payload.occurred_at,sync_status:'pendente'});
+ }
+ sales=Array.from(rowsById.values()).sort((a,b)=>new Date(b.created_at||b.occurred_at||0)-new Date(a.created_at||a.occurred_at||0));
  renderSales();loadDashboard();loadReports();
 }
 async function sincronizarVendasPendentes(){
@@ -1221,6 +1237,8 @@ async function sincronizarVendasPendentes(){
     }
    }catch(e){/* permanece pendente para nova tentativa */}
   }
+  // Recarrega a fila local: só desaparecem do estado Pending os registos cuja gravação remota foi confirmada.
+  if(sent){await refreshOfflinePendingSales();}
   // Depois de sincronizar as linhas, tenta lançar cada recibo completo na Tesouraria.
   // A função SQL é idempotente: repetir esta chamada não duplica o movimento.
   const receiptGroups = new Map();
@@ -2880,11 +2898,11 @@ function loadDashboard(){
  renderProductExpiryAlerts();
  $('kProducts').textContent=(companyType==='services'?services:products).filter(p=>p.active!==false).length;
  $('kClients').textContent=clients.length;$('kSales').textContent=(companyType==='services'?orders:sales).filter(s=>s.status!=='cancelled').length;
- $('kRevenue').textContent=money(sales.filter(s=>s.status!=='cancelled').reduce((a,s)=>a+Number(s.amount||0),0));
+ $('kRevenue').textContent=money(sales.filter(s=>s.status!=='cancelled'&&s.sync_status!=='pendente').reduce((a,s)=>a+Number(s.amount||0),0));
  // Indicadores do mês corrente: usar apenas registos não cancelados e datas locais.
  const today=financeLocalISO(),monthStart=today.slice(0,8)+'01';
  const inPeriod=(row,from,to)=>{const d=String(row.created_at||row.occurred_at||row.expense_date||'').slice(0,10);return d.length===10&&d>=from&&d<=to};
- const validMonthSales=sales.filter(x=>x.status!=='cancelled'&&inPeriod(x,monthStart,today));
+ const validMonthSales=sales.filter(x=>x.status!=='cancelled'&&x.sync_status!=='pendente'&&inPeriod(x,monthStart,today));
  const validTodaySales=validMonthSales.filter(x=>String(x.created_at||'').slice(0,10)===today);
  const validMonthExpenses=expenses.filter(x=>x.status!=='cancelled'&&inPeriod(x,monthStart,today));
  const todayRevenue=validTodaySales.reduce((a,x)=>a+Number(x.amount||0),0);
@@ -4007,7 +4025,14 @@ async function deleteClient(id){
  await logActivity('delete','clients',id,'Removeu o cliente '+client.name);toast('Cliente removido com sucesso.');await loadAll();
 }
 function renderSuppliers(){$('suppliersBody').innerHTML=suppliers.map(c=>`<tr><td>${esc(c.name)}${c.sync_status==='pendente'?'<br><small style="color:#a65b00">Pendente offline</small>':''}</td><td>${esc(c.phone||'—')}</td><td>${esc(c.email||'—')}</td><td>${esc(c.nuit||'—')}</td></tr>`).join('')}
-function renderSales(){$('salesBody').innerHTML=sales.map(s=>`<tr><td>${new Date(s.created_at).toLocaleDateString('pt-MZ')}</td><td>${esc(branchName(s.branch_id))}</td><td>${esc(s.description||'Venda')}</td><td>${esc(s.customer_name||'Consumidor final')}</td><td>${esc(s.quantity)}</td><td>${money(s.amount)}</td><td>${s.sync_status==='pendente'?'<span style="color:#a65b00;font-weight:700">Pendente (offline)</span>':esc(s.status||'completed')}</td></tr>`).join('')}
+function renderSales(){
+ const pending=sales.filter(s=>s.sync_status==='pendente');
+ const count=$('salesPendingCount'),amount=$('salesPendingAmount'),state=$('salesSyncState');
+ if(count)count.textContent=String(pending.length);
+ if(amount)amount.textContent=money(pending.reduce((a,s)=>a+Number(s.amount||0),0));
+ if(state)state.textContent=!navigator.onLine?'Offline':pending.length?'Aguardando envio':'Sincronizado';
+ $('salesBody').innerHTML=sales.map(s=>{const pendingSync=s.sync_status==='pendente';const date=s.created_at||s.occurred_at;return `<tr><td>${date?progestFormatDateTime(date):'—'}</td><td>${esc(branchName(s.branch_id))}</td><td>${esc(s.description||'Venda')}</td><td>${esc(s.customer_name||'Consumidor final')}</td><td>${esc(s.quantity)}</td><td>${money(s.amount)}</td><td>${pendingSync?'<span style="color:#a65b00;font-weight:700">Pending</span>':`<span style="color:#167647;font-weight:700">Completed</span>`}</td></tr>`}).join('')||'<tr><td colspan="7">Ainda não existem vendas.</td></tr>';
+}
 function renderPurchases(){$('purchasesBody').innerHTML=purchases.map(p=>`<tr><td>${esc(p.purchase_date||'')}</td><td>${esc(branchName(p.branch_id))}</td><td>${esc(p.invoice_number||'—')}</td><td>${esc(suppliers.find(s=>s.id===p.supplier_id)?.name||'—')}</td><td>${money(p.total)}</td><td>${p.sync_status==='pendente'?'<span style="color:#a65b00;font-weight:700">Pendente offline</span>':esc(p.status)}</td><td>${p.status==='pending'&&p.sync_status!=='pendente'?`<button onclick="receivePurchase('${p.id}')">Confirmar recepção</button>`:'—'}</td></tr>`).join('')}
 function renderOrders(){$('ordersBody').innerHTML=orders.map(o=>`<tr><td>${esc(o.order_number||'—')}</td><td>${esc(branchName(o.branch_id))}</td><td>${esc(o.customer_name||'—')}</td><td>${esc(o.description||'')}</td><td>${esc(o.due_date||'—')}</td><td>${money(o.total_amount)}</td><td>${o.sync_status==='pendente'?'<span style="color:#a65b00;font-weight:700">Pendente offline</span>':`<select aria-label="Estado da encomenda" onchange="updateOrderStatus('${o.id}',this.value)"><option value="pending" ${o.status==='pending'?'selected':''}>Pendente</option><option value="in_production" ${o.status==='in_production'?'selected':''}>Em produção</option><option value="completed" ${o.status==='completed'?'selected':''}>Terminado</option><option value="delivered" ${o.status==='delivered'?'selected':''}>Entregue</option></select>`}</td></tr>`).join('')}
 async function updateOrderStatus(id,status){
