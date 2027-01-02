@@ -187,6 +187,12 @@ html[data-pg-theme="dark"] body{background:#111827!important}html[data-pg-theme=
 .pg-recommendations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pg-recommendation{background:var(--card-bg,#fff);border:1px solid var(--border,#e5eaf0);border-radius:11px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}.pg-recommendation>div{font-size:13px;line-height:1.45}.pg-recommendation small{font-size:12px;color:var(--muted,#667085);line-height:1.4}.pg-diagnostic-panel{padding:14px}.pg-diagnostic-panel .pagehead{margin-bottom:12px}@media(max-width:650px){.pg-recommendations{grid-template-columns:1fr}}
 </style>
 
+
+<style id="progest-clean-notices-v47-19-65">
+/* V47.19.65: interface mais limpa; manter integralmente o texto e o comportamento dos avisos. */
+.notice{background:transparent!important;color:var(--text,#263445)!important;border:0!important;border-left:0!important;box-shadow:none!important;padding:4px 0!important;border-radius:0!important;margin:8px 0!important}
+html[data-pg-theme="dark"] .notice{background:transparent!important;color:var(--text,#e5e7eb)!important;border:0!important}
+</style>
 </head>
 <body>
 <div id="progestLaunchSplash" aria-label="A iniciar ProGest MZ">
@@ -1058,7 +1064,8 @@ async function offlineGetPendingRecords(){
 }
 async function offlineQueueRecord(table,payload){
  const local_id=payload.id||makeLocalId();
- const record={local_id,company_id:companyId,table,payload:{...payload,id:local_id},status:'pendente',created_at:new Date().toISOString()};
+ const captured=progestCaptureTimestamp();
+ const record={local_id,company_id:companyId,table,payload:{...payload,id:local_id},status:'pendente',created_at:payload.created_at||captured.occurred_at,occurred_at:payload.created_at||captured.occurred_at,timestamp_source:payload.created_at?'operation_payload':'device',device_timezone:captured.device_timezone,display_timezone:'Africa/Maputo'};
  try{
   const db=await openOfflineDB();
   await new Promise((resolve,reject)=>{
@@ -1116,13 +1123,23 @@ async function sincronizarRegistosPendentes(){
       const result=await sb.from(table).insert(item.payload);
       if(result.error&&!await checkRemoteRow(table,item.local_id))throw result.error;
      }
-     item.status='enviado';item.sent_at=new Date().toISOString();await offlineUpdateQueuedRecord(item);
+     item.status='enviado';item.sent_at=new Date().toISOString();item.synced_at=item.sent_at;item.display_timezone='Africa/Maputo';await offlineUpdateQueuedRecord(item);
      if(item.photo_asset_id)await offlineAssetDelete(item.photo_asset_id);sent++;
     }catch(e){console.warn('Registo offline permanece pendente ('+table+'):',e);}
    }
   }
   if(sent){toast(sent+' registo(s) offline sincronizado(s).');await loadAll();}
  }catch(e){console.warn('Sincronização offline:',e)}finally{syncingPendingRecords=false}
+}
+// Padrão de data/hora ProGest MZ: instante ISO inequívoco + metadados locais para auditoria offline.
+function progestCaptureTimestamp(){
+ const d=new Date();
+ return {occurred_at:d.toISOString(),timezone:'Africa/Maputo',device_timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'desconhecido',offset_minutes:-d.getTimezoneOffset(),source:'device'};
+}
+function progestFormatDateTime(value){
+ if(!value)return '—';
+ const d=new Date(value);if(Number.isNaN(d.getTime()))return '—';
+ return new Intl.DateTimeFormat('pt-MZ',{timeZone:'Africa/Maputo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(d);
 }
 async function offlineSaveSale(record){return offlineStorePut(PROGEST_OFFLINE_SALES_STORE,record)}
 async function offlineUpdateSale(record){return offlineStorePut(PROGEST_OFFLINE_SALES_STORE,record)}
@@ -1181,17 +1198,25 @@ async function sincronizarVendasPendentes(){
   let sent=0;
   for(const item of pending){
    try{
-    const result=await sb.from('sales').insert(item.payload);
+    const salePayload={...item.payload};
+    const originalAt=salePayload.occurred_at||item.occurred_at||salePayload.created_at||item.created_at||null;
+    if(originalAt){salePayload.occurred_at=originalAt;salePayload.created_at=salePayload.created_at||originalAt;}
+    salePayload.timestamp_source=salePayload.timestamp_source||item.timestamp_source||'device';
+    salePayload.device_timezone=salePayload.device_timezone||item.device_timezone||Intl.DateTimeFormat().resolvedOptions().timeZone||'desconhecido';
+    salePayload.display_timezone='Africa/Maputo';
+    // synced_at deve ser preenchido pelo servidor/trigger; não usar o relógio do dispositivo.
+    delete salePayload.synced_at;
+    const result=await sb.from('sales').insert(salePayload);
     if(result.error){
      // Se o servidor recebeu a venda mas a resposta se perdeu, o mesmo ID evita duplicação.
      const check=await sb.from('sales').select('id').eq('id',item.local_id).eq('company_id',companyId).maybeSingle();
      if(check.error||!check.data)continue;
     }
-    item.status='enviado';item.sent_at=new Date().toISOString();
+    item.status='enviado';item.sent_at=new Date().toISOString();item.synced_at=item.sent_at;item.display_timezone='Africa/Maputo';
     await offlineUpdateSale(item);sent++;
     if(!item.activity_logged){
      const p=item.payload||{};
-     await logActivity('create','sales',p.id||item.local_id,'Registou venda: '+(p.description||'Venda')+' — '+Number(p.amount||0).toLocaleString('pt-MZ')+' MZN',{sale_group_id:p.sale_group_id||null,receipt_number:p.receipt_number||null,payment_method:p.payment_method||null,customer_name:p.customer_name||'Consumidor final'});
+     await logActivity('create','sales',p.id||item.local_id,'Registou venda: '+(p.description||'Venda')+' — '+Number(p.amount||0).toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'})+' MZN',{sale_group_id:p.sale_group_id||null,receipt_number:p.receipt_number||null,payment_method:p.payment_method||null,customer_name:p.customer_name||'Consumidor final'});
      item.activity_logged=true;await offlineUpdateSale(item);
     }
    }catch(e){/* permanece pendente para nova tentativa */}
@@ -1261,6 +1286,41 @@ function createAuthStorage(remember){
  const memory=new Map();
  return {getItem:async k=>memory.has(k)?memory.get(k):null,setItem:async(k,v)=>{memory.set(k,v)},removeItem:async k=>{memory.delete(k)}};
 }
+// Gestão de sessão: renovar tokens perto da expiração sem encerrar sessões por inactividade.
+let progestSessionMaintenanceStarted=false,progestRefreshInFlight=false;
+async function maintainProGestSession(reason='periodic'){
+ if(!sb?.auth||!navigator.onLine||progestRefreshInFlight)return;
+ progestRefreshInFlight=true;
+ try{
+  const current=await withTimeout(sb.auth.getSession(),12000,'A verificação da sessão');
+  if(current?.error)throw current.error;
+  const active=current?.data?.session||null;
+  if(!active?.user?.id){session=null;return;}
+  session=active;
+  const expiresAt=Number(active.expires_at||0);
+  const remaining=expiresAt?expiresAt-Math.floor(Date.now()/1000):0;
+  // O autoRefreshToken do Supabase continua activo; esta verificação cobre retorno
+  // de suspensão/hibernação do dispositivo e tenta renovar apenas perto da expiração.
+  if(remaining>0&&remaining<=300){
+   const refreshed=await withTimeout(sb.auth.refreshSession(),15000,'A renovação da sessão');
+   if(refreshed?.error)throw refreshed.error;
+   if(refreshed?.data?.session?.user?.id)session=refreshed.data.session;
+  }
+ }catch(error){
+  console.warn('ProGest: manutenção da sessão ('+reason+'):',error);
+  // Falha transitória de rede não deve terminar a sessão nem limpar dados locais.
+  if(!navigator.onLine)return;
+ }finally{progestRefreshInFlight=false;}
+}
+function startProGestSessionMaintenance(){
+ if(progestSessionMaintenanceStarted)return;
+ progestSessionMaintenanceStarted=true;
+ setInterval(()=>maintainProGestSession('periodic'),60000);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')maintainProGestSession('visibility');});
+ window.addEventListener('focus',()=>maintainProGestSession('focus'));
+ window.addEventListener('online',()=>maintainProGestSession('online'));
+}
+
 function initSupabase(){
  if(location.hash.includes('type=recovery') || new URLSearchParams(location.search).get('type')==='recovery'){
   passwordRecoveryMode=true;
@@ -1292,6 +1352,7 @@ function initSupabase(){
  if(!remember){for(const k of Object.keys(localStorage)){if(/^sb-.+-auth-token$/.test(k))localStorage.removeItem(k);}}
  const authStorage=createAuthStorage(remember);
  sb=window.supabase.createClient(url,key,{auth:{autoRefreshToken:true,persistSession:true,storage:authStorage,detectSessionInUrl:true}});
+ startProGestSessionMaintenance();
  show($('login'));
  $('loginmsg').textContent=remember?'A verificar o acesso memorizado neste dispositivo...':'Introduza as suas credenciais para iniciar sessão.';
  // IMPORTANTE: não executar operações assíncronas do Supabase dentro deste callback.
@@ -1386,9 +1447,15 @@ async function signIn(){
   initSupabase();
   $('loginmsg').textContent='A verificar as credenciais no Supabase...';
   const result=await withTimeout(sb.auth.signInWithPassword({email,password}),20000,'A autenticação');
-  if(result.error){$('loginmsg').textContent='Não foi possível entrar: '+errText(result.error);return}
-  if(!result.data?.session){$('loginmsg').textContent='O Supabase não devolveu uma sessão. Confirme o e-mail e a palavra-passe.';return}
-  session=result.data.session;
+  if(!result || result.error){$('loginmsg').textContent='Não foi possível entrar: '+errText(result?.error||new Error('Resposta vazia do serviço de autenticação.'));return}
+  const authenticatedSession=result.data?.session||null;
+  const authenticatedUser=result.data?.user||authenticatedSession?.user||null;
+  if(!authenticatedSession || !authenticatedUser?.id){
+   session=null;
+   $('loginmsg').textContent='O Supabase não devolveu uma sessão de utilizador válida. Confirme as credenciais e tente novamente.';
+   return;
+  }
+  session=authenticatedSession;
   $('loginmsg').textContent='Credenciais confirmadas. A carregar a sua empresa...';
   await startApp();
  }catch(e){
@@ -1780,7 +1847,7 @@ async function loadBranchTransfers(){
   const status={draft:'Rascunho',in_transit:'Em trânsito',received:'Recebida',cancelled:'Cancelada'}[t.status]||t.status;
   const send=t.status==='draft'?`<button onclick="sendBranchTransfer('${t.id}')">Enviar</button>`:'';
   const receive=t.status==='in_transit'?`<button onclick="receiveBranchTransfer('${t.id}')">Confirmar recepção</button>`:'';
-  return `<tr><td>${t.created_at?new Date(t.created_at).toLocaleString('pt-MZ'):'—'}</td><td>${esc(src)}</td><td>${esc(dst)}</td><td><span class="badge">${esc(status)}</span></td><td>${esc(t.notes||'—')}</td><td><div class="actions">${send}${receive}<button class="secondary" onclick="viewBranchTransferItems('${t.id}')">Ver itens</button></div></td></tr>`;
+  return `<tr><td>${t.created_at?new Date(t.created_at).toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'}):'—'}</td><td>${esc(src)}</td><td>${esc(dst)}</td><td><span class="badge">${esc(status)}</span></td><td>${esc(t.notes||'—')}</td><td><div class="actions">${send}${receive}<button class="secondary" onclick="viewBranchTransferItems('${t.id}')">Ver itens</button></div></td></tr>`;
  }).join('')||'<tr><td colspan="6">Ainda não existem transferências.</td></tr>';
  note.textContent=rows.length+' transferência(s) encontrada(s).';
 }
@@ -2053,7 +2120,7 @@ async function loadExecutiveLicenseDashboard(){
  companies.filter(c=>c.created_at&&new Date(c.created_at).getFullYear()===year).forEach(c=>monthlyCompanies[new Date(c.created_at).getMonth()]++);
  executiveDashboardData={payments,companies,monthlyRevenue,monthlyCompanies,year};
  drawExecutiveBars('execRevenueChart',monthlyRevenue,labels);drawExecutiveBars('execCompaniesChart',monthlyCompanies,labels);
- if(msg)msg.textContent='Indicadores actualizados em '+now.toLocaleString('pt-MZ')+'. Valores de moedas diferentes são apresentados separadamente no histórico; o gráfico financeiro considera apenas MZN. Pagamentos pendentes representam renovações sem valor registado.';
+ if(msg)msg.textContent='Indicadores actualizados em '+now.toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'})+'. Valores de moedas diferentes são apresentados separadamente no histórico; o gráfico financeiro considera apenas MZN. Pagamentos pendentes representam renovações sem valor registado.';
 }
 function exportExecutiveDashboardCSV(){
  if(!isSuperAdmin)return toast('Acesso reservado ao Super Administrador.');
@@ -2260,8 +2327,8 @@ async function loadActivityHistory(append=false){
   const r=await q;if(r.error)throw r.error;
   const rows=r.data||[];auditRowsCache=append?auditRowsCache.concat(rows):rows;auditHasMore=rows.length===auditPageSize;auditOffset+=rows.length;
   const companiesSeen=new Set(auditRowsCache.map(x=>x.company_id).filter(Boolean));
-  $('auditCount').textContent=auditRowsCache.length.toLocaleString('pt-MZ');$('auditCompanyCount').textContent=companiesSeen.size.toLocaleString('pt-MZ');$('auditLastActivity').textContent=auditRowsCache[0]?.created_at?new Date(auditRowsCache[0].created_at).toLocaleDateString('pt-MZ'):'—';
-  body.innerHTML=auditRowsCache.map((x,i)=>{const meta=x.metadata&&typeof x.metadata==='object'?JSON.stringify(x.metadata,null,2):String(x.metadata||'');const company=auditCompanyNames[x.company_id]||(x.company_id===companyId?companyName:(x.company_id||'—'));return `<tr><td>${esc(new Date(x.created_at).toLocaleString('pt-MZ'))}</td><td>${esc(company)}</td><td>${esc(x.actor_name||x.user_id||'Utilizador')}</td><td>${esc(x.action_type||'—')}</td><td>${esc(x.module_name||'—')}</td><td>${esc(x.description||'—')}</td><td><button class="secondary" type="button" onclick="showAuditDetails(${i})">Ver</button></td></tr>`}).join('')||'<tr><td colspan="7">Não existem actividades para os filtros seleccionados.</td></tr>';
+  $('auditCount').textContent=auditRowsCache.length.toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'});$('auditCompanyCount').textContent=companiesSeen.size.toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'});$('auditLastActivity').textContent=auditRowsCache[0]?.created_at?new Date(auditRowsCache[0].created_at).toLocaleDateString('pt-MZ'):'—';
+  body.innerHTML=auditRowsCache.map((x,i)=>{const meta=x.metadata&&typeof x.metadata==='object'?JSON.stringify(x.metadata,null,2):String(x.metadata||'');const company=auditCompanyNames[x.company_id]||(x.company_id===companyId?companyName:(x.company_id||'—'));return `<tr><td>${esc(new Date(x.created_at).toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'}))}</td><td>${esc(company)}</td><td>${esc(x.actor_name||x.user_id||'Utilizador')}</td><td>${esc(x.action_type||'—')}</td><td>${esc(x.module_name||'—')}</td><td>${esc(x.description||'—')}</td><td><button class="secondary" type="button" onclick="showAuditDetails(${i})">Ver</button></td></tr>`}).join('')||'<tr><td colspan="7">Não existem actividades para os filtros seleccionados.</td></tr>';
   $('auditOlderBtn').disabled=!auditHasMore;
   msg.textContent=`${auditRowsCache.length} actividade(s) carregada(s)${auditHasMore?' — existem mais registos disponíveis.':''}`;
  }catch(e){msg.textContent='Não foi possível consultar a auditoria: '+errText(e)+'. Confirme as permissões SELECT da tabela activity_logs no Supabase.';if(!append)body.innerHTML='<tr><td colspan="7">Consulta não autorizada ou indisponível.</td></tr>';}
@@ -2280,7 +2347,7 @@ function showAuditDetails(index){
  const company=auditCompanyNames[x.company_id]||(x.company_id===companyId?companyName:x.company_id||'—');
  const meta=x.metadata&&typeof x.metadata==='object'?x.metadata:{};
  const metaRows=Object.entries(meta).map(([k,v])=>`<div style="display:grid;grid-template-columns:minmax(105px,.8fr) minmax(0,1.5fr);gap:10px;padding:10px 0;border-bottom:1px solid #e5e7eb"><strong style="overflow-wrap:anywhere">${esc(String(k).replace(/_/g,' '))}</strong><span style="overflow-wrap:anywhere">${esc(typeof v==='object'&&v!==null?JSON.stringify(v):String(v??'—'))}</span></div>`).join('');
- const when=x.created_at?new Date(x.created_at).toLocaleString('pt-MZ'):'—';
+ const when=x.created_at?new Date(x.created_at).toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'}):'—';
  const detailsHtml=`
  <div style="display:grid;gap:12px">
   <div style="background:#f1f5f9;border-radius:12px;padding:14px">
@@ -2460,7 +2527,7 @@ async function loadReceivablesOfflineSnapshot(){
  receivableRows=value.rows;window.receivableAccounts=value.accounts||[];renderReceivables();checkReceivableDueAlerts(false);
  const total=receivableRows.reduce((v,r)=>v+Number(r.amount||0),0),paid=receivableRows.reduce((v,r)=>v+Number(r.paid||0),0),balance=receivableRows.reduce((v,r)=>v+Number(r.balance||0),0);
  if($('arCount'))$('arCount').textContent=receivableRows.length;if($('arTotal'))$('arTotal').textContent=money(total)+' MT';if($('arPaid'))$('arPaid').textContent=money(paid)+' MT';if($('arBalance'))$('arBalance').textContent=money(balance)+' MT';
- const stamp=value.saved_at?new Date(value.saved_at).toLocaleString('pt-MZ'):'data desconhecida';if($('arMessage'))$('arMessage').textContent=`A mostrar cópia offline guardada em ${stamp}. Os pagamentos e alterações feitos noutros dispositivos podem ainda não estar sincronizados.`;
+ const stamp=value.saved_at?new Date(value.saved_at).toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'}):'data desconhecida';if($('arMessage'))$('arMessage').textContent=`A mostrar cópia offline guardada em ${stamp}. Os pagamentos e alterações feitos noutros dispositivos podem ainda não estar sincronizados.`;
  return true;
 }
 async function loadReceivables(){
@@ -2577,7 +2644,7 @@ function renderTreasury(){
  $('trAccountCount').textContent=treasuryAccounts.filter(a=>a.is_active).length;
  $('trTotalMzn').textContent=money(Object.values(balances).reduce((x,y)=>x+y,0));
  $('trAccountsBody').innerHTML=treasuryAccounts.map(a=>`<tr><td>${esc(a.name)}</td><td>${esc(a.account_type)}</td><td>${esc(a.currency_code)}</td><td>${money(treasuryMovements.filter(m=>m.account_id===a.id).reduce((s,m)=>s+(m.direction==='in'?1:-1)*Number(m.amount||0),0))} ${esc(a.currency_code)}</td><td>${a.is_active?'Activa':'Inactiva'}</td></tr>`).join('')||'<tr><td colspan="5">Ainda não existem contas.</td></tr>';
- $('trMovementsBody').innerHTML=treasuryMovements.map(m=>`<tr><td>${new Date(m.occurred_at).toLocaleString('pt-MZ')}</td><td>${esc(treasuryAccounts.find(a=>a.id===m.account_id)?.name||'—')}</td><td>${esc(m.description||'')}</td><td>${esc(m.transaction_type)} · ${m.direction==='in'?'Entrada':'Saída'}</td><td>${money(m.amount)} ${esc(m.currency_code)}</td><td>${money(m.amount_mzn)} MZN</td><td>${m.reconciled_at?'Conciliado':(m.reverses_transaction_id?'Estorno':m.transfer_id?'Transferência':m.transaction_type==='reversal'?'Reversão':'—')} ${treasuryCanManage&&!m.reconciled_at?`<button class="small secondary" onclick="openTreasuryReconciliation('${m.id}')">Conciliar</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7">Ainda não existem movimentos.</td></tr>';
+ $('trMovementsBody').innerHTML=treasuryMovements.map(m=>`<tr><td>${new Date(m.occurred_at).toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'})}</td><td>${esc(treasuryAccounts.find(a=>a.id===m.account_id)?.name||'—')}</td><td>${esc(m.description||'')}</td><td>${esc(m.transaction_type)} · ${m.direction==='in'?'Entrada':'Saída'}</td><td>${money(m.amount)} ${esc(m.currency_code)}</td><td>${money(m.amount_mzn)} MZN</td><td>${m.reconciled_at?'Conciliado':(m.reverses_transaction_id?'Estorno':m.transfer_id?'Transferência':m.transaction_type==='reversal'?'Reversão':'—')} ${treasuryCanManage&&!m.reconciled_at?`<button class="small secondary" onclick="openTreasuryReconciliation('${m.id}')">Conciliar</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7">Ainda não existem movimentos.</td></tr>';
 }
 async function loadTreasuryCashSessions(){
  if(!companyId||!sb)return;
@@ -2620,7 +2687,7 @@ function showTreasuryCashSession(id){
  const a=treasuryAccounts.find(z=>z.id===x.account_id),t=treasurySessionTotals(x);
  const expected=x.expected_closing_balance_mzn==null?Number(x.opening_balance_mzn)+t.net:Number(x.expected_closing_balance_mzn);
  const diff=x.difference_mzn==null?null:Number(x.difference_mzn);
- const fmtDate=v=>v?new Date(v).toLocaleString('pt-MZ'):'—';
+ const fmtDate=v=>v?new Date(v).toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'}):'—';
  const rows=t.rows.map(m=>`<tr><td>${fmtDate(m.occurred_at)}</td><td>${m.direction==='in'?'Entrada':'Saída'}</td><td>${esc(m.description||m.transaction_type||'Movimento')}</td><td>${money(m.amount_mzn)} MZN</td></tr>`).join('');
  $('trCashSessionDetail').innerHTML=`<h3>Detalhes da sessão — ${esc(a?.name||'Caixa')}</h3>
  <div class="grid2"><div><b>Data:</b> ${esc(x.session_date)}</div><div><b>Estado:</b> ${x.status==='open'?'Aberto':'Fechado'}</div>
@@ -2693,7 +2760,7 @@ function exportTreasuryCashSessionsExcel(){
 function treasuryCashPrintHtml(rows,title){
  const escp=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const body=rows.map(o=>`<tr><td>${escp(o.session.session_date)}</td><td>${escp(o.account)}</td><td>${money(o.session.opening_balance_mzn)}</td><td>${money(o.totals.incoming)}</td><td>${money(o.totals.outgoing)}</td><td>${money(o.expected)}</td><td>${o.session.counted_closing_balance_mzn==null?'—':money(o.session.counted_closing_balance_mzn)}</td><td>${o.difference===''?'—':money(o.difference)}</td><td>${o.session.status==='open'?'Aberto':'Fechado'}</td></tr>`).join('');
- return `<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>${title}</title><style>body{font:12px Arial;margin:22px;color:#172b4d}h1{color:#123d70}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccd3dd;padding:7px;text-align:left}th{background:#edf3fa}.meta{margin:12px 0 20px;color:#555}@media print{button{display:none}}</style></head><body><h1>ProGest MZ — ${title}</h1><div class="meta"><b>${escp(companyName||'Empresa')}</b><br>Emitido: ${new Date().toLocaleString('pt-MZ')}<br>Os totais consideram movimentos registados entre a abertura e o fecho de cada sessão.</div><table><thead><tr><th>Data</th><th>Conta</th><th>Abertura</th><th>Entradas</th><th>Saídas</th><th>Esperado</th><th>Contado</th><th>Diferença</th><th>Estado</th></tr></thead><tbody>${body||'<tr><td colspan="9">Sem sessões.</td></tr>'}</tbody></table><p>Diferença = dinheiro contado − saldo esperado. Este relatório não cria movimentos de ajuste.</p><script>window.onload=()=>setTimeout(()=>window.print(),300)<\\/script></body></html>`;
+ return `<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>${title}</title><style>body{font:12px Arial;margin:22px;color:#172b4d}h1{color:#123d70}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccd3dd;padding:7px;text-align:left}th{background:#edf3fa}.meta{margin:12px 0 20px;color:#555}@media print{button{display:none}}</style></head><body><h1>ProGest MZ — ${title}</h1><div class="meta"><b>${escp(companyName||'Empresa')}</b><br>Emitido: ${new Date().toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'})}<br>Os totais consideram movimentos registados entre a abertura e o fecho de cada sessão.</div><table><thead><tr><th>Data</th><th>Conta</th><th>Abertura</th><th>Entradas</th><th>Saídas</th><th>Esperado</th><th>Contado</th><th>Diferença</th><th>Estado</th></tr></thead><tbody>${body||'<tr><td colspan="9">Sem sessões.</td></tr>'}</tbody></table><p>Diferença = dinheiro contado − saldo esperado. Este relatório não cria movimentos de ajuste.</p><script>window.onload=()=>setTimeout(()=>window.print(),300)<\\/script></body></html>`;
 }
 function printTreasuryCashSessions(){
  if(!treasuryCashSessions.length){toast('Não existem sessões para imprimir.');return;}
@@ -2703,9 +2770,9 @@ function printTreasuryCashSession(id){
  const o=treasuryCashReportRows().find(z=>z.session.id===id);if(!o)return;
  const x=o.session,t=o.totals,a=o.account;
  const detail=`<h2>Detalhe da sessão</h2><p><b>Conta:</b> ${a}<br><b>Data:</b> ${x.session_date}<br><b>Aberto em:</b> ${x.opened_at||'—'}<br><b>Fechado em:</b> ${x.closed_at||'—'}<br><b>Responsável abertura (ID):</b> ${x.opened_by||'—'}<br><b>Responsável fecho (ID):</b> ${x.closed_by||'—'}<br><b>Observações:</b> ${x.notes||'—'}</p><p><b>Abertura:</b> ${money(x.opening_balance_mzn)} MZN | <b>Entradas:</b> ${money(t.incoming)} MZN | <b>Saídas:</b> ${money(t.outgoing)} MZN | <b>Esperado:</b> ${money(o.expected)} MZN | <b>Contado:</b> ${x.counted_closing_balance_mzn==null?'—':money(x.counted_closing_balance_mzn)+' MZN'} | <b>Diferença:</b> ${o.difference===''?'—':money(o.difference)+' MZN'}</p>`;
- const movements=t.rows.map(m=>`<tr><td>${new Date(m.occurred_at).toLocaleString('pt-MZ')}</td><td>${m.direction==='in'?'Entrada':'Saída'}</td><td>${m.description||m.transaction_type||''}</td><td>${money(m.amount_mzn)}</td></tr>`).join('');
+ const movements=t.rows.map(m=>`<tr><td>${new Date(m.occurred_at).toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'})}</td><td>${m.direction==='in'?'Entrada':'Saída'}</td><td>${m.description||m.transaction_type||''}</td><td>${money(m.amount_mzn)}</td></tr>`).join('');
  const w=window.open('','_blank');if(!w)return toast('Permita janelas pop-up para gerar o PDF.');
- w.document.open();w.document.write(`<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Fecho de caixa ${x.session_date}</title><style>body{font:12px Arial;margin:22px;color:#172b4d}h1{color:#123d70}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccd3dd;padding:7px;text-align:left}th{background:#edf3fa}</style></head><body><h1>ProGest MZ — Fecho de Caixa</h1><p><b>${companyName||'Empresa'}</b></p>${detail}<h2>Movimentos da sessão (${t.rows.length})</h2><table><thead><tr><th>Data/hora</th><th>Tipo</th><th>Descrição</th><th>Valor MZN</th></tr></thead><tbody>${movements||'<tr><td colspan="4">Sem movimentos registados.</td></tr>'}</tbody></table><p>Documento gerado em ${new Date().toLocaleString('pt-MZ')}.</p><script>window.onload=()=>setTimeout(()=>window.print(),300)<\\/script></body></html>`);w.document.close();
+ w.document.open();w.document.write(`<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Fecho de caixa ${x.session_date}</title><style>body{font:12px Arial;margin:22px;color:#172b4d}h1{color:#123d70}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccd3dd;padding:7px;text-align:left}th{background:#edf3fa}</style></head><body><h1>ProGest MZ — Fecho de Caixa</h1><p><b>${companyName||'Empresa'}</b></p>${detail}<h2>Movimentos da sessão (${t.rows.length})</h2><table><thead><tr><th>Data/hora</th><th>Tipo</th><th>Descrição</th><th>Valor MZN</th></tr></thead><tbody>${movements||'<tr><td colspan="4">Sem movimentos registados.</td></tr>'}</tbody></table><p>Documento gerado em ${new Date().toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'})}.</p><script>window.onload=()=>setTimeout(()=>window.print(),300)<\\/script></body></html>`);w.document.close();
 }
 function renderTreasuryCashFlow(initial=false){
  const accountSel=$('trFlowAccount'),branchSel=$('trFlowBranch');
@@ -2973,7 +3040,7 @@ function generateDashboardExecutiveReport(){
  const report={company:companyName||'Empresa',from,to,m,prev,trendRevenue,trendExpense,trendOperating,rows:rows.length,expenseCount:expRows.length,productSales,serviceSales,unknownCost,diagnosis,actions,bestProduct,bestService,topExpense};
  window.pgLastExecutiveReport=report;
  const li=a=>a.map(x=>`<li>${esc(x)}</li>`).join('');
- host.innerHTML=`<div class="notice"><strong>RELATÓRIO EXECUTIVO · ${esc(report.company)}</strong><br>Período: ${dashboardReportDate(from)} a ${dashboardReportDate(to)}<br>Gerado em: ${new Date().toLocaleString('pt-MZ')}</div>
+ host.innerHTML=`<div class="notice"><strong>RELATÓRIO EXECUTIVO · ${esc(report.company)}</strong><br>Período: ${dashboardReportDate(from)} a ${dashboardReportDate(to)}<br>Gerado em: ${new Date().toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'})}</div>
  <div class="cards"><div class="card"><div class="muted">Receitas</div><div class="num">${money(m.revenue)} MT</div><small>Variação vs. período anterior equivalente: ${esc(trendRevenue)}</small></div><div class="card"><div class="muted">Despesas</div><div class="num">${money(m.expenses)} MT</div><small>Variação: ${esc(trendExpense)}</small></div><div class="card"><div class="muted">Resultado operacional estimado</div><div class="num">${money(m.operating)} MT</div><small>Variação: ${esc(trendOperating)}</small></div><div class="card"><div class="muted">Margem operacional estimada</div><div class="num">${m.margin===null?'—':m.margin.toFixed(1).replace('.',',')+'%'}</div><small>Resultado estimado sobre receitas</small></div></div>
  <h3>1. Resumo e evolução</h3><p>Foram analisadas ${rows.length} venda(s) válida(s) e ${expRows.length} despesa(s). As receitas foram ${money(m.revenue)} MT e as despesas ${money(m.expenses)} MT. O resultado operacional estimado é ${money(m.operating)} MT (${operatingLabel}). Comparação com os ${periodDays} dia(s) imediatamente anteriores: receitas ${esc(trendRevenue)}, despesas ${esc(trendExpense)} e resultado ${esc(trendOperating)}.</p>
  <h3>2. Onde a empresa está a ganhar</h3><ul>${li([bestProduct?`Maior contribuição bruta estimada por produto: ${bestProduct.name}, ${money(bestProduct.revenue-bestProduct.cost)} MT.`:'Não foi possível identificar um produto com contribuição positiva e custo fiável.',bestService?`Maior facturação de serviços: ${bestService.name}, ${money(bestService.revenue)} MT.`:'Não foram identificadas receitas classificadas como serviços.'])}</ul>
@@ -3234,7 +3301,7 @@ function drawDashboardBars(id,series,labels,noteId){
  const o=dashboardCanvas(id);if(!o)return;const {ctx,w,h}=o;
  const all=series.flatMap(s=>s.values),max=Math.max(1,...all),left=42,right=12,top=14,bottom=38,plotH=h-top-bottom,plotW=w-left-right;
  ctx.font='10px Arial';ctx.textAlign='right';ctx.fillStyle='#667085';ctx.strokeStyle='#e8edf3';
- for(let i=0;i<=4;i++){const y=top+plotH*i/4;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();ctx.fillText(Math.round(max*(4-i)/4).toLocaleString('pt-MZ'),left-6,y+3)}
+ for(let i=0;i<=4;i++){const y=top+plotH*i/4;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();ctx.fillText(Math.round(max*(4-i)/4).toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'}),left-6,y+3)}
  const group=plotW/Math.max(1,labels.length),bw=Math.min(22,group/(series.length+1));
  labels.forEach((label,i)=>{series.forEach((s,j)=>{const v=Number(s.values[i]||0),barH=v/max*(plotH-3),x=left+i*group+group/2+(j-(series.length-1)/2)*(bw+3)-bw/2,y=top+plotH-barH;ctx.fillStyle=s.color;ctx.fillRect(x,y,bw,barH)});ctx.fillStyle='#475467';ctx.textAlign='center';ctx.fillText(label,left+i*group+group/2,h-15)});
  if($(noteId))$(noteId).textContent=series.map(s=>s.label+': '+money(s.values.reduce((a,v)=>a+v,0))).join('  •  ');
@@ -3245,9 +3312,9 @@ function drawDashboardDonut(id,items,noteId){
  const cx=w*.34,cy=h*.48,r=Math.min(83,h*.36),inner=r*.58;let angle=-Math.PI/2;
  items.forEach(it=>{if(it.value<=0)return;const next=angle+it.value/total*Math.PI*2;ctx.beginPath();ctx.arc(cx,cy,r,angle,next);ctx.arc(cx,cy,inner,next,angle,true);ctx.closePath();ctx.fillStyle=it.color;ctx.fill();angle=next});
  ctx.textAlign='left';ctx.font='12px Arial';
- items.forEach((it,i)=>{const y=cy-24+i*26;ctx.fillStyle=it.color;ctx.fillRect(w*.64,y-9,11,11);ctx.fillStyle='#344054';ctx.fillText(it.label,w*.64+17,y);ctx.fillStyle='#667085';ctx.fillText(it.value.toLocaleString('pt-MZ'),w*.64+17,y+13)});
- ctx.textAlign='center';ctx.fillStyle='#123d70';ctx.font='bold 17px Arial';ctx.fillText(total.toLocaleString('pt-MZ'),cx,cy+5);
- if($(noteId))$(noteId).textContent='Total: '+total.toLocaleString('pt-MZ');
+ items.forEach((it,i)=>{const y=cy-24+i*26;ctx.fillStyle=it.color;ctx.fillRect(w*.64,y-9,11,11);ctx.fillStyle='#344054';ctx.fillText(it.label,w*.64+17,y);ctx.fillStyle='#667085';ctx.fillText(it.value.toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'}),w*.64+17,y+13)});
+ ctx.textAlign='center';ctx.fillStyle='#123d70';ctx.font='bold 17px Arial';ctx.fillText(total.toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'}),cx,cy+5);
+ if($(noteId))$(noteId).textContent='Total: '+total.toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'});
 }
 function renderDashboardCharts(){
  const months=Number(val('dashboardPeriod')||6),now=new Date(),keys=[];
@@ -3410,7 +3477,7 @@ async function exportFinancialPDF(){
  const detail=[...rows.map(s=>({date:s.created_at||'',kind:s.product_id&&!s.service_id?'Produto':s.service_id&&!s.product_id?'Serviço':'Sem classificação',description:s.description||'Venda',amount:Number(s.amount||0),group:'Receita'})),...expenseRows.map(e=>({date:e.created_at||'',kind:'Despesa',description:e.description||'Despesa',amount:Number(e.amount||0),group:'Despesa'}))].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
  const detailHtml=detail.map(x=>`<tr><td>${escHtml(x.date?new Date(x.date).toLocaleDateString('pt-MZ'):'—')}</td><td>${escHtml(x.kind)}</td><td>${escHtml(x.description)}</td><td class="num">${fmt(x.amount)}</td></tr>`).join('');
  const reportLogo=await getReportLogoHtml();
- const html=`<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Relatório financeiro - ${escHtml(companyName)}</title><style>body{font:14px Arial,sans-serif;color:#182230;margin:32px}.report-brand{margin-bottom:12px}.report-brand img{max-width:180px;max-height:85px;object-fit:contain}h1{margin-bottom:4px}h2{margin-top:28px;font-size:17px}.muted{color:#667085}.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0}.box{border:1px solid #d0d5dd;padding:12px;border-radius:8px}.value{font-size:19px;font-weight:bold;margin-top:5px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{padding:9px;border-bottom:1px solid #eaecf0;text-align:left}th{background:#f2f4f7}.num{text-align:right;white-space:nowrap}.note{margin-top:24px;padding:12px;background:#f8f9fb;font-size:12px;color:#475467}@media print{body{margin:15mm}.no-print{display:none}}</style></head><body>${reportLogo}<h1>ProGest MZ</h1><div><b>${escHtml(companyName||'Empresa')}</b></div><p class="muted">Relatório financeiro operacional<br>Período: ${escHtml(from)} a ${escHtml(to)}<br>Emitido em: ${new Date().toLocaleString('pt-MZ')}</p><h2>Resumo financeiro</h2><div class="summary"><div class="box">Total de vendas<div class="value">${fmt(total)}</div></div><div class="box">Venda de produtos<div class="value">${fmt(productsTotal)}</div></div><div class="box">Prestação de serviços<div class="value">${fmt(servicesTotal)}</div></div><div class="box">Vendas sem classificação<div class="value">${fmt(unclassifiedTotal)}</div></div><div class="box">Despesas no período<div class="value">${fmt(expenseTotal)}</div></div><div class="box">Saldo simples (vendas - despesas)<div class="value">${fmt(total-expenseTotal)}</div></div></div><h2>Detalhe de movimentos</h2><table><thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th class="num">Valor</th></tr></thead><tbody>${detailHtml||'<tr><td colspan="4">Sem movimentos no período seleccionado.</td></tr>'}</tbody></table><div class="note">Documento de gestão interna. Este resumo operacional não substitui demonstrações financeiras, reconciliação de caixa/bancos nem apuramento fiscal oficial. Vendas sem classificação não foram atribuídas automaticamente a produtos ou serviços.</div><p class="no-print"><button onclick="window.print()">Imprimir / Guardar como PDF</button></p><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
+ const html=`<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Relatório financeiro - ${escHtml(companyName)}</title><style>body{font:14px Arial,sans-serif;color:#182230;margin:32px}.report-brand{margin-bottom:12px}.report-brand img{max-width:180px;max-height:85px;object-fit:contain}h1{margin-bottom:4px}h2{margin-top:28px;font-size:17px}.muted{color:#667085}.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0}.box{border:1px solid #d0d5dd;padding:12px;border-radius:8px}.value{font-size:19px;font-weight:bold;margin-top:5px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{padding:9px;border-bottom:1px solid #eaecf0;text-align:left}th{background:#f2f4f7}.num{text-align:right;white-space:nowrap}.note{margin-top:24px;padding:12px;background:#f8f9fb;font-size:12px;color:#475467}@media print{body{margin:15mm}.no-print{display:none}}</style></head><body>${reportLogo}<h1>ProGest MZ</h1><div><b>${escHtml(companyName||'Empresa')}</b></div><p class="muted">Relatório financeiro operacional<br>Período: ${escHtml(from)} a ${escHtml(to)}<br>Emitido em: ${new Date().toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'})}</p><h2>Resumo financeiro</h2><div class="summary"><div class="box">Total de vendas<div class="value">${fmt(total)}</div></div><div class="box">Venda de produtos<div class="value">${fmt(productsTotal)}</div></div><div class="box">Prestação de serviços<div class="value">${fmt(servicesTotal)}</div></div><div class="box">Vendas sem classificação<div class="value">${fmt(unclassifiedTotal)}</div></div><div class="box">Despesas no período<div class="value">${fmt(expenseTotal)}</div></div><div class="box">Saldo simples (vendas - despesas)<div class="value">${fmt(total-expenseTotal)}</div></div></div><h2>Detalhe de movimentos</h2><table><thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th class="num">Valor</th></tr></thead><tbody>${detailHtml||'<tr><td colspan="4">Sem movimentos no período seleccionado.</td></tr>'}</tbody></table><div class="note">Documento de gestão interna. Este resumo operacional não substitui demonstrações financeiras, reconciliação de caixa/bancos nem apuramento fiscal oficial. Vendas sem classificação não foram atribuídas automaticamente a produtos ou serviços.</div><p class="no-print"><button onclick="window.print()">Imprimir / Guardar como PDF</button></p><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
  const w=window.open('','_blank');if(!w){toast('Permita janelas pop-up para gerar o relatório PDF.');return;}w.document.open();w.document.write(html);w.document.close();
 }
 function downloadCSV(filename, rows){
@@ -3450,20 +3517,20 @@ function renderStockHistory(){
  const from=val('stockFrom'),to=val('stockTo'),type=val('stockTypeFilter'),product=val('stockProductFilter');
  const rows=stockMovements.filter(m=>{const d=String(m.created_at||'').slice(0,10);return(!from||d>=from)&&(!to||d<=to)&&(!type||m.movement_type===type)&&(!product||m.product_id===product)});
  const labels={entry:'Entrada',exit:'Saída',adjustment:'Ajuste'};
- body.innerHTML=rows.length?rows.map(m=>{const p=products.find(x=>x.id===m.product_id);const q=Number(m.quantity||0);return `<tr><td>${m.created_at?new Date(m.created_at).toLocaleString('pt-MZ'):'—'}</td><td>${esc(p?.name||'Produto não encontrado')}</td><td>${esc(labels[m.movement_type]||m.movement_type||'—')}</td><td>${q>0?'+':''}${esc(q)} ${esc(p?.unit||'')}</td><td>${esc(m.created_by||'—')}</td><td>${esc(m.notes||'—')}</td></tr>`}).join(''):'<tr><td colspan="6">Nenhum movimento encontrado para os filtros seleccionados.</td></tr>';
+ body.innerHTML=rows.length?rows.map(m=>{const p=products.find(x=>x.id===m.product_id);const q=Number(m.quantity||0);return `<tr><td>${m.created_at?new Date(m.created_at).toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'}):'—'}</td><td>${esc(p?.name||'Produto não encontrado')}</td><td>${esc(labels[m.movement_type]||m.movement_type||'—')}</td><td>${q>0?'+':''}${esc(q)} ${esc(p?.unit||'')}</td><td>${esc(m.created_by||'—')}</td><td>${esc(m.notes||'—')}</td></tr>`}).join(''):'<tr><td colspan="6">Nenhum movimento encontrado para os filtros seleccionados.</td></tr>';
 }
 async function exportStockHistoryPDF(){
  if(!stockMovements.length)return toast('Carregue primeiro o histórico de movimentos.');
  const from=val('stockFrom')||'Não definida',to=val('stockTo')||'Até hoje',type=val('stockTypeFilter'),product=val('stockProductFilter');
  const rows=stockMovements.filter(m=>{const d=String(m.created_at||'').slice(0,10);return(!val('stockFrom')||d>=val('stockFrom'))&&(!val('stockTo')||d<=val('stockTo'))&&(!type||m.movement_type===type)&&(!product||m.product_id===product)});
  const labels={entry:'Entrada',exit:'Saída',adjustment:'Ajuste'},escH=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const movementHtml=rows.map(m=>{const pr=products.find(p=>p.id===m.product_id);return `<tr><td>${escH(m.created_at?new Date(m.created_at).toLocaleString('pt-MZ'):'—')}</td><td>${escH(pr?.name||'Produto não encontrado')}</td><td>${escH(labels[m.movement_type]||m.movement_type)}</td><td>${escH(m.quantity)} ${escH(pr?.unit||'')}</td><td>${escH(m.created_by||'—')}</td><td>${escH(m.notes||'—')}</td></tr>`}).join('');
+ const movementHtml=rows.map(m=>{const pr=products.find(p=>p.id===m.product_id);return `<tr><td>${escH(m.created_at?new Date(m.created_at).toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'}):'—')}</td><td>${escH(pr?.name||'Produto não encontrado')}</td><td>${escH(labels[m.movement_type]||m.movement_type)}</td><td>${escH(m.quantity)} ${escH(pr?.unit||'')}</td><td>${escH(m.created_by||'—')}</td><td>${escH(m.notes||'—')}</td></tr>`}).join('');
  const allStockRows=[...products].sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'pt'));
  const allStockHtml=allStockRows.map(p=>{const initial=Number(p.initial_stock??p.stock_quantity??0),current=Number(p.stock_quantity||0);return `<tr><td>${escH(p.name)}</td><td>${escH(p.sku||p.barcode||'—')}</td><td>${escH(initial)} ${escH(p.unit||'')}</td><td>${escH(current)} ${escH(p.unit||'')}</td><td>${escH(current-initial)} ${escH(p.unit||'')}</td></tr>`}).join('');
  const low=products.filter(p=>Number(p.stock_quantity||0)<=Number(p.minimum_stock||0));
  const lowHtml=low.map(p=>`<tr><td>${escH(p.name)}</td><td>${escH(p.sku||p.barcode||'—')}</td><td>${escH(p.initial_stock??p.stock_quantity??0)} ${escH(p.unit||'')}</td><td>${escH(p.stock_quantity)} ${escH(p.unit||'')}</td><td>${escH(p.minimum_stock||0)} ${escH(p.unit||'')}</td><td>${Number(p.stock_quantity||0)<=0?'Esgotado':'Stock baixo'}</td></tr>`).join('');
  const reportLogo=await getReportLogoHtml();
- const html=`<!doctype html><html lang="pt"><meta charset="utf-8"><title>Relatório de stock</title><style>body{font:13px Arial;margin:28px;color:#182230}.report-brand{margin-bottom:12px}.report-brand img{max-width:180px;max-height:85px;object-fit:contain}h1,h2{color:#123d70}p{color:#667085}table{width:100%;border-collapse:collapse;margin:12px 0 28px}th,td{text-align:left;padding:7px;border-bottom:1px solid #ddd}th{background:#f2f4f7}@media print{body{margin:15mm}}</style>${reportLogo}<h1>ProGest MZ — Relatório de Stock</h1><b>${escH(companyName||'Empresa')}</b><p>Período: ${escH(from)} a ${escH(to)}<br>Emitido em: ${new Date().toLocaleString('pt-MZ')}</p><h2>Histórico de movimentos</h2><table><thead><tr><th>Data/hora</th><th>Produto</th><th>Movimento</th><th>Quantidade</th><th>Responsável</th><th>Observações</th></tr></thead><tbody>${movementHtml||'<tr><td colspan="6">Sem movimentos.</td></tr>'}</tbody></table><h2>Posição de stock por produto</h2><table><thead><tr><th>Produto</th><th>Código</th><th>Stock inicial</th><th>Stock actual</th><th>Variação</th></tr></thead><tbody>${allStockHtml||'<tr><td colspan="5">Sem produtos.</td></tr>'}</tbody></table><h2>Produtos com stock baixo ou esgotado</h2><table><thead><tr><th>Produto</th><th>Código</th><th>Stock inicial</th><th>Stock actual</th><th>Stock mínimo</th><th>Estado</th></tr></thead><tbody>${lowHtml||'<tr><td colspan="6">Nenhum produto com stock baixo.</td></tr>'}</tbody></table><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></html>`;
+ const html=`<!doctype html><html lang="pt"><meta charset="utf-8"><title>Relatório de stock</title><style>body{font:13px Arial;margin:28px;color:#182230}.report-brand{margin-bottom:12px}.report-brand img{max-width:180px;max-height:85px;object-fit:contain}h1,h2{color:#123d70}p{color:#667085}table{width:100%;border-collapse:collapse;margin:12px 0 28px}th,td{text-align:left;padding:7px;border-bottom:1px solid #ddd}th{background:#f2f4f7}@media print{body{margin:15mm}}</style>${reportLogo}<h1>ProGest MZ — Relatório de Stock</h1><b>${escH(companyName||'Empresa')}</b><p>Período: ${escH(from)} a ${escH(to)}<br>Emitido em: ${new Date().toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'})}</p><h2>Histórico de movimentos</h2><table><thead><tr><th>Data/hora</th><th>Produto</th><th>Movimento</th><th>Quantidade</th><th>Responsável</th><th>Observações</th></tr></thead><tbody>${movementHtml||'<tr><td colspan="6">Sem movimentos.</td></tr>'}</tbody></table><h2>Posição de stock por produto</h2><table><thead><tr><th>Produto</th><th>Código</th><th>Stock inicial</th><th>Stock actual</th><th>Variação</th></tr></thead><tbody>${allStockHtml||'<tr><td colspan="5">Sem produtos.</td></tr>'}</tbody></table><h2>Produtos com stock baixo ou esgotado</h2><table><thead><tr><th>Produto</th><th>Código</th><th>Stock inicial</th><th>Stock actual</th><th>Stock mínimo</th><th>Estado</th></tr></thead><tbody>${lowHtml||'<tr><td colspan="6">Nenhum produto com stock baixo.</td></tr>'}</tbody></table><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></html>`;
  const w=window.open('','_blank');if(!w)return toast('Permita janelas pop-up para gerar o PDF.');w.document.open();w.document.write(html);w.document.close();
 }
 function exportStockHistoryCSV(){
@@ -3639,7 +3706,7 @@ function printProductBarcode(id){
  const code=String(p.barcode||p.sku||'').trim();if(!code)return toast('Este produto ainda não tem código de barras ou SKU.');
  const w=window.open('','_blank');if(!w)return toast('Permita janelas pop-up para imprimir etiquetas.');
  const safeName=String(p.name||'Produto').replace(/[<>&"]/g,' ');
- w.document.write(`<!doctype html><html lang="pt"><meta charset="utf-8"><title>Etiqueta ${safeName}</title><style>body{font:14px Arial;padding:15px}.label{width:65mm;min-height:32mm;border:1px dashed #aaa;padding:5mm;margin:0 auto 8mm;text-align:center;break-inside:avoid}.name{font-weight:bold;font-size:12px;margin-bottom:5px}.price{font-size:13px;margin-top:4px}svg{max-width:100%;height:48px}@media print{body{padding:0}.label{margin:0 auto 5mm}}</style><div class="label"><div class="name">${safeName}</div><svg id="barcode"></svg><div>${code}</div><div class="price">${Number(p.sale_price||0).toLocaleString('pt-MZ')} MZN</div></div><script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"><\\/script><script>if(window.JsBarcode){JsBarcode('#barcode',${JSON.stringify(code)},{format:'CODE128',displayValue:false,margin:2});}window.onload=()=>setTimeout(()=>window.print(),300)<\\/script></html>`);
+ w.document.write(`<!doctype html><html lang="pt"><meta charset="utf-8"><title>Etiqueta ${safeName}</title><style>body{font:14px Arial;padding:15px}.label{width:65mm;min-height:32mm;border:1px dashed #aaa;padding:5mm;margin:0 auto 8mm;text-align:center;break-inside:avoid}.name{font-weight:bold;font-size:12px;margin-bottom:5px}.price{font-size:13px;margin-top:4px}svg{max-width:100%;height:48px}@media print{body{padding:0}.label{margin:0 auto 5mm}}</style><div class="label"><div class="name">${safeName}</div><svg id="barcode"></svg><div>${code}</div><div class="price">${Number(p.sale_price||0).toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'})} MZN</div></div><script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"><\\/script><script>if(window.JsBarcode){JsBarcode('#barcode',${JSON.stringify(code)},{format:'CODE128',displayValue:false,margin:2});}window.onload=()=>setTimeout(()=>window.print(),300)<\\/script></html>`);
  w.document.close();
 }
 
@@ -3874,7 +3941,7 @@ function renderInventoryCount(){
  const rows=products.filter(p=>[p.name,p.sku,p.barcode,p.category].join(' ').toLowerCase().includes(q));
  const changed=rows.filter(p=>{const input=$('inv-count-'+p.id);const counted=input?Number(input.value):Number(p.stock_quantity||0);return Number.isFinite(counted)&&counted!==Number(p.stock_quantity||0)});
  const units=changed.reduce((sum,p)=>sum+Math.abs(Number($('inv-count-'+p.id)?.value||p.stock_quantity||0)-Number(p.stock_quantity||0)),0);
- $('inventoryCountTotal').textContent=rows.length;$('inventoryCountDiff').textContent=changed.length;$('inventoryCountUnits').textContent=units.toLocaleString('pt-MZ');
+ $('inventoryCountTotal').textContent=rows.length;$('inventoryCountDiff').textContent=changed.length;$('inventoryCountUnits').textContent=units.toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'});
  const shown=rows.filter(p=>{const input=$('inv-count-'+p.id),counted=input?Number(input.value):Number(p.stock_quantity||0),diff=counted-Number(p.stock_quantity||0);return filter==='all'||(filter==='different'&&diff!==0)||(filter==='same'&&diff===0)});
  body.innerHTML=shown.length?shown.map(p=>{const current=Number(p.stock_quantity||0);return `<tr><td><b>${esc(p.name)}</b><br><small class="muted">${esc(p.sku||p.barcode||'')}</small></td><td>${current} ${esc(p.unit||'')}</td><td><input type="number" min="0" step="0.001" id="inv-count-${p.id}" value="${current}" aria-label="Contagem física de ${esc(p.name)}" onchange="updateInventoryCountSummary()" oninput="updateInventoryCountSummary()"></td><td id="inv-diff-${p.id}">0</td></tr>`}).join(''):'<tr><td colspan="4">Nenhum produto corresponde ao filtro.</td></tr>';
  updateInventoryCountSummary();
@@ -3882,7 +3949,7 @@ function renderInventoryCount(){
 function updateInventoryCountSummary(){
  const rows=products.filter(p=>$('inv-count-'+p.id));let diffCount=0,units=0;
  rows.forEach(p=>{const current=Number(p.stock_quantity||0),raw=$('inv-count-'+p.id).value,counted=Number(raw),valid=raw.trim()!==''&&Number.isFinite(counted)&&counted>=0,diff=valid?counted-current:0,cell=$('inv-diff-'+p.id);if(cell)cell.innerHTML=valid?(diff>0?'+':'')+diff:'<span style="color:#b42318">Inválido</span>';if(valid&&diff!==0){diffCount++;units+=Math.abs(diff)}});
- if($('inventoryCountDiff'))$('inventoryCountDiff').textContent=diffCount;if($('inventoryCountUnits'))$('inventoryCountUnits').textContent=units.toLocaleString('pt-MZ');
+ if($('inventoryCountDiff'))$('inventoryCountDiff').textContent=diffCount;if($('inventoryCountUnits'))$('inventoryCountUnits').textContent=units.toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'});
 }
 function exportInventoryCountCSV(){
  const rows=[['Produto','Código','Stock no sistema','Contagem física','Diferença','Unidade']];
@@ -4288,7 +4355,7 @@ function renderCentralNotifications(groups){
  for(const x of p){const label=x.due_date<groups.today?'Em atraso':'Vence hoje';lines.push(`<div><b>Conta a pagar — ${esc(label)}</b>: ${esc(payableSupplierName(x.supplier_id))} · ${payableMoney(x.balance,x.currency_code)} · vencimento ${esc(x.due_date)}</div>`)}
  for(const x of l){lines.push(`<div><b>Stock baixo</b>: ${esc(x.name)} · disponível ${esc(x.stock_quantity||0)} / mínimo ${esc(x.minimum_stock||0)} ${esc(x.unit||'')}</div>`)}
  list.innerHTML=lines.length?lines.join('<hr style="border:0;border-top:1px solid #e5e7eb;margin:9px 0">'):'Não existem alertas activos com base nos dados disponíveis.';updateCentralBell(groups);const modalContent=$('pgNotifContent');if(modalContent)modalContent.innerHTML=list.innerHTML;const modalSummary=$('pgNotifSummary');if(modalSummary)modalSummary.innerHTML=`<span class="pg-notif-pill">${r.length} contas a receber</span><span class="pg-notif-pill">${p.length} contas a pagar</span><span class="pg-notif-pill">${l.length} alertas de stock</span>`;
- const stamp=$('centralNotificationStamp');if(stamp)stamp.textContent=`Verificação: ${new Date().toLocaleString('pt-MZ')} · ${navigator.onLine?'Online — dados podem ser actualizados.':'Offline — a utilizar a última cópia local disponível.'}`;
+ const stamp=$('centralNotificationStamp');if(stamp)stamp.textContent=`Verificação: ${new Date().toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'})} · ${navigator.onLine?'Online — dados podem ser actualizados.':'Offline — a utilizar a última cópia local disponível.'}`;
 }
 async function refreshCentralNotifications(){
  if(!navigator.onLine){if(!receivableRows.length)await loadReceivablesOfflineSnapshot();if(!payableRows.length)await loadPayablesOfflineSnapshot();}
@@ -4365,14 +4432,31 @@ async function testReceivablePush(){try{if(!('Notification'in window)||Notificat
 async function disableReceivablePush(){try{const reg=await getProGestPushRegistration();const sub=await reg.pushManager.getSubscription();if(!sub){toast('Este dispositivo já não está registado.');await refreshPushSettings();return;}const endpoint=sub.endpoint;if(sb&&session?.user?.id){const r=await sb.from('push_subscriptions').delete().eq('endpoint',endpoint).eq('user_id',session.user.id);if(r.error)throw r.error;}await sub.unsubscribe();toast('Notificações desactivadas neste dispositivo.');await refreshPushSettings();}catch(e){toast('Não foi possível desactivar: '+errText(e));}}
 async function requestReceivablePushPermission(){const p=$('page-notification-settings');document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));const nav=document.querySelector('.navbtn[data-page="notification-settings"]');if(nav)nav.classList.add('active');document.querySelectorAll('.page').forEach(x=>hide(x));if(p)show(p);await enableReceivablePush();}
 
+async function getAuthenticatedUserId(){
+ const cachedId=session?.user?.id||null;
+ if(cachedId)return cachedId;
+ if(!sb||!navigator.onLine)return null;
+ try{
+  const result=await sb.auth.getUser();
+  if(result?.error)throw result.error;
+  const user=result?.data?.user||null;
+  if(user?.id){
+   const current=await sb.auth.getSession();
+   if(current?.data?.session?.user?.id===user.id)session=current.data.session;
+   return user.id;
+  }
+ }catch(error){console.warn('Não foi possível confirmar o utilizador autenticado:',error);}
+ return null;
+}
 async function saveSale(){
+ const actorId=await getAuthenticatedUserId();if(!actorId)return toast('A sessão do utilizador não está disponível. Entre novamente no sistema antes de registar a venda.');
  const kind=$('saleKind')?.value||(enabledModules.products?'product':'service');
  if(kind==='product')return saveProductCart();
  if(!validateCreditDueDate())return;const item=services.find(x=>x.id===val('saleItem')),qty=Number(val('saleQty')),price=Number(val('salePrice'));
  if(!item||qty<=0||price<0)return toast('Verifique o serviço, quantidade e preço.');
  const c=clients.find(x=>x.id===val('saleClient')),localId=makeLocalId(),createdAt=new Date().toISOString();
- const payload={id:localId,company_id:companyId,branch_id:selectedBranchId(),product_id:null,service_id:item.id,description:item.name,customer_id:c?.id||null,customer_name:c?.name||'Consumidor final',quantity:qty,amount:qty*price,payment_method:val('salePay'),due_date:String(val('salePay')).toLowerCase()==='crédito'?val('saleDueDate'):null,created_by:session.user.id,status:'completed',created_at:createdAt};
- const record={local_id:localId,company_id:companyId,payload,status:'pendente',created_at:createdAt};
+ const payload={id:localId,company_id:companyId,branch_id:selectedBranchId(),product_id:null,service_id:item.id,description:item.name,customer_id:c?.id||null,customer_name:c?.name||'Consumidor final',quantity:qty,amount:qty*price,payment_method:val('salePay'),due_date:String(val('salePay')).toLowerCase()==='crédito'?val('saleDueDate'):null,created_by:actorId,status:'completed',created_at:createdAt};
+ const stamp=progestCaptureTimestamp();Object.assign(payload,{occurred_at:createdAt,timestamp_source:'device',device_timezone:stamp.device_timezone,display_timezone:'Africa/Maputo'});const record={local_id:localId,company_id:companyId,payload,status:'pendente',created_at:createdAt,occurred_at:createdAt,timestamp_source:'device',device_timezone:stamp.device_timezone,display_timezone:'Africa/Maputo'};
  try{await offlineSaveSale(record)}catch(e){return toast('Não foi possível guardar a venda neste dispositivo: '+errText(e))}
  closeModal();window._progestLastSaleReceipt={...payload,created_at:createdAt,items:[{description:item.name,quantity:qty,unit_price:price,amount:qty*price}]};
  modal('Venda concluída',`<div class="notice">A venda de serviço foi registada. Deseja imprimir o recibo?</div><div class="actions"><button onclick="printLastSaleReceipt()">Imprimir recibo</button><button class="secondary" onclick="closeModal()">Não imprimir</button></div>`);
@@ -4380,6 +4464,7 @@ async function saveSale(){
  try{await refreshOfflinePendingSales();if(navigator.onLine){await sincronizarRegistosPendentes();await sincronizarVendasPendentes()}}catch(syncError){console.warn('A venda ficou guardada, mas a sincronização será repetida:',syncError)}
 }
 async function saveProductCart(){
+ const actorId=await getAuthenticatedUserId();if(!actorId)return toast('A sessão do utilizador não está disponível. Entre novamente no sistema antes de registar a venda.');
  if(!validateCreditDueDate())return;const cart=window._progestPosCart||[];if(!cart.length)return toast('Adicione pelo menos um produto ao carrinho.');
  for(const x of cart){const p=products.find(y=>y.id===x.product_id);if(!p||x.quantity<=0||x.quantity>Number(p.stock_quantity))return toast('Stock insuficiente ou produto indisponível: '+x.name);}
  const customer=clients.find(x=>x.id===val('saleClient')),groupId=makeLocalId(),receiptNumber='REC-'+new Date().toISOString().replace(/[-:T.Z]/g,'').slice(0,14)+'-'+groupId.slice(0,6).toUpperCase(),createdAt=new Date().toISOString(),payment=val('salePay'),records=[];
@@ -4392,8 +4477,8 @@ async function saveProductCart(){
    const unitCost=Number(product?.purchase_price??0);
    if(!product||!Number.isFinite(unitCost)||unitCost<0)return toast('Não foi possível determinar o custo de compra de '+x.name+'. Verifique o cadastro do produto.');
    const totalCost=Number((x.quantity*unitCost).toFixed(2));
-   const payload={id,company_id:companyId,branch_id:selectedBranchId(),sale_group_id:groupId,receipt_number:receiptNumber,product_id:x.product_id,service_id:null,description:x.name,customer_id:customer?.id||null,customer_name:customer?.name||'Consumidor final',quantity:x.quantity,amount,unit_cost_snapshot:unitCost,total_cost_snapshot:totalCost,payment_method:payment,due_date:String(payment).toLowerCase()==='crédito'?val('saleDueDate'):null,created_by:session.user.id,status:'completed',created_at:createdAt};
-   records.push({local_id:id,company_id:companyId,payload,status:'pendente',created_at:createdAt});
+   const payload={id,company_id:companyId,branch_id:selectedBranchId(),sale_group_id:groupId,receipt_number:receiptNumber,product_id:x.product_id,service_id:null,description:x.name,customer_id:customer?.id||null,customer_name:customer?.name||'Consumidor final',quantity:x.quantity,amount,unit_cost_snapshot:unitCost,total_cost_snapshot:totalCost,payment_method:payment,due_date:String(payment).toLowerCase()==='crédito'?val('saleDueDate'):null,created_by:actorId,status:'completed',created_at:createdAt};
+   const stamp=progestCaptureTimestamp();Object.assign(payload,{occurred_at:createdAt,timestamp_source:'device',device_timezone:stamp.device_timezone,display_timezone:'Africa/Maputo'});records.push({local_id:id,company_id:companyId,payload,status:'pendente',created_at:createdAt,occurred_at:createdAt,timestamp_source:'device',device_timezone:stamp.device_timezone,display_timezone:'Africa/Maputo'});
   }
   for(const record of records)await offlineSaveSale(record);
  }catch(e){return toast('Não foi possível guardar todos os artigos localmente: '+errText(e))}
@@ -4409,7 +4494,7 @@ function printLastSaleReceipt(){
  const items=s.items?.length?s.items:[{description:s.description||'Venda',quantity:Number(s.quantity||1),unit_price:Number(s.quantity)>0?Number(s.amount)/Number(s.quantity):Number(s.amount),amount:Number(s.amount||0)}];
  const w=window.open('','_blank','width=850,height=650');if(!w)return toast('Permita janelas de impressão para imprimir o recibo.');
  const rows=items.map(x=>`<tr><td>${esc(x.description)}</td><td>${esc(x.quantity)}</td><td>${money(x.unit_price)}</td><td>${money(x.amount)}</td></tr>`).join('');
- w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Recibo de venda</title><style>body{font:14px Arial;padding:28px;color:#222}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #ccc;padding:8px;text-align:left}.total{text-align:right;margin-top:20px;font-size:18px;font-weight:bold}</style></head><body><h1>${esc(companyName)}</h1><h2>Recibo de venda</h2><p>${s.receipt_number?'Recibo: '+esc(s.receipt_number)+'<br>':''}Data: ${new Date(s.created_at||Date.now()).toLocaleString('pt-MZ')}<br>Cliente: ${esc(s.customer_name||'Consumidor final')}<br>Pagamento: ${esc(s.payment_method||'—')}</p><table><thead><tr><th>Descrição</th><th>Quantidade</th><th>Preço unitário</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><div class="total">Total: ${money(s.amount)}</div><p>Obrigado pela preferência.</p></body></html>`);
+ w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Recibo de venda</title><style>body{font:14px Arial;padding:28px;color:#222}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #ccc;padding:8px;text-align:left}.total{text-align:right;margin-top:20px;font-size:18px;font-weight:bold}</style></head><body><h1>${esc(companyName)}</h1><h2>Recibo de venda</h2><p>${s.receipt_number?'Recibo: '+esc(s.receipt_number)+'<br>':''}Data: ${new Date(s.created_at||Date.now()).toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'})}<br>Cliente: ${esc(s.customer_name||'Consumidor final')}<br>Pagamento: ${esc(s.payment_method||'—')}</p><table><thead><tr><th>Descrição</th><th>Quantidade</th><th>Preço unitário</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><div class="total">Total: ${money(s.amount)}</div><p>Obrigado pela preferência.</p></body></html>`);
  w.document.close();w.focus();setTimeout(()=>w.print(),300);
 }
 function openExpense(id=''){
@@ -4565,7 +4650,7 @@ async function printPurchaseReceipt(id){
  const supplier=suppliers.find(x=>x.id===p.supplier_id);
  const rows=(items||[]).map(i=>{const prod=products.find(x=>x.id===i.product_id);return `<tr><td>${esc(prod?.name||'Produto')}</td><td>${esc(i.quantity)}</td><td>${money(i.unit_cost)}</td><td>${money(i.total)}</td></tr>`}).join('');
  const w=window.open('','_blank','width=850,height=650');if(!w)return toast('Permita janelas de impressão para imprimir o recibo.');
- w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Recibo de compra</title><style>body{font:14px Arial;padding:28px;color:#222}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #ccc;padding:8px;text-align:left}th{background:#eee}.total{text-align:right;margin-top:20px;font-size:18px;font-weight:bold}</style></head><body><h1>${esc(companyName)}</h1><h2>Recibo de compra / recepção</h2><p>Data: ${esc(p.purchase_date||'')}<br>Factura: ${esc(p.invoice_number||'—')}<br>Fornecedor: ${esc(supplier?.name||'—')}</p><table><thead><tr><th>Produto</th><th>Quantidade</th><th>Custo unitário</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><p>Subtotal: ${money(p.subtotal)}</p><p>Desconto: ${money(p.discount)}</p><div class="total">Total: ${money(p.total)}</div><p>Recepção confirmada em ${new Date().toLocaleString('pt-MZ')}</p></body></html>`);
+ w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Recibo de compra</title><style>body{font:14px Arial;padding:28px;color:#222}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #ccc;padding:8px;text-align:left}th{background:#eee}.total{text-align:right;margin-top:20px;font-size:18px;font-weight:bold}</style></head><body><h1>${esc(companyName)}</h1><h2>Recibo de compra / recepção</h2><p>Data: ${esc(p.purchase_date||'')}<br>Factura: ${esc(p.invoice_number||'—')}<br>Fornecedor: ${esc(supplier?.name||'—')}</p><table><thead><tr><th>Produto</th><th>Quantidade</th><th>Custo unitário</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><p>Subtotal: ${money(p.subtotal)}</p><p>Desconto: ${money(p.discount)}</p><div class="total">Total: ${money(p.total)}</div><p>Recepção confirmada em ${new Date().toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'})}</p></body></html>`);
  w.document.close();w.focus();setTimeout(()=>w.print(),300);
 }
 // O arranque é efectuado por um bootstrap independente, depois deste script principal.
